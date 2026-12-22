@@ -74,14 +74,27 @@ def features(t, forward, turn):
 
 
 def targets(profile, gait, t, command):
+    """Translate body-forward once, including for blended and mirrored policies."""
+    return _targets(
+        profile,
+        gait,
+        t,
+        {
+            "forward": command["forward"] * profile.get("forwardSign", 1),
+            "turn": command["turn"],
+        },
+    )
+
+
+def _targets(profile, gait, t, command):
     p = gait["params"]
     fb = profile["id"] == "fb"
     f = max(-1.0, min(1.0, float(command["forward"])))
     turn = max(-1.0, min(1.0, float(command["turn"])))
     if gait["kind"] in ("walk", "fast") and "steering" in profile and abs(turn) > 0.001:
         # Blend the selected forward gait with the independently tuned pivot.
-        straight = targets(profile, gait, t, {"forward": f, "turn": 0})
-        steer = targets(
+        straight = _targets(profile, gait, t, {"forward": f, "turn": 0})
+        steer = _targets(
             profile,
             profile["steering"],
             t,
@@ -90,7 +103,7 @@ def targets(profile, gait, t, command):
         weight = abs(turn) * (1 - 0.38 * abs(f))
         return [(1 - weight) * a + weight * b for a, b in zip(straight, steer)]
     if gait["kind"] == "turn" and turn < 0:
-        opposite = targets(profile, gait, t, {"forward": f, "turn": -turn})
+        opposite = _targets(profile, gait, t, {"forward": f, "turn": -turn})
         width = len(opposite) // 2
         return [
             (-v if fb and i % 3 == 0 else v)

@@ -28,8 +28,8 @@ function ready(armed, calibrated) {
         : "Setup needed";
   $("arm").disabled = offline || armed || !calibrated || attempt;
   $("gait").disabled = armed;
-  $("poweroff").disabled = armed || offline;
-  $("direct").disabled = armed || offline;
+  $("poweroff").disabled = armed || offline || unit.virtual;
+  $("direct").disabled = armed || offline || !unit.radio;
   $("home").disabled = armed || offline || !setup?.home;
   $("upload").querySelector("button").disabled = armed || offline;
   for (let b of buttons) b.disabled = offline || !owned || !armed;
@@ -376,6 +376,14 @@ setInterval(drive, 100);
   const code = new URLSearchParams(location.hash.slice(1)).get("pair");
   if (code) history.replaceState(null, "", "/");
   unit = await call("status", null, false);
+  $("direct").closest("details").hidden = !unit.radio;
+  $("poweroff").hidden = unit.virtual;
+  $("control-heading").textContent = unit.virtual
+    ? "Virtual servo bus · no physical motion"
+    : "Physical control";
+  $("direction").textContent =
+    (unit.forwardSign === -1 ? "Forward · −X" : "Forward · +X") +
+    (unit.robot === "fb" ? " · toward the roll mounts" : "");
   $("revision").textContent = unit.revision;
   try {
     token = localStorage.getItem("brain-token") || "";

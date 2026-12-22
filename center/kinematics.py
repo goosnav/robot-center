@@ -1,4 +1,4 @@
-"""Planar linkage closure in each carrier's XZ plane. Joint axes in +Y."""
+"""Planar linkage closure in each carrier's XZ plane. Solve in the manufacturing datum."""
 
 from math import atan2, cos, hypot, remainder, sin, sqrt, tau
 
@@ -30,11 +30,12 @@ def solve(profile, drive):
     """Return all hinge coordinates and world-plane pivot centers by side."""
     if len(drive) != len(profile["drives"]):
         raise ValueError("Wrong drive count")
+    sign = profile.get("forwardSign", 1)
     out = {}
     points = {}
     for side in "AB":
         p = {
-            int(k[1:]): (v[0], v[2])
+            int(k[1:]): (sign * v[0], v[2])
             for k, v in profile["anchors"].items()
             if k[0] == side
         }
@@ -82,5 +83,5 @@ def solve(profile, drive):
                 "031": angle(13, 14) - lower,
             }
         out.update({k + side: remainder(v, tau) for k, v in angles.items()})
-        points[side] = q
+        points[side] = {k: (sign * x, z) for k, (x, z) in q.items()}
     return out, points

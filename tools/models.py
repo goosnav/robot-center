@@ -24,11 +24,11 @@ LINKS = {
         ("022", "base", 19, "Roll carrier"),
         ("021", "022", 3, "Upper crank"),
         ("032", "022", 4, "Knee crank"),
-        ("027", "022", 18, "Trailing link"),
+        ("027", "022", 18, "Front link"),
         ("036", "021", 15, "Coupler"),
         ("029", "032", 17, "Knee"),
-        ("034", "032", 17, "Front shin"),
-        ("030", "029", 12, "Rear shin"),
+        ("034", "032", 17, "Rear shin"),
+        ("030", "029", 12, "Front shin"),
         ("031", "034", 14, "Foot"),
     ],
 }
@@ -79,13 +79,21 @@ def generate(robot, source, out, reference=None):
     rev = geometry["robot"]
     out.mkdir(parents=True, exist_ok=True)
     anchors = {j["id"]: np.array(j["origin"]) * 0.001 for j in geometry["joints"]}
+    original = assembly.get("source") == "SolidWorks assembly"
+    # The FB roll hubs face -X in the manufacturing datum. Rotate the entire
+    # assembly about vertical once, preserving all servo IDs and positive angles.
+    sign = -1 if robot == "fb" else 1
+    frame = np.diag([sign, sign, 1, 1])
+    anchors = {k: frame[:3, :3] @ v for k, v in anchors.items()}
+    for foot in geometry["soles"]:
+        foot["center"] = (frame[:3, :3] @ foot["center"]).tolist()
     soles = {foot["group"]: foot for foot in geometry["soles"]}
     rise = -geometry["soles"][0]["center"][2] * 0.001 + 0.0005
     groups = defaultdict(list)
     labels = defaultdict(list)
     for part in assembly["parts"]:
         m = trimesh.load_mesh(source / part["stl"])
-        m.apply_transform(part["transform"])
+        m.apply_transform(frame @ part["transform"])
         # For the older registered FB kit, match the B side to the level A pose.
         if reference and robot == "fb" and part["group"].endswith("B"):
             continue
@@ -113,7 +121,10 @@ def generate(robot, source, out, reference=None):
         "parameters": parameters(robot),
         "closures": [],
         "soles": list(soles),
-        "source": "registered reference" if reference else "parametric assembly",
+        "source": assembly.get(
+            "source", "registered reference" if reference else "parametric assembly"
+        ),
+        "forwardSign": sign,
     }
     uri = ET.Element("robot", name=rev)
     tag(
@@ -165,14 +176,18 @@ def generate(robot, source, out, reference=None):
         info = {
             "name": name,
             "label": label,
-            "side": {"A": "right", "B": "left", "": "center"}[side],
+            "side": (
+                {"A": "right", "B": "left", "": "center"}
+                if sign == 1
+                else {"A": "left", "B": "right", "": "center"}
+            )[side],
             "parent": parent,
             "mesh": name + ".stl",
             "color": color,
             "pose": [*loc, 1.0, 0.0, 0.0, 0.0],
         }
         if j:
-            axis = [1, 0, 0] if j == 19 else [0, 1, 0]
+            axis = [sign, 0, 0] if j == 19 else [0, sign, 0]
             driven = j in ([2] if robot == "hm" else [3, 4, 19])
             limit = math.radians(
                 (26 if robot == "hm" else (8 if j == 19 else 8.5)) if driven else 130
@@ -212,7 +227,7 @@ def generate(robot, source, out, reference=None):
                 profile["drives"].append(
                     {
                         "name": id,
-                        "label": ("Right " if side == "A" else "Left ") + label.lower(),
+                        "label": info["side"].title() + " " + label.lower(),
                         "body": name,
                         "min": -limit,
                         "max": limit,
@@ -277,13 +292,14 @@ def generate(robot, source, out, reference=None):
             "sbc": "#b49254",
             "flight-deck": "#adbebd",
         }
+        palette.update(assembly.get("colors", {}))
         groups_info = []
         visuals = []
         start = 0
         for (m, w), partid in zip(pieces, labels[name]):
             # Decimate each component independently so small fasteners and
             # rectangular envelopes survive in assemblies with intricate parts.
-            if len(m.faces) > 5500:
+            if not original and len(m.faces) > 5500:
                 m = m.simplify_quadric_decimation(face_count=5500)
             tone = palette.get(partid, palette.get(partid.split("-")[0], color))
             groups_info.append(

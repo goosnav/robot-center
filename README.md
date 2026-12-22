@@ -40,7 +40,7 @@ The default forward controllers each passed 30 of 30 six-second randomized simul
 
 ## Put the controller on a robot
 
-Download the [ARM64 image and checksum](https://github.com/goosnav/robot-center/releases/tag/brain-v0.1.0). Follow [card preparation, bench setup and handset instructions](brain/README.md). Use the exact revision, adapter, wiring checks and component allowances in the private build kit. Supply the generated `robot.json` on the flashed boot volume and retain the pairing codes. The board serves its own mobile page over a home network or its own hotspot. It starts disarmed. Motion requires a commissioned servo bank. Hardware boot, fit, wiring, current, radio and walking need physical verification.
+Download the [ARM64 image and checksum](https://github.com/goosnav/robot-center/releases/tag/brain-v0.1.1). Follow [card preparation, bench setup and handset instructions](brain/README.md). Use the exact revision, adapter, wiring checks and component allowances in the private build kit. Supply the generated `robot.json` on the flashed boot volume and retain the pairing codes. The board serves its own mobile page over a home network or its own hotspot. It starts disarmed. Motion requires a commissioned servo bank. Hardware boot, fit, wiring, current, radio and walking need physical verification.
 
 ## Research and extension
 

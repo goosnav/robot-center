@@ -28,126 +28,126 @@
     <geom type="plane" name="floor" size="0 0 0.1" friction="0.85 0.003 0.0001" contype="1" conaffinity="2" rgba="0.83 0.86 0.89 1" />
     <body name="base" pos="0 0 0.1655">
       <freejoint name="floating" />
-      <inertial pos="0.03226363559 -0.0001358956708 0.07451937371" mass="0.63298" fullinertia="0.001808296694 0.001762833379 0.001800780617 4.326993846e-05 -0.0003135538113 -4.101589622e-05" />
+      <inertial pos="-0.03226363559 0.0001358956708 0.07451937371" mass="0.63298" fullinertia="0.001808296694 0.001762833379 0.001800780617 4.326993846e-05 0.0003135538113 4.101589622e-05" />
       <geom name="v_base" type="mesh" mesh="visual_base" rgba="0.7137254902 0.7725490196 0.7803921569 1" contype="0" conaffinity="0" group="2" />
-      <geom name="c_base" type="box" pos="0.0417 0 0.06495" size="0.05986 0.05986 0.061541" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-      <body name="022A" pos="0 -0.05415 0">
-        <joint name="q_022A" type="hinge" axis="1 0 0" limited="true" range="-0.1396263402 0.1396263402" damping="0.018" armature="4e-05" />
-        <inertial pos="0.06611167889 -0.02194979198 0.01777021339" mass="0.2099" fullinertia="0.0003019285401 0.0003043520006 0.0004909075357 -3.448679678e-05 -1.175374749e-05 -5.544909371e-06" />
+      <geom name="c_base" type="box" pos="-0.0417 0 0.06495" size="0.05986 0.05986 0.061541" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+      <body name="022A" pos="0 0.05415 0">
+        <joint name="q_022A" type="hinge" axis="-1 0 0" limited="true" range="-0.1396263402 0.1396263402" damping="0.018" armature="4e-05" />
+        <inertial pos="-0.06611167889 0.02194979198 0.01777021339" mass="0.2099" fullinertia="0.0003019285401 0.0003043520006 0.0004909075357 -3.448679678e-05 1.175374749e-05 5.544909371e-06" />
         <geom name="v_022A" type="mesh" mesh="visual_022A" rgba="0.3960784314 0.5176470588 0.5490196078 1" contype="0" conaffinity="0" group="2" />
-        <geom name="c_022A" type="box" pos="0.047 -0.01985 0.01575" size="0.0401964 0.0394912 0.0199219" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-        <body name="021A" pos="0.08625 -0.0555 0">
-          <joint name="q_021A" type="hinge" axis="0 1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
-          <inertial pos="0.0324845963 0.02733325607 9.525756884e-05" mass="0.03022" fullinertia="3.517291786e-06 4.88680765e-06 7.551543594e-06 -6.281756257e-07 -1.183011163e-08 -1.842056202e-09" />
+        <geom name="c_022A" type="box" pos="-0.047 0.01985 0.01575" size="0.0401964 0.0394912 0.0199219" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+        <body name="021A" pos="-0.08625 0.0555 0">
+          <joint name="q_021A" type="hinge" axis="0 -1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
+          <inertial pos="-0.0324845963 -0.02733325607 9.525756884e-05" mass="0.03022" fullinertia="3.517291786e-06 4.88680765e-06 7.551543594e-06 -6.281756257e-07 1.183011163e-08 1.842056202e-09" />
           <geom name="v_021A" type="mesh" mesh="visual_021A" rgba="0.8549019608 0.4549019608 0.1843137255 1" contype="0" conaffinity="0" group="2" />
-          <geom name="c_021A" type="box" pos="0.01777804881 0.0301 -3.900527954e-07" size="0.02117574282 0.0128699 0.008638153905" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-          <body name="036A" pos="0.03730609 0.02735 0.00010939609">
-            <joint name="q_036A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-            <inertial pos="-0.01865056075 0.007980977242 -0.05944886268" mass="0.03437" fullinertia="2.063552203e-05 1.960052566e-05 5.317130257e-06 4.759898904e-07 -5.330386477e-06 1.517222888e-06" />
+          <geom name="c_021A" type="box" pos="-0.01777804881 -0.0301 -3.900527954e-07" size="0.02117574282 0.0128699 0.008638153905" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+          <body name="036A" pos="-0.03730609 -0.02735 0.00010939609">
+            <joint name="q_036A" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+            <inertial pos="0.01865056075 -0.007980977242 -0.05944886268" mass="0.03437" fullinertia="2.063552203e-05 1.960052566e-05 5.317130257e-06 4.759898904e-07 5.330386477e-06 -1.517222888e-06" />
             <geom name="v_036A" type="mesh" mesh="visual_036A" rgba="0.9568627451 0.7254901961 0.3058823529 1" contype="0" conaffinity="0" group="2" />
-            <geom name="c_036A" type="box" pos="-0.01118122751 0.01125 -0.03564028275" size="0.01528956477 0.0128699 0.03253796254" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+            <geom name="c_036A" type="box" pos="0.01118122751 -0.01125 -0.03564028275" size="0.01528956477 0.0128699 0.03253796254" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
           </body>
         </body>
-        <body name="032A" pos="0.08625 0.0162 0">
-          <joint name="q_032A" type="hinge" axis="0 1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
-          <inertial pos="-0.008843582752 -0.02815354408 -0.0612516789" mass="0.03977" fullinertia="2.678240057e-05 2.128663624e-05 7.418234511e-06 -3.226207209e-07 -2.855341069e-06 -2.234508539e-06" />
+        <body name="032A" pos="-0.08625 -0.0162 0">
+          <joint name="q_032A" type="hinge" axis="0 -1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
+          <inertial pos="0.008843582752 0.02815354408 -0.0612516789" mass="0.03977" fullinertia="2.678240057e-05 2.128663624e-05 7.418234511e-06 -3.226207209e-07 2.855341069e-06 2.234508539e-06" />
           <geom name="v_032A" type="mesh" mesh="visual_032A" rgba="0.09019607843 0.4509803922 0.462745098 1" contype="0" conaffinity="0" group="2" />
-          <geom name="c_032A" type="box" pos="-0.00434169057 -0.02885 -0.03525511843" size="0.01169935016 0.0163959 0.03350049313" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-          <body name="029A" pos="-0.01043300731 -0.0316 -0.07226021778">
-            <joint name="q_029A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-            <inertial pos="-0.01896223997 -0.0085 -0.00182645972" mass="0.006940000000000001" fullinertia="2.506810782e-07 2.082618741e-06 1.90596433e-06 0 -1.609314369e-07 0" />
+          <geom name="c_032A" type="box" pos="0.00434169057 0.02885 -0.03525511843" size="0.01169935016 0.0163959 0.03350049313" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+          <body name="029A" pos="0.01043300731 0.0316 -0.07226021778">
+            <joint name="q_029A" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+            <inertial pos="0.01896223997 0.0085 -0.00182645972" mass="0.006940000000000001" fullinertia="2.506810782e-07 2.082618741e-06 1.90596433e-06 0 1.609314369e-07 0" />
             <geom name="v_029A" type="mesh" mesh="visual_029A" rgba="0.1333333333 0.3803921569 0.3647058824 1" contype="0" conaffinity="0" group="2" />
-            <geom name="c_029A" type="box" pos="-0.01896223997 -0.0085 -0.00182645972" size="0.02077502995 0.0028208 0.008692099644" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-            <body name="030A" pos="-0.03792447995 -0.0085 -0.00365291945">
-              <joint name="q_030A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-              <inertial pos="-0.01273966736 0.00651875926 -0.05726322975" mass="0.033780000000000004" fullinertia="1.849491351e-05 1.669855097e-05 4.19892503e-06 -1.625896563e-07 -3.346125261e-06 -7.30820402e-07" />
+            <geom name="c_029A" type="box" pos="0.01896223997 0.0085 -0.00182645972" size="0.02077502995 0.0028208 0.008692099644" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+            <body name="030A" pos="0.03792447995 0.0085 -0.00365291945">
+              <joint name="q_030A" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+              <inertial pos="0.01273966736 -0.00651875926 -0.05726322975" mass="0.033780000000000004" fullinertia="1.849491351e-05 1.669855097e-05 4.19892503e-06 -1.625896563e-07 3.346125261e-06 7.30820402e-07" />
               <geom name="v_030A" type="mesh" mesh="visual_030A" rgba="0.8156862745 0.6470588235 0.3176470588 1" contype="0" conaffinity="0" group="2" />
-              <geom name="c_030A" type="box" pos="-0.00758452526 0.007 -0.03409150336" size="0.01275248952 0.0128699 0.03144586614" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+              <geom name="c_030A" type="box" pos="0.00758452526 -0.007 -0.03409150336" size="0.01275248952 0.0128699 0.03144586614" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
             </body>
           </body>
-          <body name="034A" pos="-0.01043300731 -0.0316 -0.07226021778">
-            <joint name="q_034A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-            <inertial pos="-0.007808913751 -0.001654953318 -0.05043403358" mass="0.040440000000000004" fullinertia="3.031958628e-05 3.361142714e-05 9.401842858e-06 -4.925868118e-07 -1.104064089e-05 -1.187873317e-06" />
+          <body name="034A" pos="0.01043300731 0.0316 -0.07226021778">
+            <joint name="q_034A" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+            <inertial pos="0.007808913751 0.001654953318 -0.05043403358" mass="0.040440000000000004" fullinertia="3.031958628e-05 3.361142714e-05 9.401842858e-06 -4.925868118e-07 1.104064089e-05 1.187873317e-06" />
             <geom name="v_034A" type="mesh" mesh="visual_034A" rgba="0.5058823529 0.7176470588 0.7137254902 1" contype="0" conaffinity="0" group="2" />
-            <geom name="c_034A" type="box" pos="0.005103050107 -0.0015 -0.03354832768" size="0.02170048524 0.0128699 0.03182897619" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-            <body name="031A" pos="-0.01516905053 -0.00425 -0.06818300673">
-              <joint name="q_031A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-              <inertial pos="-0.01843979123 -0.00425 -0.01648719482" mass="0.0222" fullinertia="3.120784752e-06 1.122684065e-05 1.104927256e-05 0 -2.307705862e-07 6.352747104e-22" />
+            <geom name="c_034A" type="box" pos="-0.005103050107 0.0015 -0.03354832768" size="0.02170048524 0.0128699 0.03182897619" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+            <body name="031A" pos="0.01516905053 0.00425 -0.06818300673">
+              <joint name="q_031A" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+              <inertial pos="0.01843979123 0.00425 -0.01648719482" mass="0.0222" fullinertia="3.120784752e-06 1.122684065e-05 1.104927256e-05 0 2.307705862e-07 -6.352747104e-22" />
               <geom name="v_031A" type="mesh" mesh="visual_031A" rgba="0.2509803922 0.3058823529 0.3490196078 1" contype="0" conaffinity="0" group="2" />
-              <geom name="c_031A" type="box" pos="-0.01894794216 -0.00425 -0.02155677549" size="0.0385 0.018 0.003" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+              <geom name="c_031A" type="box" pos="0.01894794216 0.00425 -0.02155677549" size="0.0385 0.018 0.003" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
             </body>
           </body>
         </body>
-        <body name="027A" pos="0.000875 -0.03665 0">
-          <joint name="q_027A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-          <inertial pos="0.0312931551 0.01105156704 -0.0641739923" mass="0.04074" fullinertia="2.873837939e-05 2.745547638e-05 1.248057853e-05 -1.586195695e-06 1.040095938e-05 3.252868241e-06" />
+        <body name="027A" pos="-0.000875 0.03665 0">
+          <joint name="q_027A" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+          <inertial pos="-0.0312931551 -0.01105156704 -0.0641739923" mass="0.04074" fullinertia="2.873837939e-05 2.745547638e-05 1.248057853e-05 -1.586195695e-06 -1.040095938e-05 -3.252868241e-06" />
           <geom name="v_027A" type="mesh" mesh="visual_027A" rgba="0.7137254902 0.7725490196 0.7803921569 1" contype="0" conaffinity="0" group="2" />
-          <geom name="c_027A" type="box" pos="0.01850875637 0.0155 -0.03795656861" size="0.0204569577 0.0163959 0.03417135234" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+          <geom name="c_027A" type="box" pos="-0.01850875637 -0.0155 -0.03795656861" size="0.0204569577 0.0163959 0.03417135234" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
         </body>
       </body>
-      <body name="022B" pos="0 0.05415 0">
-        <joint name="q_022B" type="hinge" axis="1 0 0" limited="true" range="-0.1396263402 0.1396263402" damping="0.018" armature="4e-05" />
-        <inertial pos="0.06611167889 0.02194979198 0.01777021339" mass="0.2099" fullinertia="0.0003019285401 0.0003043520006 0.0004909075357 3.448679678e-05 -1.175374749e-05 5.544909371e-06" />
+      <body name="022B" pos="0 -0.05415 0">
+        <joint name="q_022B" type="hinge" axis="-1 0 0" limited="true" range="-0.1396263402 0.1396263402" damping="0.018" armature="4e-05" />
+        <inertial pos="-0.06611167889 -0.02194979198 0.01777021339" mass="0.2099" fullinertia="0.0003019285401 0.0003043520006 0.0004909075357 3.448679678e-05 1.175374749e-05 -5.544909371e-06" />
         <geom name="v_022B" type="mesh" mesh="visual_022B" rgba="0.3960784314 0.5176470588 0.5490196078 1" contype="0" conaffinity="0" group="2" />
-        <geom name="c_022B" type="box" pos="0.047 0.01985 0.01575" size="0.0401964 0.0394912 0.0199219" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-        <body name="021B" pos="0.08625 0.0555 0">
-          <joint name="q_021B" type="hinge" axis="0 1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
-          <inertial pos="0.0324845963 -0.02733325607 9.525756884e-05" mass="0.03022" fullinertia="3.517291786e-06 4.88680765e-06 7.551543594e-06 6.281756257e-07 -1.183011163e-08 1.842056202e-09" />
+        <geom name="c_022B" type="box" pos="-0.047 -0.01985 0.01575" size="0.0401964 0.0394912 0.0199219" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+        <body name="021B" pos="-0.08625 -0.0555 0">
+          <joint name="q_021B" type="hinge" axis="0 -1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
+          <inertial pos="-0.0324845963 0.02733325607 9.525756884e-05" mass="0.03022" fullinertia="3.517291786e-06 4.88680765e-06 7.551543594e-06 6.281756257e-07 1.183011163e-08 -1.842056202e-09" />
           <geom name="v_021B" type="mesh" mesh="visual_021B" rgba="0.8549019608 0.4549019608 0.1843137255 1" contype="0" conaffinity="0" group="2" />
-          <geom name="c_021B" type="box" pos="0.01777804881 -0.0301 -3.900527954e-07" size="0.02117574282 0.0128699 0.008638153905" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-          <body name="036B" pos="0.03730609 -0.02735 0.00010939609">
-            <joint name="q_036B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-            <inertial pos="-0.01865056075 -0.007980977242 -0.05944886268" mass="0.03437" fullinertia="2.063552203e-05 1.960052566e-05 5.317130257e-06 -4.759898904e-07 -5.330386477e-06 -1.517222888e-06" />
+          <geom name="c_021B" type="box" pos="-0.01777804881 0.0301 -3.900527954e-07" size="0.02117574282 0.0128699 0.008638153905" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+          <body name="036B" pos="-0.03730609 0.02735 0.00010939609">
+            <joint name="q_036B" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+            <inertial pos="0.01865056075 0.007980977242 -0.05944886268" mass="0.03437" fullinertia="2.063552203e-05 1.960052566e-05 5.317130257e-06 -4.759898904e-07 5.330386477e-06 1.517222888e-06" />
             <geom name="v_036B" type="mesh" mesh="visual_036B" rgba="0.9568627451 0.7254901961 0.3058823529 1" contype="0" conaffinity="0" group="2" />
-            <geom name="c_036B" type="box" pos="-0.01118122751 -0.01125 -0.03564028275" size="0.01528956477 0.0128699 0.03253796254" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+            <geom name="c_036B" type="box" pos="0.01118122751 0.01125 -0.03564028275" size="0.01528956477 0.0128699 0.03253796254" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
           </body>
         </body>
-        <body name="032B" pos="0.08625 -0.0162 0">
-          <joint name="q_032B" type="hinge" axis="0 1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
-          <inertial pos="-0.008843582752 0.02815354408 -0.0612516789" mass="0.03977" fullinertia="2.678240057e-05 2.128663624e-05 7.418234511e-06 3.226207209e-07 -2.855341069e-06 2.234508539e-06" />
+        <body name="032B" pos="-0.08625 0.0162 0">
+          <joint name="q_032B" type="hinge" axis="0 -1 0" limited="true" range="-0.1483529864 0.1483529864" damping="0.018" armature="4e-05" />
+          <inertial pos="0.008843582752 -0.02815354408 -0.0612516789" mass="0.03977" fullinertia="2.678240057e-05 2.128663624e-05 7.418234511e-06 3.226207209e-07 2.855341069e-06 -2.234508539e-06" />
           <geom name="v_032B" type="mesh" mesh="visual_032B" rgba="0.09019607843 0.4509803922 0.462745098 1" contype="0" conaffinity="0" group="2" />
-          <geom name="c_032B" type="box" pos="-0.00434169057 0.02885 -0.03525511843" size="0.01169935016 0.0163959 0.03350049313" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-          <body name="029B" pos="-0.01043300731 0.0316 -0.07226021778">
-            <joint name="q_029B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-            <inertial pos="-0.01896223997 0.0085 -0.00182645972" mass="0.006940000000000001" fullinertia="2.506810782e-07 2.082618741e-06 1.90596433e-06 0 -1.609314369e-07 0" />
+          <geom name="c_032B" type="box" pos="0.00434169057 -0.02885 -0.03525511843" size="0.01169935016 0.0163959 0.03350049313" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+          <body name="029B" pos="0.01043300731 -0.0316 -0.07226021778">
+            <joint name="q_029B" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+            <inertial pos="0.01896223997 -0.0085 -0.00182645972" mass="0.006940000000000001" fullinertia="2.506810782e-07 2.082618741e-06 1.90596433e-06 0 1.609314369e-07 0" />
             <geom name="v_029B" type="mesh" mesh="visual_029B" rgba="0.1333333333 0.3803921569 0.3647058824 1" contype="0" conaffinity="0" group="2" />
-            <geom name="c_029B" type="box" pos="-0.01896223997 0.0085 -0.00182645972" size="0.02077502995 0.0028208 0.008692099644" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-            <body name="030B" pos="-0.03792447995 0.0085 -0.00365291945">
-              <joint name="q_030B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-              <inertial pos="-0.01273966736 -0.00651875926 -0.05726322975" mass="0.033780000000000004" fullinertia="1.849491351e-05 1.669855097e-05 4.19892503e-06 1.625896563e-07 -3.346125261e-06 7.30820402e-07" />
+            <geom name="c_029B" type="box" pos="0.01896223997 -0.0085 -0.00182645972" size="0.02077502995 0.0028208 0.008692099644" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+            <body name="030B" pos="0.03792447995 -0.0085 -0.00365291945">
+              <joint name="q_030B" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+              <inertial pos="0.01273966736 0.00651875926 -0.05726322975" mass="0.033780000000000004" fullinertia="1.849491351e-05 1.669855097e-05 4.19892503e-06 1.625896563e-07 3.346125261e-06 -7.30820402e-07" />
               <geom name="v_030B" type="mesh" mesh="visual_030B" rgba="0.8156862745 0.6470588235 0.3176470588 1" contype="0" conaffinity="0" group="2" />
-              <geom name="c_030B" type="box" pos="-0.00758452526 -0.007 -0.03409150336" size="0.01275248952 0.0128699 0.03144586614" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+              <geom name="c_030B" type="box" pos="0.00758452526 0.007 -0.03409150336" size="0.01275248952 0.0128699 0.03144586614" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
             </body>
           </body>
-          <body name="034B" pos="-0.01043300731 0.0316 -0.07226021778">
-            <joint name="q_034B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-            <inertial pos="-0.007808913751 0.001654953318 -0.05043403358" mass="0.040440000000000004" fullinertia="3.031958628e-05 3.361142714e-05 9.401842858e-06 4.925868118e-07 -1.104064089e-05 1.187873317e-06" />
+          <body name="034B" pos="0.01043300731 -0.0316 -0.07226021778">
+            <joint name="q_034B" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+            <inertial pos="0.007808913751 -0.001654953318 -0.05043403358" mass="0.040440000000000004" fullinertia="3.031958628e-05 3.361142714e-05 9.401842858e-06 4.925868118e-07 1.104064089e-05 -1.187873317e-06" />
             <geom name="v_034B" type="mesh" mesh="visual_034B" rgba="0.5058823529 0.7176470588 0.7137254902 1" contype="0" conaffinity="0" group="2" />
-            <geom name="c_034B" type="box" pos="0.005103050107 0.0015 -0.03354832768" size="0.02170048524 0.0128699 0.03182897619" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
-            <body name="031B" pos="-0.01516905053 0.00425 -0.06818300673">
-              <joint name="q_031B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-              <inertial pos="-0.01843979123 0.00425 -0.01648719482" mass="0.0222" fullinertia="3.120784752e-06 1.122684065e-05 1.104927256e-05 2.117582368e-22 -2.307705862e-07 0" />
+            <geom name="c_034B" type="box" pos="-0.005103050107 -0.0015 -0.03354832768" size="0.02170048524 0.0128699 0.03182897619" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+            <body name="031B" pos="0.01516905053 -0.00425 -0.06818300673">
+              <joint name="q_031B" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+              <inertial pos="0.01843979123 -0.00425 -0.01648719482" mass="0.0222" fullinertia="3.120784752e-06 1.122684065e-05 1.104927256e-05 2.117582368e-22 2.307705862e-07 0" />
               <geom name="v_031B" type="mesh" mesh="visual_031B" rgba="0.2509803922 0.3058823529 0.3490196078 1" contype="0" conaffinity="0" group="2" />
-              <geom name="c_031B" type="box" pos="-0.01894794216 0.00425 -0.02155677549" size="0.0385 0.018 0.003" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+              <geom name="c_031B" type="box" pos="0.01894794216 -0.00425 -0.02155677549" size="0.0385 0.018 0.003" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
             </body>
           </body>
         </body>
-        <body name="027B" pos="0.000875 0.03665 0">
-          <joint name="q_027B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
-          <inertial pos="0.0312931551 -0.01105156704 -0.0641739923" mass="0.04074" fullinertia="2.873837938e-05 2.745547637e-05 1.248057853e-05 1.586195695e-06 1.040095938e-05 -3.25286824e-06" />
+        <body name="027B" pos="-0.000875 -0.03665 0">
+          <joint name="q_027B" type="hinge" axis="0 -1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+          <inertial pos="-0.0312931551 0.01105156704 -0.0641739923" mass="0.04074" fullinertia="2.873837938e-05 2.745547637e-05 1.248057853e-05 1.586195695e-06 -1.040095938e-05 3.25286824e-06" />
           <geom name="v_027B" type="mesh" mesh="visual_027B" rgba="0.7137254902 0.7725490196 0.7803921569 1" contype="0" conaffinity="0" group="2" />
-          <geom name="c_027B" type="box" pos="0.01850875637 -0.0155 -0.03795656862" size="0.0204569577 0.0163959 0.03417135234" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+          <geom name="c_027B" type="box" pos="-0.01850875637 0.0155 -0.03795656862" size="0.0204569577 0.0163959 0.03417135234" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
         </body>
       </body>
     </body>
   </worldbody>
   <equality>
-    <connect body1="027A" body2="029A" anchor="0.03701751274 0.01275 -0.07591313723" solref="0.004 1" solimp="0.998 0.999 0.001" />
-    <connect body1="036A" body2="034A" anchor="-0.02236245502 0.0085 -0.0712805655" solref="0.004 1" solimp="0.998 0.999 0.001" />
-    <connect body1="030A" body2="031A" anchor="-0.01516905053 0.00425 -0.06818300672" solref="0.004 1" solimp="0.998 0.999 0.001" />
-    <connect body1="027B" body2="029B" anchor="0.03701751274 -0.01275 -0.07591313723" solref="0.004 1" solimp="0.998 0.999 0.001" />
-    <connect body1="036B" body2="034B" anchor="-0.02236245502 -0.0085 -0.0712805655" solref="0.004 1" solimp="0.998 0.999 0.001" />
-    <connect body1="030B" body2="031B" anchor="-0.01516905053 -0.00425 -0.06818300672" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="027A" body2="029A" anchor="-0.03701751274 -0.01275 -0.07591313723" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="036A" body2="034A" anchor="0.02236245502 -0.0085 -0.0712805655" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="030A" body2="031A" anchor="0.01516905053 -0.00425 -0.06818300672" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="027B" body2="029B" anchor="-0.03701751274 0.01275 -0.07591313723" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="036B" body2="034B" anchor="0.02236245502 0.0085 -0.0712805655" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="030B" body2="031B" anchor="0.01516905053 0.00425 -0.06818300672" solref="0.004 1" solimp="0.998 0.999 0.001" />
   </equality>
   <actuator>
     <position name="A19" joint="q_022A" kp="26" kv="0.32" ctrlrange="-0.1396263402 0.1396263402" forcerange="-1.45 1.45" />

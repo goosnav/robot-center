@@ -85,6 +85,10 @@ def create_app(state=None, bus=None):
     profile = json.loads((BASE / "robots" / robot / "profile.json").read_text())
     if profile["id"] != robot or profile["revision"] != config["revision"]:
         raise ValueError("Reprovision for the installed robot revision")
+    wiring = config.get("wiring")
+    if wiring and wiring != [d["name"] for d in profile["drives"]]:
+        raise ValueError("Drive order differs from the installed harness")
+    virtual = bool(getattr(bus, "virtual", False))
     motion = Motion(profile, state, bus)
     access = Access(state / "access.json")
     camera_lock = threading.Lock()
@@ -127,6 +131,9 @@ def create_app(state=None, bus=None):
             "revision": config["revision"],
             "name": config["name"],
             "version": 1,
+            "forwardSign": profile.get("forwardSign", 1),
+            "virtual": virtual,
+            "radio": not virtual and config.get("radio", True),
             "armed": motion.lease is not None,
             "calibrated": bool(motion.rows),
         }
@@ -149,13 +156,14 @@ def create_app(state=None, bus=None):
             "rate_limit": motion.rate_limit,
             "home": bool(config.get("home")),
             "gaits": motion.gaits(),
+            "saved": motion.saved,
         }
 
     def telemetry(owner):
         return {
             **status(),
             **motion.status(owner),
-            "sensors": sensors(),
+            "sensors": {"camera": False, "imu": {}} if virtual else sensors(),
             "type": "state",
         }
 
@@ -166,6 +174,8 @@ def create_app(state=None, bus=None):
     @app.post("/api/poweroff")
     def poweroff(body: dict, authorization: str = Header(default="")):
         access.require(authorization)
+        if virtual:
+            raise HTTPException(409, "Close the virtual board from its terminal")
         with motion.lock:
             if motion.lease is not None or body.get("motors_off") is not True:
                 raise HTTPException(
@@ -182,6 +192,8 @@ def create_app(state=None, bus=None):
     @app.post("/api/network")
     def network(body: dict, authorization: str = Header(default="")):
         access.require(authorization)
+        if virtual or not config.get("radio", True):
+            raise HTTPException(409, "Networking is managed by the host")
         mode = body.get("mode")
         if mode not in ("direct", "home") or (
             mode == "home" and not config.get("home")
@@ -209,6 +221,8 @@ def create_app(state=None, bus=None):
     @app.get("/api/camera.jpg")
     def camera(authorization: str = Header(default="")):
         access.require(authorization)
+        if virtual:
+            raise HTTPException(409, "A virtual board has no camera")
         if not camera_lock.acquire(blocking=False):
             raise HTTPException(409, "Camera busy")
         try:
@@ -223,10 +237,12 @@ def create_app(state=None, bus=None):
             if not isinstance(body, dict):
                 raise TypeError("Send a command object")
             with motion.lock:
-                if POWER_REQUEST.exists():
+                if not virtual and POWER_REQUEST.exists():
                     raise HTTPException(409, "Shutdown requested")
-                if body.get("action") == "arm" and any(
-                    p.exists() for p in WIFI_REQUESTS.values()
+                if (
+                    not virtual
+                    and body.get("action") == "arm"
+                    and any(p.exists() for p in WIFI_REQUESTS.values())
                 ):
                     raise HTTPException(409, "Switching Wi-Fi")
                 motion.command(owner, body)

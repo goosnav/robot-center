@@ -4,6 +4,8 @@ The board runs the motion controller, servo bus, sensor readers and a small offl
 
 **Validation boundary** — ARM64 image creation and userspace checks run in CI. The tests exercise controllers against a simulated servo interface. Boot, radio behavior, current capacity, running clearances and gait performance require physical verification.
 
+[Use the project launchers, virtual servo bus and Python client](OPERATIONS.md) · [Upgrade a 0.1.0 board](OPERATIONS.md#upgrade-an-existing-board)
+
 ## Prepare the board
 
 Use the [Libre Computer AML-S905X-CC](https://libre.computer/products/aml-s905x-cc/), a 32 GB microSD card, a regulated 5 V supply rated for 3 A at the Micro-USB input, and Ethernet or a [2.4 GHz AR9271 USB radio](https://www.thinkpenguin.com/gnu-linux/penguin-wireless-n-usb-adapter-gnu-linux-tpe-n150usb). The image includes the [ath9k_htc driver](https://wireless.docs.kernel.org/en/latest/en/users/drivers/ath9k_htc.html) and firmware. Leave motor power off initially.
@@ -31,14 +33,16 @@ Use the [LX‑16A and the matching TTL/USB Debugging Board](https://www.hiwonder
 
 Supply the motors from a switched, fused 7.4 V rail with individual power leads, isolated from the 5 V board supply. Interconnect the correct signal and common reference. Follow the electronics guide in the print kit for the power harness and board-side supply. Never power servos from USB or the SBC. Do not route a bank's motor current through an unrated adapter or single motor plug. Use a current-limited bench supply first. Support the chassis so every leg is unloaded. Keep the physical motor disconnect accessible throughout.
 
+Use each robot’s own heading to identify its sides. HM’s nose points along +X and its right leg is A. FB’s nose points toward the roll mounts along −X (`forwardSign=-1`). Side A is its left leg, and B is its right. Both preserve the original joint IDs and right-hand rotation axes. Turning left means positive yaw about +Z. Do not invert calibrated horn signs to change a heading.
+
 | ID | HM-V3 | FB-V13 | Positive model axis |
 |---|---|---|---|
-| 1 | A2 right | A19 right roll | HM +Y, FB +X |
-| 2 | B2 left | A3 right upper | +Y |
-| 3 | — | A4 right knee | +Y |
-| 4 | — | B19 left roll | +X |
-| 5 | — | B3 left upper | +Y |
-| 6 | — | B4 left knee | +Y |
+| 1 | A2 right | A19 left roll | HM +Y, FB +X |
+| 2 | B2 left | A3 left upper | +Y |
+| 3 | — | A4 left knee | +Y |
+| 4 | — | B19 right roll | +X |
+| 5 | — | B3 right upper | +Y |
+| 6 | — | B4 right knee | +Y |
 
 1. With power disconnected, check mounting, travel, clearances, harness strain relief, polarity and isolation against the print kit. Measure both sides of neutral for each drive. Leave margin before a bind or hard stop. Confirm the regulator with a meter before attaching anything.
 2. In **Servo setup**, assign each ID with only that one actuator on the bus. Power down to rewire. Writing an ID clears prior calibration. Verify each drive is in position mode. Reconnect the complete bank after assignment.
@@ -59,7 +63,7 @@ The HTTP and WebSocket endpoints are for a private, trusted network. Traffic is 
 
 | Route | Use |
 |---|---|
-| GET `/api/status` | Public robot ID, revision, name and readiness flags |
+| GET `/api/status` | Public robot ID, revision, name, forwardSign (+1 or −1), virtual and readiness flags |
 | POST `/api/pair` | Send `{"code":"…"}` once to receive a bearer token |
 | POST `/api/invite` | Authenticated empty JSON object creates a temporary one-use code |
 | GET `/api/setup` | Authenticated drive limits, persisted calibration, rate limit and gaits |
@@ -76,6 +80,6 @@ A UVC camera with a working `/dev/video0` can provide 640×480 stills via fswebc
 
 ## Image development
 
-The [image workflow](../.github/workflows/image.yml) uses a native ARM64 Linux runner, a pinned [Libre Debian image](https://libre.computer/downloads/aml-s905x-cc/) and its raw-image SHA-256. It extends the Linux filesystem on a temporary loop device, preserves the boot offsets, installs Debian packages and copies only the runtime and both profiles. A chroot smoke check exercises app initialization, Wi-Fi keyfile parsing and radio firmware presence. The compressed image and checksum go to Actions artifacts. Only a push of the specific `brain-v0.1.0` tag also creates a release. Use manual dispatch for trial builds. The Debian package indexes can change between builds.
+The [image workflow](../.github/workflows/image.yml) uses a native ARM64 Linux runner, a pinned [Libre Debian image](https://libre.computer/downloads/aml-s905x-cc/) and its raw-image SHA-256. It extends the Linux filesystem on a temporary loop device, preserves the boot offsets, installs Debian packages and copies only the runtime and both profiles. A chroot smoke check exercises app initialization, Wi-Fi keyfile parsing and radio firmware presence. The compressed image and checksum go to Actions artifacts. The release tag for this handset and the corrected FB heading is `brain-v0.1.1`. Use manual dispatch for trial builds. The Debian package indexes can change between builds.
 
 Run `.venv/bin/python -m pytest -q tests/test_brain.py` from the repository for host checks. A new robot needs explicit revision registration in [provision.py](provision.py), a verified drive order and controller, matching packaged profile, physical power and travel checks, and tests.

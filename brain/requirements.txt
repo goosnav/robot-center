@@ -1,0 +1,5 @@
+# Development handset only. The flash image uses Debian's native packages.
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
+websockets>=12,<17
+pyserial==3.5

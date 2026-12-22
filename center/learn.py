@@ -208,7 +208,9 @@ def ppo(sim, g, rng, seed, state):
         for _ in range(28):
             obs = np.array(
                 gait.features(
-                    sim.moving_time * g["params"]["hz"], c["forward"], c["turn"]
+                    sim.moving_time * g["params"]["hz"],
+                    c["forward"] * sim.profile.get("forwardSign", 1),
+                    c["turn"],
                 )
             )
             mu = actor @ obs

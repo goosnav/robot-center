@@ -110,7 +110,7 @@ rm "$root/usr/sbin/policy-rc.d"
 if [[ -f "$scratch/policy" ]]; then mv "$scratch/policy" "$root/usr/sbin/policy-rc.d"; fi
 dest=$root/opt/robot-center
 mkdir -p "$dest"/{brain,center,robots/{hm,fb},web/public}
-cp brain/{__init__,api,bootstrap,motion,provision,sensors,servo}.py "$dest/brain/"
+cp brain/{__init__,api,bootstrap,controller,motion,provision,sensors,servo}.py "$dest/brain/"
 cp -R brain/static "$dest/brain/"
 cp center/{__init__,gait}.py "$dest/center/"
 cp -R web/public/ui "$dest/web/public/"
@@ -127,8 +127,11 @@ import json, tempfile, pathlib, subprocess
 import serial, uvicorn, websockets
 from brain.api import create_app
 from brain.bootstrap import profiles
+from brain.controller import Controller
 from brain.provision import ROBOTS, build_seed, write_private
 for robot in ROBOTS:
+    p=json.loads(pathlib.Path("robots",robot,"profile.json").read_text())
+    assert p.get("forwardSign",1)==(-1 if robot=="fb" else 1)
     with tempfile.TemporaryDirectory() as d:
         state=pathlib.Path(d)
         seed,_=build_seed(robot,ssid="Local test",password="test only")

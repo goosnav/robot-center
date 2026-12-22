@@ -27,7 +27,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/brain-v0.1.0'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/brain-v0.1.1'
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -46,6 +46,6 @@ jobs:
           set -euo pipefail
           sha256sum --check SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
-            --title "Robot Center 0.1.0 · Le Potato" \
+            --title "Robot Center 0.1.1 · Le Potato" \
             --notes "Debian 13 ARM64 for AML-S905X-CC. Flash the XZ image and supply robot.json on the boot volume. [Setup and commissioning](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/brain/README.md). The build checks run on an ARM64 Linux runner. Real board boot, motor wiring, movement and battery operation still require bench validation." \
             SHA256SUMS robot-center-aml-s905x-cc.img.xz
