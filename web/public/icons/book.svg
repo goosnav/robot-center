@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="pine" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#9bdd8b"/>
+<stop offset="0.36" stop-color="#47a961"/>
+<stop offset="0.73" stop-color="#197349"/>
+<stop offset="1" stop-color="#0c593c"/>
+</linearGradient>
+<linearGradient id="paper" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.36" stop-color="#fdfdf6"/>
+<stop offset="0.73" stop-color="#e6edf2"/>
+<stop offset="1" stop-color="#c1d0de"/>
+</linearGradient>
+<linearGradient id="aqua" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#b1f4d1"/>
+<stop offset="0.36" stop-color="#55c395"/>
+<stop offset="0.73" stop-color="#198268"/>
+<stop offset="1" stop-color="#075944"/>
+</linearGradient>
+</defs>
+<path d="M4 8L22 2L28 6V26L10 31L4 27Z" fill="url(#pine)" stroke="#104837" stroke-width="1.3"/>
+<path d="M5 8L22 3L26 5L10 10Z" fill="url(#paper)" stroke="#617672" stroke-width="0.9"/>
+<path d="M10 11L28 6V26L10 31Z" fill="url(#aqua)" stroke="#13483d" stroke-width="1.3"/>
+<path d="M7 10V26M12 12L26 8" fill="none" stroke="#94deba" stroke-width="1.3"/>
+<path d="M14 14L25 11V17L14 20Z" fill="#fff6ce" stroke="none" stroke-width="1.3"/>
+<path d="M16 16L23 14" fill="none" stroke="#657869" stroke-width="1"/>
+</svg>

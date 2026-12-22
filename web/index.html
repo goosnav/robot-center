@@ -1,0 +1,133 @@
+<!doctype html>
+<html
+  lang="en"
+  data-app="robot-center"
+  data-window-kind="page"
+  data-theme="phthalo"
+  data-palette="gray"
+  data-strip="off"
+  data-size="compact"
+  data-workspace="web"
+  data-device="auto"
+  data-edition="standard"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Robot Center · Goosnav Labs</title>
+    <link rel="icon" href="/icons/robot.svg" />
+    <link rel="stylesheet" href="/ui/fieldwork.css" />
+    <script src="/ui/appearance.js"></script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/ui/heraldry.css" />
+    <link rel="stylesheet" href="/ui/cursors.css" />
+  </head>
+  <body class="fw-backdrop">
+    <main class="window" id="app">
+      <div class="titlebar">
+        <img src="/icons/robot.svg" width="17" alt="" />Robot Center<button
+          class="fw-close"
+          aria-label="Close window"
+          data-host-close
+        >
+          ×
+        </button>
+      </div>
+      <header class="mainmenu">
+        <button id="brand" title="Home">
+          <img src="/icons/robot.svg" width="21" alt="" /><span>Robot Center</span>
+        </button>
+        <select id="workspaces" aria-label="Workspace"></select>
+        <div id="menulist"></div>
+        <div class="spacer"></div>
+        <label class="desktop"
+          >Density
+          <select id="density">
+            <option value="compact">Compact</option>
+            <option value="large">Large</option>
+          </select></label
+        >
+        <button id="appearance" class="desktop">
+          <img src="/icons/palette.svg" alt="" width="16" />Appearance…
+        </button>
+        <div id="robots" role="group" aria-label="Select robot">
+          <button data-robot="hm" title="Hail Mary" aria-label="HM · Hail Mary">
+            HM<span> · Hail Mary</span>
+          </button>
+          <button data-robot="fb" title="Featherless Biped" aria-label="FB · Featherless Biped">
+            FB<span> · Featherless Biped</span>
+          </button>
+        </div>
+      </header>
+      <div id="worknav" hidden><nav id="nav" class="toolbar" aria-label="Workspace"></nav></div>
+      <div class="fw-canvas" id="work">
+        <section class="panel page stage">
+          <div id="tools" class="toolbar">
+            <select id="camera" aria-label="View angle">
+              <option value="orbit">Orbit</option>
+              <option value="front">Front</option>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="top">Top</option>
+            </select>
+            <button id="center" title="Center model (F)">Fit</button>
+            <button id="spin" title="Rotate automatically">Rotate</button>
+            <button id="grid" title="Ground grid">
+              <img src="/icons/grid.svg" width="15" alt="" />Grid
+            </button>
+            <button id="wire" title="Mesh edges">Wireframe</button>
+            <button id="follow" hidden>Follow</button>
+            <div class="spacer"></div>
+            <button id="capture" title="Save a PNG of this view" aria-label="Save snapshot">
+              <img src="/icons/save.svg" width="16" alt="" /><span>Snapshot</span>
+            </button>
+          </div>
+          <div id="viewport">
+            <div id="stamp">
+              <h1 id="robotname"></h1>
+              <span id="subtitle"></span>
+            </div>
+            <div id="scene-status" hidden></div>
+            <div id="axes" aria-hidden="true"></div>
+            <div id="scale" aria-hidden="true"></div>
+            <div id="loader" role="status">Loading assembly…</div>
+            <div id="message" role="alert" hidden>
+              <span></span><button aria-label="Dismiss" id="dismiss">×</button>
+            </div>
+          </div>
+          <div id="timeline" hidden>
+            <button id="playback">Play</button
+            ><input
+              aria-label="Replay timeline"
+              type="range"
+              id="seek"
+              value="0"
+              min="0"
+              step="1"
+            /><output id="timestamp"></output><button id="exitReplay">Exit replay</button>
+          </div>
+          <div id="diagram" hidden></div>
+        </section>
+        <aside id="inspector" class="panel inspector">
+          <div class="pane-heading fw-heading">
+            <span id="deskname">Workspaces</span><button id="return" hidden>Home</button>
+          </div>
+          <div id="panel"></div>
+        </aside>
+      </div>
+      <footer class="status">
+        <span id="identity">Goosnav Labs</span><span id="status" role="status"></span
+        ><span id="connection">Connecting</span>
+      </footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialogLabel">
+      <header class="titlebar">
+        <span id="dialogLabel"></span
+        ><button id="close" class="fw-close" aria-label="Close">×</button>
+      </header>
+      <div id="sheet"></div>
+    </dialog>
+    <input id="import" type="file" accept=".json,application/json" hidden />
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

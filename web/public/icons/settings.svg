@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="metal" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.36" stop-color="#dbe5ec"/>
+<stop offset="0.73" stop-color="#9daebe"/>
+<stop offset="1" stop-color="#657b91"/>
+</linearGradient>
+<linearGradient id="ink" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#7196a6"/>
+<stop offset="0.36" stop-color="#3b5c74"/>
+<stop offset="0.73" stop-color="#243a52"/>
+<stop offset="1" stop-color="#132237"/>
+</linearGradient>
+</defs>
+<path d="M26.50 16.00L30.24 17.26L29.63 20.33L25.69 20.05L24.49 22.17L26.79 25.39L24.48 27.52L21.46 24.97L19.24 25.99L19.21 29.94L16.09 30.30L15.14 26.46L12.76 25.99L10.40 29.16L7.67 27.62L9.16 23.96L7.51 22.17L3.74 23.36L2.43 20.50L5.78 18.42L5.50 16.00L1.76 14.74L2.37 11.67L6.31 11.95L7.51 9.83L5.21 6.61L7.52 4.48L10.54 7.03L12.76 6.01L12.79 2.06L15.91 1.70L16.86 5.54L19.24 6.01L21.60 2.84L24.33 4.38L22.84 8.04L24.49 9.83L28.26 8.64L29.57 11.50L26.22 13.58Z" fill="url(#metal)" stroke="#425665" stroke-width="1.3"/>
+<ellipse cx="16" cy="16" rx="9" ry="9" fill="url(#metal)" stroke="#f0fcff" stroke-width="1"/>
+<ellipse cx="16" cy="16" rx="5.8" ry="5.8" fill="url(#ink)" stroke="#667c8b" stroke-width="1.3"/>
+<ellipse cx="16" cy="16" rx="4" ry="4" fill="#e8f1f2" stroke="#2f4149" stroke-width="1.3"/>
+</svg>

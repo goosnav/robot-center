@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$root"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+hash_file() { shasum -a 256 "$@" | shasum -a 256 | cut -d' ' -f1; }
+lock=$(hash_file requirements.lock)
+if [ ! -x .venv/bin/python ] || [ "$(cat .venv/installed 2>/dev/null || true)" != "$lock" ]; then
+    if command -v uv >/dev/null; then
+        if [ ! -x .venv/bin/python ]; then uv venv --python 3.12 .venv; fi
+        uv pip install --python .venv/bin/python -r requirements.lock
+    else
+        if [ ! -x .venv/bin/python ]; then python3.12 -m venv .venv; fi
+        .venv/bin/python -m pip install -r requirements.lock
+    fi
+    echo "$lock" > .venv/installed
+fi
+webhash=$(hash_file web/package*.json web/index.html web/src/* web/public/ui/*.css web/public/ui/*.js web/public/ui/*/* web/public/icons/* web/vite.config.js)
+if [ ! -f web/dist/index.html ] || [ "$(cat web/dist/.source 2>/dev/null || true)" != "$webhash" ]; then
+    (cd web && npm ci --no-audit --no-fund && npm run build)
+    echo "$webhash" > web/dist/.source
+fi
+exec .venv/bin/python -m center "$@"

@@ -1,0 +1,25 @@
+{
+  "name": "robot-center-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build",
+    "format": "prettier --write src tests index.html",
+    "lint": "prettier --check src tests index.html && npm run check",
+    "test:ui": "npm run build && node tests/browser.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0"
+  }
+}

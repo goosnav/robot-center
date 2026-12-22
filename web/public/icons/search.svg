@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="sky" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#52a5de"/>
+<stop offset="0.36" stop-color="#83d5fc"/>
+<stop offset="0.73" stop-color="#e8fbff"/>
+<stop offset="1" stop-color="#ffffff"/>
+</linearGradient>
+<linearGradient id="metal" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.36" stop-color="#dbe5ec"/>
+<stop offset="0.73" stop-color="#9daebe"/>
+<stop offset="1" stop-color="#657b91"/>
+</linearGradient>
+<linearGradient id="brown" x1=".25" y1="0" x2=".56" y2="1">
+<stop offset="0" stop-color="#e9b882"/>
+<stop offset="0.36" stop-color="#c4905b"/>
+<stop offset="0.73" stop-color="#98633b"/>
+<stop offset="1" stop-color="#683c25"/>
+</linearGradient>
+</defs>
+<path d="M18 21L21 18L30 26Q31 29 27 30Z" fill="url(#brown)" stroke="#46352c" stroke-width="1.4"/>
+<path d="M21 20L28 26" fill="none" stroke="#e9b981" stroke-width="1.3"/>
+<path d="M21 23L24 20" fill="none" stroke="#a3bac6" stroke-width="2.5"/>
+<ellipse cx="12.7" cy="12.7" rx="10.6" ry="10.6" fill="url(#metal)" stroke="#314b60" stroke-width="1.5"/>
+<ellipse cx="12.7" cy="12.7" rx="8.2" ry="8.2" fill="url(#sky)" stroke="#536d80" stroke-width="1.2"/>
+<path d="M6.8 12Q7.5 7.5 12 6.8" fill="none" stroke="white" stroke-width="1.8"/>
+</svg>

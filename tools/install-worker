@@ -1,0 +1,13 @@
+#!/bin/sh
+# Provision a user-local numerical environment only. No service or open ports.
+set -eu
+host=${ROBOT_CENTER_SSH:-goosnav-server-001}
+case "$host" in -*|*[!A-Za-z0-9_@.-]*) echo "Invalid SSH alias" >&2; exit 2;; esac
+ssh -T -o StrictHostKeyChecking=yes -o ConnectTimeout=10 "$host" 'set -eu
+dir=$HOME/.local/share/robot-center/worker
+mkdir -p "$dir"
+cd "$dir"
+if ! test -x .venv/bin/python; then python3.12 -m venv .venv; fi
+.venv/bin/python -m pip install numpy==2.5.5 mujoco==4.2.0
+.venv/bin/python -c "import mujoco, numpy; print(mujoco.__version__, numpy.__version__)"
+'

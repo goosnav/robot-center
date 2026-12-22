@@ -1,0 +1,241 @@
+setup,controller,seed,passed,fallen,distance
+low grip-411,baseline,824500,True,False,0.056805685280641796
+low grip-411,baseline,824501,False,False,0.02875297108432158
+low grip-411,baseline,824502,False,False,0.013999472187275302
+low grip-411,baseline,824503,False,False,0.007988326404193826
+low grip-411,baseline,824504,True,False,0.0713993308947955
+low grip-411,baseline,824505,True,False,0.07159775661912472
+low grip-411,baseline,824506,False,False,0.03470378350946529
+low grip-411,baseline,824507,True,False,0.09301072094221227
+low grip-411,baseline,824508,False,False,0.01573666224666481
+low grip-411,baseline,824509,False,False,-0.008454936438697078
+low grip-411,baseline,824510,True,False,0.11834311326663799
+low grip-411,baseline,824511,False,False,0.02268339032990567
+low grip-411,baseline,824512,True,False,0.09464973221732446
+low grip-411,baseline,824513,False,False,0.012562815599140156
+low grip-411,baseline,824514,True,False,0.07810062579141532
+low grip-411,baseline,824515,True,False,0.08572514114065093
+low grip-411,baseline,824516,False,False,-0.018173361196228095
+low grip-411,baseline,824517,True,False,0.06052961779395404
+low grip-411,baseline,824518,True,False,0.04476829012447195
+low grip-411,baseline,824519,False,False,0.020832642516601777
+low grip-411,baseline,824520,False,False,0.021060264725879716
+low grip-411,baseline,824521,False,False,0.030549423939682182
+low grip-411,baseline,824522,False,False,-0.0003562529045703859
+low grip-411,baseline,824523,False,False,0.026731230810089674
+low grip-411,baseline,824524,True,False,0.09500895651306751
+low grip-411,baseline,824525,True,False,0.05074044075246387
+low grip-411,baseline,824526,True,False,0.061869233907272184
+low grip-411,baseline,824527,True,False,0.08978550299113872
+low grip-411,baseline,824528,True,False,0.06470044878797286
+low grip-411,baseline,824529,True,False,0.06649720368446066
+low grip-411,specialist,824500,True,False,0.06536548077199425
+low grip-411,specialist,824501,True,False,0.08226604060201678
+low grip-411,specialist,824502,True,False,0.07467748076766599
+low grip-411,specialist,824503,True,False,0.13698753056562007
+low grip-411,specialist,824504,True,False,0.09238663936633824
+low grip-411,specialist,824505,True,False,0.09942323584833383
+low grip-411,specialist,824506,True,False,0.13461709677088166
+low grip-411,specialist,824507,True,False,0.1107529271595917
+low grip-411,specialist,824508,True,False,0.11489590733556031
+low grip-411,specialist,824509,True,False,0.09200548061430909
+low grip-411,specialist,824510,True,False,0.1457059472140632
+low grip-411,specialist,824511,True,False,0.04900302750281664
+low grip-411,specialist,824512,True,False,0.09195319879838007
+low grip-411,specialist,824513,True,False,0.08665130153103086
+low grip-411,specialist,824514,True,False,0.10562194041643855
+low grip-411,specialist,824515,True,False,0.11590951910358283
+low grip-411,specialist,824516,True,False,0.12682020193175889
+low grip-411,specialist,824517,True,False,0.08172225615581909
+low grip-411,specialist,824518,True,False,0.09678015939235066
+low grip-411,specialist,824519,True,False,0.12921019432522557
+low grip-411,specialist,824520,False,False,0.013424948399579294
+low grip-411,specialist,824521,False,False,0.026376260105458453
+low grip-411,specialist,824522,True,False,0.06079050574887564
+low grip-411,specialist,824523,True,False,0.08534664961009142
+low grip-411,specialist,824524,True,False,0.13687899533893616
+low grip-411,specialist,824525,True,False,0.07586507411658137
+low grip-411,specialist,824526,True,False,0.06906301664422917
+low grip-411,specialist,824527,True,False,0.14293092476017574
+low grip-411,specialist,824528,True,False,0.06969900741924788
+low grip-411,specialist,824529,True,False,0.08608494634920592
+low grip-412,baseline,824500,True,False,0.056805685280641796
+low grip-412,baseline,824501,False,False,0.02875297108432158
+low grip-412,baseline,824502,False,False,0.013999472187275302
+low grip-412,baseline,824503,False,False,0.007988326404193826
+low grip-412,baseline,824504,True,False,0.0713993308947955
+low grip-412,baseline,824505,True,False,0.07159775661912472
+low grip-412,baseline,824506,False,False,0.03470378350946529
+low grip-412,baseline,824507,True,False,0.09301072094221227
+low grip-412,baseline,824508,False,False,0.01573666224666481
+low grip-412,baseline,824509,False,False,-0.008454936438697078
+low grip-412,baseline,824510,True,False,0.11834311326663799
+low grip-412,baseline,824511,False,False,0.02268339032990567
+low grip-412,baseline,824512,True,False,0.09464973221732446
+low grip-412,baseline,824513,False,False,0.012562815599140156
+low grip-412,baseline,824514,True,False,0.07810062579141532
+low grip-412,baseline,824515,True,False,0.08572514114065093
+low grip-412,baseline,824516,False,False,-0.018173361196228095
+low grip-412,baseline,824517,True,False,0.06052961779395404
+low grip-412,baseline,824518,True,False,0.04476829012447195
+low grip-412,baseline,824519,False,False,0.020832642516601777
+low grip-412,baseline,824520,False,False,0.021060264725879716
+low grip-412,baseline,824521,False,False,0.030549423939682182
+low grip-412,baseline,824522,False,False,-0.0003562529045703859
+low grip-412,baseline,824523,False,False,0.026731230810089674
+low grip-412,baseline,824524,True,False,0.09500895651306751
+low grip-412,baseline,824525,True,False,0.05074044075246387
+low grip-412,baseline,824526,True,False,0.061869233907272184
+low grip-412,baseline,824527,True,False,0.08978550299113872
+low grip-412,baseline,824528,True,False,0.06470044878797286
+low grip-412,baseline,824529,True,False,0.06649720368446066
+low grip-412,specialist,824500,True,False,0.11732963930111019
+low grip-412,specialist,824501,True,False,0.09408140784537893
+low grip-412,specialist,824502,True,False,0.08440239742981147
+low grip-412,specialist,824503,True,False,0.17049736755721945
+low grip-412,specialist,824504,True,False,0.13816699667826138
+low grip-412,specialist,824505,True,False,0.11010257953328086
+low grip-412,specialist,824506,True,False,0.10037851559553727
+low grip-412,specialist,824507,True,False,0.14339260449854332
+low grip-412,specialist,824508,True,False,0.13961072871318986
+low grip-412,specialist,824509,True,False,0.04449325063013954
+low grip-412,specialist,824510,True,False,0.165340660655419
+low grip-412,specialist,824511,False,False,0.038823956590280324
+low grip-412,specialist,824512,True,False,0.10899438622631626
+low grip-412,specialist,824513,True,False,0.10181343588252031
+low grip-412,specialist,824514,True,False,0.15565448830907302
+low grip-412,specialist,824515,True,False,0.1446398241579616
+low grip-412,specialist,824516,True,False,0.1789291438518365
+low grip-412,specialist,824517,True,False,0.11402785897922633
+low grip-412,specialist,824518,True,False,0.10189392830683885
+low grip-412,specialist,824519,True,False,0.06998667445264643
+low grip-412,specialist,824520,True,False,0.05452881892675094
+low grip-412,specialist,824521,True,False,0.055279806352111674
+low grip-412,specialist,824522,True,False,0.053707329988479394
+low grip-412,specialist,824523,True,False,0.10945725904738329
+low grip-412,specialist,824524,True,False,0.1617060480568164
+low grip-412,specialist,824525,True,False,0.09997454609986102
+low grip-412,specialist,824526,True,False,0.11875897219569541
+low grip-412,specialist,824527,True,False,0.10781788812431868
+low grip-412,specialist,824528,True,False,0.11216049367423944
+low grip-412,specialist,824529,True,False,0.09379434824590509
+threshold-431,baseline,824500,False,False,0.10748976654265074
+threshold-431,baseline,824501,False,False,0.11438801452350095
+threshold-431,baseline,824502,False,False,0.11636784757152475
+threshold-431,baseline,824503,False,False,0.11774825944782047
+threshold-431,baseline,824504,False,False,0.11444934064409816
+threshold-431,baseline,824505,False,False,0.12035359237543823
+threshold-431,baseline,824506,False,False,0.10288831325735341
+threshold-431,baseline,824507,False,False,0.1029137448320318
+threshold-431,baseline,824508,False,False,0.10912552418509903
+threshold-431,baseline,824509,False,False,0.12106968505756427
+threshold-431,baseline,824510,False,False,0.24608913864176882
+threshold-431,baseline,824511,False,False,0.11501802247776018
+threshold-431,baseline,824512,False,False,0.11503272096494005
+threshold-431,baseline,824513,False,False,0.10666790333042847
+threshold-431,baseline,824514,False,False,0.10231778821225629
+threshold-431,baseline,824515,False,False,0.10315349859273167
+threshold-431,baseline,824516,False,False,0.15468713180925495
+threshold-431,baseline,824517,False,False,0.11304807892247233
+threshold-431,baseline,824518,False,False,0.14399111008163581
+threshold-431,baseline,824519,False,False,0.10670616227211291
+threshold-431,baseline,824520,False,False,0.1145432143650836
+threshold-431,baseline,824521,False,False,0.10118823219808974
+threshold-431,baseline,824522,False,False,0.10833993135272443
+threshold-431,baseline,824523,False,False,0.11961416070179612
+threshold-431,baseline,824524,False,False,0.11868940722865856
+threshold-431,baseline,824525,False,False,0.11793995372146249
+threshold-431,baseline,824526,False,False,0.11505310434844729
+threshold-431,baseline,824527,False,False,0.11430911037327116
+threshold-431,baseline,824528,False,False,0.10493855308855415
+threshold-431,baseline,824529,False,False,0.11480412946005399
+threshold-431,specialist,824500,False,False,0.12273020834512272
+threshold-431,specialist,824501,False,False,0.12015772059844126
+threshold-431,specialist,824502,False,False,0.12229553157635198
+threshold-431,specialist,824503,False,False,0.12219351516663748
+threshold-431,specialist,824504,False,True,0.3777611244736599
+threshold-431,specialist,824505,False,False,0.1250893228381804
+threshold-431,specialist,824506,False,False,0.1185037210096292
+threshold-431,specialist,824507,False,False,0.12037139450417597
+threshold-431,specialist,824508,False,False,0.12208171901891876
+threshold-431,specialist,824509,False,False,0.11479631608274914
+threshold-431,specialist,824510,False,False,0.12199778587705985
+threshold-431,specialist,824511,False,False,0.1182653002991615
+threshold-431,specialist,824512,False,False,0.12174466656467031
+threshold-431,specialist,824513,False,False,0.11704340286823915
+threshold-431,specialist,824514,False,False,0.12027592624209296
+threshold-431,specialist,824515,False,False,0.11941748669584687
+threshold-431,specialist,824516,False,False,0.12233578908916667
+threshold-431,specialist,824517,False,False,0.12323735972763308
+threshold-431,specialist,824518,False,False,0.1208723419098486
+threshold-431,specialist,824519,False,False,0.11646428396303617
+threshold-431,specialist,824520,False,False,0.12008717383692212
+threshold-431,specialist,824521,False,False,0.11843162333863957
+threshold-431,specialist,824522,False,False,0.09978675169943373
+threshold-431,specialist,824523,False,False,0.1211344266483844
+threshold-431,specialist,824524,False,False,0.12124871890395673
+threshold-431,specialist,824525,False,False,0.11848028091745792
+threshold-431,specialist,824526,False,False,0.12539947654660594
+threshold-431,specialist,824527,False,False,0.12125281982777182
+threshold-431,specialist,824528,False,False,0.12195447840854035
+threshold-431,specialist,824529,False,False,0.12265759711511479
+threshold-432,baseline,824500,False,False,0.10748976654265074
+threshold-432,baseline,824501,False,False,0.11438801452350095
+threshold-432,baseline,824502,False,False,0.11636784757152475
+threshold-432,baseline,824503,False,False,0.11774825944782047
+threshold-432,baseline,824504,False,False,0.11444934064409816
+threshold-432,baseline,824505,False,False,0.12035359237543823
+threshold-432,baseline,824506,False,False,0.10288831325735341
+threshold-432,baseline,824507,False,False,0.1029137448320318
+threshold-432,baseline,824508,False,False,0.10912552418509903
+threshold-432,baseline,824509,False,False,0.12106968505756427
+threshold-432,baseline,824510,False,False,0.24608913864176882
+threshold-432,baseline,824511,False,False,0.11501802247776018
+threshold-432,baseline,824512,False,False,0.11503272096494005
+threshold-432,baseline,824513,False,False,0.10666790333042847
+threshold-432,baseline,824514,False,False,0.10231778821225629
+threshold-432,baseline,824515,False,False,0.10315349859273167
+threshold-432,baseline,824516,False,False,0.15468713180925495
+threshold-432,baseline,824517,False,False,0.11304807892247233
+threshold-432,baseline,824518,False,False,0.14399111008163581
+threshold-432,baseline,824519,False,False,0.10670616227211291
+threshold-432,baseline,824520,False,False,0.1145432143650836
+threshold-432,baseline,824521,False,False,0.10118823219808974
+threshold-432,baseline,824522,False,False,0.10833993135272443
+threshold-432,baseline,824523,False,False,0.11961416070179612
+threshold-432,baseline,824524,False,False,0.11868940722865856
+threshold-432,baseline,824525,False,False,0.11793995372146249
+threshold-432,baseline,824526,False,False,0.11505310434844729
+threshold-432,baseline,824527,False,False,0.11430911037327116
+threshold-432,baseline,824528,False,False,0.10493855308855415
+threshold-432,baseline,824529,False,False,0.11480412946005399
+threshold-432,specialist,824500,False,False,0.11686589131109072
+threshold-432,specialist,824501,False,False,0.15060476845435625
+threshold-432,specialist,824502,False,False,0.11637985276360265
+threshold-432,specialist,824503,False,False,0.11842211370543337
+threshold-432,specialist,824504,False,False,0.12046248293964133
+threshold-432,specialist,824505,False,False,0.11887136113265653
+threshold-432,specialist,824506,False,False,0.1182119254266182
+threshold-432,specialist,824507,False,False,0.11706315976927141
+threshold-432,specialist,824508,False,False,0.11672844290031047
+threshold-432,specialist,824509,False,False,0.1154310467952846
+threshold-432,specialist,824510,False,False,0.11919634510210635
+threshold-432,specialist,824511,False,False,0.12173567684546972
+threshold-432,specialist,824512,False,False,0.12229317501623374
+threshold-432,specialist,824513,False,False,0.11935302828277361
+threshold-432,specialist,824514,False,False,0.11660732608292407
+threshold-432,specialist,824515,False,False,0.11993610962730723
+threshold-432,specialist,824516,False,False,0.115544197918007
+threshold-432,specialist,824517,False,False,0.11737777304125231
+threshold-432,specialist,824518,False,False,0.11860231330632563
+threshold-432,specialist,824519,False,False,0.11188627168052481
+threshold-432,specialist,824520,False,False,0.11861779121424701
+threshold-432,specialist,824521,False,False,0.11720300602374764
+threshold-432,specialist,824522,False,False,0.10190194317116241
+threshold-432,specialist,824523,False,False,0.11598779392256879
+threshold-432,specialist,824524,False,False,0.13189177198168472
+threshold-432,specialist,824525,False,False,0.11655892978919409
+threshold-432,specialist,824526,False,False,0.11340175140929763
+threshold-432,specialist,824527,False,False,0.11925950409333477
+threshold-432,specialist,824528,False,False,0.11872139423231301
+threshold-432,specialist,824529,False,False,0.11762546128567995

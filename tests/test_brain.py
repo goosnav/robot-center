@@ -385,3 +385,124 @@ def test_live_network_switch(tmp_path, monkeypatch):
             bootstrap.connect(tmp_path)
             assert not requests[mode].exists()
         assert calls == ["home", "direct"]
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_simulator_and_board_request_identical_targets(robot, tmp_path):
+    """Compare positions before gear lash or physical loading, at ideal tick times."""
+    from center.sim import Simulation
+
+    p = profile(robot)
+    now = 0.0
+    board = Motion(p, tmp_path, Bench(), lambda: now)
+    drives = [
+        {"name": d["name"], "zero": 500, "sign": 1, "min": d["min"], "max": d["max"]}
+        for d in p["drives"]
+    ]
+    board.command(
+        "client",
+        {"action": "calibrate", "drives": drives, "verified": True, "qualified": True},
+    )
+    sim = Simulation(robot)
+    assert sim.period == PERIOD
+    for gait in board.gaits():
+        sim.gait = gait
+        sim.reset()
+        board.command("client", {"action": "arm", "gait": gait})
+        states = [(4, 0, 0), (40, 1, 0), (20, 0, 0.9), (11, 0, 0), (25, -0.35, -0.6)]
+        for ticks, forward, turn in states:
+            command = {"forward": forward, "turn": turn}
+            for _ in range(ticks):
+                board.command("client", {"action": "drive", "command": command})
+                board.step()
+                sim.advance(command)
+                assert board.target == sim.requested, (robot, gait["name"], now)
+                now += PERIOD
+        board.command("client", {"action": "stop"})
+
+
+@pytest.mark.parametrize("robot", ROBOTS)
+def test_pyserial_session_over_virtual_wire(robot, tmp_path, monkeypatch):
+    """Exercise actual pyserial, no physical device. The peer applies only synchronized moves."""
+    import os
+    import select
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    pty = pytest.importorskip("pty")
+    p = profile(robot)
+    master, slave = pty.openpty()
+    positions = dict.fromkeys(range(1, len(p["drives"]) + 1), 500)
+    pending = {}
+    commands = []
+    stop = threading.Event()
+    ready = threading.Event()
+    monkeypatch.setenv("ROBOT_BUS", os.ttyname(slave))
+
+    def emulator():
+        buffer = b""
+        ready.set()
+        while not stop.is_set():
+            if not select.select([master], [], [], 0.1)[0]:
+                continue
+            buffer += os.read(master, 2048)
+            while len(buffer) >= 4 and len(buffer) >= buffer[3] + 3:
+                n = buffer[3] + 3
+                frame, buffer = buffer[:n], buffer[n:]
+                assert frame[:2] == b"UU" and sum(frame[2:]) % 256 == 255
+                address, command = frame[2], frame[4]
+                commands.append(command)
+                if command == 7:
+                    target, duration = struct.unpack("<HH", frame[5:-1])
+                    assert duration == 40 and 0 <= target <= 1000
+                    pending[address] = target
+                elif command == 11:
+                    assert address == 254 and pending.keys() == positions.keys()
+                    positions.update(pending)
+                    pending.clear()
+                elif command == 12:
+                    assert address == 254
+                    if commands.count(12) == 2:
+                        return
+                elif command == 31:
+                    assert address == 254 and frame[5] == 1
+                else:
+                    payload = {
+                        30: bytes(4),
+                        26: bytes([24]),
+                        27: struct.pack("<H", 7400),
+                        28: struct.pack("<h", positions[address]),
+                    }[command]
+                    reply = bytes([address, len(payload) + 3, command]) + payload
+                    os.write(master, b"UU" + reply + bytes([255 - sum(reply) % 256]))
+
+    now = 1.0
+    board = Motion(p, tmp_path, clock=lambda: now)
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            peer = pool.submit(emulator)
+            try:
+                assert ready.wait(2)
+                board.command(
+                    "test", {"action": "calibrate", "drives": rows(p), "verified": True}
+                )
+                board.command("test", {"action": "arm"})
+                for _ in range(10):
+                    board.command(
+                        "test",
+                        {"action": "drive", "command": {"forward": 0.5, "turn": 0.2}},
+                    )
+                    board.step()
+                    now += PERIOD
+                now += 0.4
+                board.step()
+                peer.result(timeout=2)
+                assert commands.count(11) == 10 and commands[-1] == 12
+                assert "heartbeat" in board.fault and not board.status()["armed"]
+                assert any(count != 500 for count in positions.values())
+            finally:
+                stop.set()
+    finally:
+        board.bus.close()
+        os.close(slave)
+        os.close(master)

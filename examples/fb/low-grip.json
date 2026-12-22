@@ -1,0 +1,27 @@
+{
+  "robot": "fb",
+  "revision": "fb-v13",
+  "world": {
+    "gravity": 9.81,
+    "friction": 0.42,
+    "obstacles": []
+  },
+  "version": 1,
+  "gait": {
+    "name": "FB \u00b7 low grip trial",
+    "robot": "fb",
+    "revision": "fb-v13",
+    "kind": "fast",
+    "params": {
+      "hz": 2.5,
+      "stride": 0.7431101722740379,
+      "phase": 0.4963800805229549,
+      "bias": -0.20221747758687414,
+      "lift": -0.6037369660380164,
+      "dwell": -0.6910777076674517,
+      "steer": 0.1471377374793046,
+      "roll": -0.8479059141772539,
+      "lead": 0.05758224518130915
+    }
+  }
+}

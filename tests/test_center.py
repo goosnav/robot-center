@@ -1,0 +1,192 @@
+"""Mechanical, dynamic, persistence and browser-server contracts on the shipped robots."""
+
+import hashlib
+import json
+import time
+from itertools import product
+
+import mujoco
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from brain.motion import validate_gait as board_gait
+from center.api import create_app
+from center.gait import targets
+from center.jobs import Store
+from center.learn import evaluate
+from center.sim import (
+    DEFAULT_WORLD,
+    ROBOTS,
+    Simulation,
+    profile,
+    validate_gait,
+    validate_world,
+)
+from center.worker import train
+
+
+@pytest.mark.parametrize("robot,links,n", [("hm", 7, 2), ("fb", 19, 6)])
+def test_mechanism(robot, links, n):
+    s = Simulation(robot)
+    for filename in ["robot.urdf", "scene.xml"]:
+        m = mujoco.MjModel.from_xml_path(str(ROBOTS / robot / filename))
+        assert m.nmesh == links and m.nbody == links + 1
+        assert m.njnt == links - int(filename == "robot.urdf")
+        np.testing.assert_allclose(m.body_mass, s.m.body_mass, atol=1e-7)
+        assert np.all(m.body_inertia[1:] > 0)
+    assert s.m.neq == n and len(s.drives) == n
+    for corner in product(*[(j["min"], j["max"]) for j in s.profile["drives"]]):
+        frame = s.inspect(corner)
+        assert frame["metrics"]["closure"] < 1e-8
+    for g in s.profile["gaits"]:
+        s.gait = validate_gait(s.profile, g)
+        if g["kind"] == "jump":
+            with pytest.raises(ValueError):
+                board_gait(s.profile, g)
+        else:
+            assert board_gait(s.profile, g) == s.gait
+        for phase in np.linspace(0, 1, 25):
+            assert s.inspect(phase=phase)["metrics"]["closure"] < 1e-8
+            for f, t in ((0, 0), (1, 0.75), (-1, -1), (0, -1)):
+                cmd = {"forward": f, "turn": t}
+                q = targets(s.profile, s.gait, phase, cmd)
+                assert len(q) == n
+                assert all(
+                    j["min"] <= v <= j["max"] for j, v in zip(s.profile["drives"], q)
+                )
+                if f == t == 0:
+                    assert not any(q)
+
+
+@pytest.mark.parametrize("robot", ["hm", "fb"])
+def test_physics(robot):
+    s = Simulation(robot)
+    m = evaluate(s, s.gait, {"forward": 1, "turn": 0}, 4.0)
+    assert m["steps"] > 2 and not m["fallen"]
+    assert m["peakClosure"] < 0.002 and m["energy"] > 0
+    assert m["distance"] > 0
+    for obj in ("ramp", "box"):
+        obstacle = {
+            "kind": obj,
+            "x": 0.3,
+            "y": 0,
+            "w": 0.08,
+            "d": 0.26,
+            "h": 0.04,
+            "yaw": 0.2,
+        }
+        sim = Simulation(robot, dict(DEFAULT_WORLD, obstacles=[obstacle]))
+        assert sim.m.ngeom == s.m.ngeom + 1
+        m = evaluate(sim, sim.gait, {"forward": 1, "turn": 0}, 1.0)
+        assert np.isfinite(m["distance"])
+
+
+@pytest.mark.parametrize("method,robot", [("cma", "hm"), ("ppo", "fb")])
+def test_reproducible_checkpoint(robot, method):
+    g = profile(robot)["gaits"][0]
+    run = {
+        "robot": robot,
+        "initial": g,
+        "world": DEFAULT_WORLD,
+        "method": method,
+        "seed": 100,
+        "epoch": 0,
+        "epochs": 2,
+        "checkpoint": {},
+        "best": None,
+    }
+    a, b = train(run)
+    again = next(train({**run, **json.loads(json.dumps(a))}))
+    assert b == again
+    assert a["checkpoint"] and a["checkpoint"] != b["checkpoint"]
+
+
+def wait_run(client, id, epoch):
+    for _ in range(200):
+        current = client.get(f"/api/runs/{id}/export").json()
+        if current["status"] in ("complete", "failed"):
+            break
+        time.sleep(0.05)
+    assert current["status"] == "complete" and current["epoch"] == epoch, current.get(
+        "error"
+    )
+    return current
+
+
+def test_library_and_control(tmp_path):
+    g = profile("hm")["gaits"][0]
+    with TestClient(create_app(tmp_path)) as c:
+        assert c.get("/health/ready").json()["ok"]
+        assert (
+            c.get(
+                "/api/library/hm", headers={"Origin": "http://unrelated.test"}
+            ).status_code
+            == 403
+        )
+        assert (
+            c.get("/api/library/hm", headers={"Host": "unrelated.test"}).status_code
+            == 403
+        )
+        assert c.post("/api/gaits/fb", json={"gait": g}).status_code == 422
+        assert c.post("/api/gaits/hm", json={"gait": g}).is_success
+        assert c.post(
+            "/api/worlds/hm", json={"name": "Flat", "world": DEFAULT_WORLD}
+        ).is_success
+        with c.websocket_connect("/ws?robot=hm") as w:
+            assert w.receive_json()["paused"]
+            w.send_json({"type": "mechanics", "phase": 0.3})
+            assert w.receive_json()["mode"] == "mechanics"
+            w.send_json({"type": "action", "action": "reset"})
+            assert w.receive_json()["time"] == 0
+            w.send_json({"type": "drive", "forward": 2, "turn": 0})
+            assert w.receive_json()["type"] == "error"
+            w.send_json({"type": "drive", "forward": 1, "turn": 0})
+            w.send_json({"type": "action", "action": "step"})
+            assert w.receive_json()["time"] == pytest.approx(0.04)
+        req = {
+            "gait": g,
+            "world": DEFAULT_WORLD,
+            "seed": 8,
+            "method": "cma",
+            "epochs": 1,
+        }
+        id = c.post("/api/train/hm", json=req).json()["id"]
+        wait_run(c, id, 1)
+        assert c.post(f"/api/runs/{id}/extend", json={"epochs": 1}).is_success
+        assert len(wait_run(c, id, 2)["history"]) == 2
+        assert len(c.get(f"/api/runs/{id}/replay").json()["frames"]) > 10
+        id2 = c.post("/api/train/hm", json={**req, "epochs": 500}).json()["id"]
+        assert c.post(f"/api/runs/{id2}/pause", json={}).json()["status"] == "paused"
+        assert c.post(f"/api/runs/{id2}/resume", json={}).is_success
+        assert (
+            c.post(f"/api/runs/{id2}/cancel", json={}).json()["status"] == "cancelled"
+        )
+    store = Store(tmp_path)
+    assert store.get(id2)["status"] == "cancelled"
+    assert store.library("hm")["gaits"] == [g]
+    assert store.library("hm")["worlds"][0]["world"] == DEFAULT_WORLD
+    assert not store.library("fb")["runs"]
+    store.close()
+
+
+def test_validation():
+    with pytest.raises(ValueError):
+        validate_world(dict(DEFAULT_WORLD, friction=float("nan")))
+    with pytest.raises(ValueError):
+        validate_world(dict(DEFAULT_WORLD, obstacles=[{}] * 65))
+    with pytest.raises(ValueError):
+        validate_gait(profile("hm"), dict(profile("hm")["gaits"][0], policy=[[1]]))
+    with pytest.raises(ValueError):
+        profile("../")
+
+
+@pytest.mark.parametrize("robot", ["hm", "fb"])
+def test_evidence(robot):
+    model = (ROBOTS / robot / "scene.xml").read_bytes()
+    evidence = json.loads((ROBOTS.parent / "evidence" / (robot + ".json")).read_text())
+    assert evidence["model"] == hashlib.sha256(model).hexdigest()
+    assert evidence["summary"]["Trail gait"]["forward"]["trials"] == 30
+    release = json.loads((ROBOTS / robot / "controllers.json").read_text())
+    assert release["gaits"] == profile(robot)["gaits"]
+    assert release["model"] == evidence["model"]
