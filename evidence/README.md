@@ -44,6 +44,20 @@ Prefer separate turns when steering. These robots can slip and skid. An obstacle
 
 [Four further FB searches](terrain/) used 35 generations each. On [fresh paired conditions](specialists.csv), the low-grip variants passed 28 and 29 out of 30, against 16 for the standard gait. The second variant reached 1.37 cm/s median. Load **Low grip** in Environment and **FB · low grip trial** in the gait selector, or import [the combined setup](../examples/fb/low-grip.json). Both threshold variants remained at 0/30. The specialist comparison uses seeds 824500–824529. The two variants share the same baseline runs.
 
+## Alternating support
+
+The FB Trail gait travels forward largely by shuffling. Optimizing travel alone rewarded that behavior. A [second experiment](support.csv) measures contact swaps and how often each foot supports the free body alone. The new [Reciprocal stride](../examples/fb/alternating.json) gives FB a distinct walking option. It is bundled with the workstation and can be stored on the board from Control. It remains a bench-unverified experimental controller.
+
+[Six initial searches](steps/) evolved command harmonics for 68 generations each, rewarding balanced single-foot time while penalizing slip, flight and lateral drift. A forward-only candidate fell in 27 of 30 reverse trials. [Five more searches](reverse/) used 48 generations each to adjust signed command features for reverse travel while preserving the full-forward output. We ranked the resulting pairs on 20 validation seeds per direction by fewest falls, weaker-direction pass count, combined pass count and reward. [The final report](support.json) uses 30 additional seeds per direction, 438200–438229.
+
+| Controller | Forward passes · falls | Median speed | Reverse passes · falls | Median speed |
+|---|---:|---:|---:|---:|
+| HM Trail gait | 27 · 3 | 7.74 cm/s | 30 · 0 | 4.86 cm/s |
+| FB Trail gait | 0 · 0 | 3.14 cm/s | 30 · 0 | 6.27 cm/s |
+| FB Reciprocal stride | 30 · 0 | 3.83 cm/s | 29 · 1 | 10.59 cm/s |
+
+Each six-second pass requires speed above 1 cm/s in the commanded direction, final heading error below 1 rad, no fall, sampled pin gap ≤2 mm, at least nine side changes between single-support samples, and more than 15% of all ticks on **each** foot alone. Speed here is positive in the commanded direction. The FB forward median went from 4 to 34 support changes and from 3.3% to 59.3% on the balanced support metric (twice the smaller single-support fraction). In the live display the percentage uses the sum over both feet, calculated over the last two seconds of displayed samples. Contact can flicker and sole slip remains significant. Performance on this new sample can differ from the earlier travel tests.
+
 ## Repeat a study
 
 Use a disposable checkout. Publishing regenerates the factory profiles and results. Comparing some seeds across processors or MuJoCo versions may reveal differences because contacts are sensitive to rounding.
@@ -52,6 +66,7 @@ Use a disposable checkout. Publishing regenerates the factory profiles and resul
 .venv/bin/python -m tools.select evidence/trial1 evidence/trial2 evidence/refine evidence/sweep --publish
 .venv/bin/python -m tools.challenge
 .venv/bin/python -m tools.assess_terrain
+.venv/bin/python -m tools.evaluate_steps
 ```
 
 For a new campaign, run `.venv/bin/python -m tools.campaign .work/study --hours 1 --workers 4 --limit 60`. Reuse its directory to resume within the original elapsed-time budget. Create `.work/study/stop` to stop after the current epoch, and remove that file to resume. Start with a fresh directory if the model changes. The bundled snapshots suffice to replay selection on the final robot. Recreating earlier training exactly would require the earlier assemblies and simulator versions.

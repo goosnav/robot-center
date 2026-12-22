@@ -221,3 +221,26 @@ def test_station_reuse_and_interrupt(tmp_path):
         finally:
             if proc.poll() is None:
                 proc.terminate()
+
+
+@pytest.mark.parametrize(
+    "file",
+    sorted((ROBOTS.parent / "examples" / "fb").glob("*.json")),
+    ids=lambda f: f.stem,
+)
+def test_specialists_load_and_transfer(file):
+    data = json.loads(file.read_text())
+    s = Simulation(data["robot"], data["world"])
+    g = validate_gait(s.profile, data["gait"])
+    assert board_gait(s.profile, g) == g
+    s.gait = g
+    for phase in np.linspace(0.0, 1.0, 31):
+        assert s.inspect(phase=phase)["metrics"]["closure"] < 1e-8
+    for f in (1.0, -1.0):
+        s.reset()
+        for _ in range(100):
+            s.advance({"forward": f, "turn": 0.0})
+            assert s.closure() < 0.002
+        if file.stem == "alternating":
+            assert not s.fallen
+            assert s.metrics()["distance"] * f > 0.04

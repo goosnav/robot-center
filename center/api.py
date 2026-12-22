@@ -350,6 +350,9 @@ def create_app(root=None):
         if not evidence.exists():
             return {}
         report = read(evidence)
+        support = ROOT / "evidence" / "support.json"
+        if support.exists():
+            report["support"] = read(support).get(robot, {})
         return report if report["model"] == model_hash(robot) else {}
 
     @app.get("/api/build/{robot}")

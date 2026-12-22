@@ -18,23 +18,29 @@ import { bindGait, gaitControl, plot } from "./mechanics";
 import type { App } from "./main";
 
 type Validation = { passed: number; trials: number; speed: number; falls: number };
-type Results = { seconds: number; summary?: Record<string, Record<string, Validation>> };
+type Results = {
+  support?: Record<string, { forward: Validation & { single: number } }>;
+  seconds: number;
+  summary?: Record<string, Record<string, Validation>>;
+};
 async function validation(robot: string) {
   const target = $("validation");
   try {
     const path = "/api/results/" + robot;
-    const { summary, seconds } = await request<Results>(path);
+    const { summary, seconds, support } = await request<Results>(path);
     if (!target.isConnected || !summary) return;
     const trail = summary["Trail gait"]?.forward;
     const left = summary.Pivot?.left,
       right = summary.Pivot?.right;
     if (!trail || !left || !right) return;
+    const steps = support?.["Reciprocal stride"]?.forward;
     const row = (name: string, v: Validation) =>
       `<tr><td>${name}</td><td>${num(v.passed, 0)} / ${num(v.trials, 0)}</td><td>${num(v.falls, 0)}</td></tr>`;
     target.innerHTML = `<h3 class="fw-heading">Simulation checks</h3>
  <div class="section"><table><thead><tr><th>Preset</th><th>Passed</th><th>Falls</th></tr></thead>
  <tbody>${row("Trail gait", trail)}${row("Pivot left", left)}${row("Pivot right", right)}</tbody></table>
  <p>Trail gait · ${num(trail.speed * 100, 2)} cm/s forward · ${num(seconds, 0)} s trials</p>
+ ${steps ? `<p>Reciprocal stride · ${num(steps.speed * 100, 2)} cm/s · ${steps.passed}/${steps.trials} passed the stricter step test. ${steps.falls} falls.</p>` : ""}
  <a href="${path}" download="${robot}-validation.json">Trial data · JSON</a></div>`;
   } catch {
     if (target.isConnected)

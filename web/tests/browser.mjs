@@ -124,6 +124,7 @@ try {
       !document.getElementById("replay").disabled,
   );
   await desktop.mouse.up();
+  await desktop.waitForSelector("#support-strip svg");
   assert.equal(await desktop.getAttribute("#move-n", "aria-pressed"), "false");
   await click("#run");
   await click("#replay");

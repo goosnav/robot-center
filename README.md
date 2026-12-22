@@ -34,6 +34,8 @@ Use **File → Export setup** for a portable world and gait. **File → Export g
 
 ## What worked
 
+For a visible walking cycle on FB, select **Reciprocal stride**. The two contact bands in Simulate show the last two seconds of recorded foot support. The straight-line trail preset often shuffles with both feet touching. The [single-support study](evidence/README.md#alternating-support) reports success and falls separately for both directions. Use **Store gait** on the connected desktop to add the newer pattern to the original board image.
+
 The default forward controllers each passed 30 of 30 six-second randomized simulation trials. Median forward speed was **6.93 cm/s for HM** and **3.15 cm/s for FB**. Turns, reversals and separate stress tests exposed failures. The [experiment report](evidence/README.md) includes criteria, failures, faster trials, jump measurements and reproducible CSVs. These short simulations do not establish physical performance or global optimality.
 
 ## Put the controller on a robot

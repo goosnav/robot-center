@@ -310,7 +310,7 @@ export class Drive {
  ${
    live
      ? `<h3 class="fw-heading">Feedback</h3><div class="section"><table><thead><tr><th>Drive</th><th>°</th><th>Set °</th><th>V</th><th>°C</th></tr></thead><tbody id="feedback"></tbody></table><p id="readings">Awaiting connection</p><p id="limit"></p><p id="sensors"></p><details><summary>Onboard gaits</summary><p id="stored"></p></details></div>`
-     : `<h3 class="fw-heading">Simulation</h3><div class="section"><div id="meters"></div><button data-page="environment">Edit environment…</button></div>`
+     : `<h3 class="fw-heading">Simulation</h3><div class="section"><div id="meters"></div><section id="support-strip"></section><button data-page="environment">Edit environment…</button></div>`
  }`;
     bindGait(app);
     this.updateDisabled();
@@ -441,6 +441,55 @@ export class Drive {
     $("meters").innerHTML = values
       .map(([label, v]) => `<div>${label}<strong>${html(v)}</strong></div>`)
       .join("");
+    const history = $("support-strip");
+    const frames = this.app.replay ? this.app.replay.frames : this.app.recording;
+    const recent = frames
+      .slice(
+        Math.max(0, (this.app.replay?.at ?? frames.length - 1) - 55),
+        (this.app.replay?.at ?? frames.length - 1) + 1,
+      )
+      .filter((frame) => frame.time > 0 && frame.time >= f.time - 2);
+    if (recent.length) {
+      const single = recent.filter(
+        (sample) => sample.metrics.contacts.filter(Boolean).length === 1,
+      ).length;
+      const width = 232 / recent.length;
+      const tracks = [0, 1].map((i) => {
+        const y = i * 15;
+        return (
+          '<text x="0" y="' +
+          (y + 10) +
+          '" fill="currentColor">' +
+          capsSide(this.app.profile, i) +
+          '</text><rect x="17" y="' +
+          y +
+          '" width="232" height="11" fill="currentColor" opacity=".10"/>' +
+          recent
+            .map((frame, j) =>
+              frame.metrics.contacts[i]
+                ? '<rect x="' +
+                  (17 + j * width) +
+                  '" y="' +
+                  y +
+                  '" width="' +
+                  width +
+                  '" height="11" fill="' +
+                  (i ? "#36818a" : "#ae5e22") +
+                  '"/>'
+                : "",
+            )
+            .join("")
+        );
+      });
+      history.innerHTML =
+        "<div>Single support · " +
+        num((single * 100) / recent.length, 0) +
+        "% · last " +
+        num(Math.min(2, f.time), 1) +
+        ' s</div><svg style="width:100%;margin-top:5px" role="img" aria-label="Right and left foot contact history. Filled marks indicate ground contact." viewBox="0 0 250 28" shape-rendering="crispEdges">' +
+        tracks.join("") +
+        "</svg>";
+    } else history.replaceChildren();
   }
 }
 function capsSide(p: App["profile"], i: number) {
