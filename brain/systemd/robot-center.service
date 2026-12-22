@@ -9,6 +9,7 @@ User=robotcenter
 Group=robotcenter
 SupplementaryGroups=dialout video
 WorkingDirectory=/opt/robot-center
+RuntimeDirectory=robot-center
 ExecStart=/usr/bin/python3 -B -m uvicorn brain.api:create_app --factory --host 0.0.0.0 --port 8080 --no-access-log --ws-max-size 131072
 Restart=on-failure
 RestartSec=2

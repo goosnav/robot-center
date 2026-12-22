@@ -88,7 +88,7 @@ class Bus:
     def move(self, counts):
         # Prepare the entire bank, then start all joints in the same bus transaction.
         frames = b"".join(
-            packet(i, 7, struct.pack("<HH", n, 50)) for i, n in enumerate(counts, 1)
+            packet(i, 7, struct.pack("<HH", n, 40)) for i, n in enumerate(counts, 1)
         )
         self.write(frames + packet(ALL, 11))
 

@@ -26,6 +26,8 @@ from .sensors import sensors, snapshot
 
 BASE = Path(__file__).resolve().parents[1]
 STATIC = BASE / "brain" / "static"
+POWER_REQUEST = Path("/run/robot-center/poweroff")
+WIFI_REQUESTS = {key: POWER_REQUEST.parent / key for key in ("home", "direct")}
 
 
 class Access:
@@ -127,7 +129,6 @@ def create_app(state=None, bus=None):
             "version": 1,
             "armed": motion.lease is not None,
             "calibrated": bool(motion.rows),
-            "sensors": sensors(),
         }
 
     @app.post("/api/pair")
@@ -145,20 +146,65 @@ def create_app(state=None, bus=None):
         return {
             "drives": profile["drives"],
             "calibration": motion.rows,
-            "gaits": [
-                g
-                for g in profile["gaits"]
-                if g["kind"] in ("walk", "rock", "fast", "turn")
-            ],
+            "rate_limit": motion.rate_limit,
+            "home": bool(config.get("home")),
+            "gaits": motion.gaits(),
         }
 
-    def telemetry():
-        return {**status(), **motion.status(), "type": "state"}
+    def telemetry(owner):
+        return {
+            **status(),
+            **motion.status(owner),
+            "sensors": sensors(),
+            "type": "state",
+        }
 
     @app.get("/api/telemetry")
     def read(authorization: str = Header(default="")):
+        return telemetry(access.require(authorization))
+
+    @app.post("/api/poweroff")
+    def poweroff(body: dict, authorization: str = Header(default="")):
         access.require(authorization)
-        return telemetry()
+        with motion.lock:
+            if motion.lease is not None or body.get("motors_off") is not True:
+                raise HTTPException(
+                    409, "Stop control and switch off motor power first"
+                )
+            try:
+                POWER_REQUEST.touch()
+            except OSError as exc:
+                raise HTTPException(
+                    503, "Power control unavailable on this host"
+                ) from exc
+            return {"requested": True}
+
+    @app.post("/api/network")
+    def network(body: dict, authorization: str = Header(default="")):
+        access.require(authorization)
+        mode = body.get("mode")
+        if mode not in ("direct", "home") or (
+            mode == "home" and not config.get("home")
+        ):
+            raise HTTPException(
+                422, "Choose direct Wi-Fi or provision a home network first"
+            )
+        with motion.lock:
+            if (
+                motion.lease is not None
+                or POWER_REQUEST.exists()
+                or any(p.exists() for p in WIFI_REQUESTS.values())
+            ):
+                raise HTTPException(
+                    409, "Stop control and let pending requests finish first"
+                )
+            try:
+                WIFI_REQUESTS[mode].touch(exist_ok=False)
+            except OSError as exc:
+                raise HTTPException(
+                    503, "Network control unavailable on this host"
+                ) from exc
+            return {"requested": mode}
 
     @app.get("/api/camera.jpg")
     def camera(authorization: str = Header(default="")):
@@ -176,7 +222,14 @@ def create_app(state=None, bus=None):
         try:
             if not isinstance(body, dict):
                 raise TypeError("Send a command object")
-            motion.command(owner, body)
+            with motion.lock:
+                if POWER_REQUEST.exists():
+                    raise HTTPException(409, "Shutdown requested")
+                if body.get("action") == "arm" and any(
+                    p.exists() for p in WIFI_REQUESTS.values()
+                ):
+                    raise HTTPException(409, "Switching Wi-Fi")
+                motion.command(owner, body)
         except (TypeError, KeyError, ValueError, OverflowError) as exc:
             raise HTTPException(422, str(exc)) from exc
         except OSError as exc:
@@ -186,8 +239,9 @@ def create_app(state=None, bus=None):
 
     @app.post("/api/command")
     def control(body: dict, authorization: str = Header(default="")):
-        handle(access.require(authorization), body)
-        return telemetry()
+        owner = access.require(authorization)
+        handle(owner, body)
+        return telemetry(owner)
 
     @app.websocket("/api/ws")
     async def stream(ws: WebSocket):
@@ -199,7 +253,7 @@ def create_app(state=None, bus=None):
                 raise TypeError
             access.require("Bearer " + str(initial.get("token", "")))
             while True:
-                await ws.send_json(await asyncio.to_thread(telemetry))
+                await ws.send_json(await asyncio.to_thread(telemetry, owner))
                 try:
                     body = await asyncio.wait_for(ws.receive_json(), 0.1)
                 except TimeoutError:

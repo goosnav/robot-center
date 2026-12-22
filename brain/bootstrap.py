@@ -5,6 +5,7 @@ import os
 import pwd
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from .provision import SEED, validate, write_private
@@ -55,15 +56,11 @@ def seed_unit(boot=Path("/boot/efi"), state=Path("/var/lib/robot-center")):
     os.umask(0o077)
     name = config["name"]
     subprocess.run(["hostnamectl", "set-hostname", name], check=True)
-    admin = Path("/home/robotadmin/.ssh")
-    admin.mkdir(exist_ok=True, mode=0o700)
-    user = pwd.getpwnam("robotadmin")
-    os.chown(admin, user.pw_uid, user.pw_gid)
-    key = admin / "authorized_keys"
+    key = Path("/etc/ssh/robot_authorized_keys")
     key.unlink(missing_ok=True)
     if config.get("ssh"):
         key.write_text(config["ssh"] + "\n")
-        os.chown(key, user.pw_uid, user.pw_gid)
+        key.chmod(0o644)
     nm = Path("/etc/NetworkManager/system-connections")
     (nm / "robot-home.nmconnection").unlink(missing_ok=True)
     for mode, content in profiles(config):
@@ -74,9 +71,13 @@ def seed_unit(boot=Path("/boot/efi"), state=Path("/var/lib/robot-center")):
         last = json.loads((state / "unit.json").read_text())
         if last.get("revision") != config["revision"]:
             (state / "calibration.json").unlink(missing_ok=True)
+            (state / "gaits.json").unlink(missing_ok=True)
     write_private(
         state / "unit.json",
-        {k: config[k] for k in ("robot", "revision", "name", "country")},
+        {
+            **{k: config[k] for k in ("robot", "revision", "name", "country")},
+            "home": bool(config.get("ssid")),
+        },
     )
     write_private(
         state / "access.json", {"pair_digest": config["pair_digest"], "tokens": []}
@@ -90,7 +91,21 @@ def seed_unit(boot=Path("/boot/efi"), state=Path("/var/lib/robot-center")):
     os.sync()
 
 
-def connect():
+def connect(requests=Path("/run/robot-center")):
+    for mode in ("direct", "home"):
+        marker = requests / mode
+        if marker.exists():
+            try:
+                # Allow the handset's HTTP response to reach it before changing networks.
+                time.sleep(1)
+                ensure_wifi(mode)
+            finally:
+                marker.unlink(missing_ok=True)
+            return
+    ensure_wifi()
+
+
+def ensure_wifi(mode=None):
     config = Path("/var/lib/robot-center/unit.json")
     if not config.exists():
         return
@@ -102,13 +117,14 @@ def connect():
         text=True,
         env={**os.environ, "LC_ALL": "C"},
     )
-    if (
+    if mode is None and (
         "wifi:connected" in status
         or "wifi:connecting" in status
         or "wifi:" not in status
     ):
         return
-    for profile in ("robot-home", "robot-direct"):
+    profiles = ("robot-direct",) if mode == "direct" else ("robot-home", "robot-direct")
+    for profile in profiles:
         if Path(
             f"/etc/NetworkManager/system-connections/{profile}.nmconnection"
         ).is_file() and (

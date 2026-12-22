@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Install disk utilities
         run: sudo apt-get update && sudo apt-get install -y btrfs-progs dosfstools xz-utils
       - name: Build and inspect AML-S905X-CC image
         run: sudo bash brain/build-image.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: robot-center-aml-s905x-cc
           path: |
@@ -26,3 +26,26 @@ jobs:
             dist/SHA256SUMS
           if-no-files-found: error
           compression-level: 0
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/brain-v0.1.0'
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: robot-center-aml-s905x-cc
+          path: dist
+      - name: Verify and publish the Le Potato image
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "Robot Center 0.1.0 · Le Potato" \
+            --notes "Debian 13 ARM64 for AML-S905X-CC. Flash the XZ image and supply robot.json on the boot volume. [Setup and commissioning](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/brain/README.md). The build checks run on an ARM64 Linux runner. Real board boot, motor wiring, movement and battery operation still require bench validation." \
+            SHA256SUMS robot-center-aml-s905x-cc.img.xz

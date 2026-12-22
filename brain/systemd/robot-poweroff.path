@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for a shutdown request on the local handset
+
+[Path]
+PathExists=/run/robot-center/poweroff
+
+[Install]
+WantedBy=multi-user.target

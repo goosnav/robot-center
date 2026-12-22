@@ -95,8 +95,9 @@ PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 AllowUsers robotadmin
+AuthorizedKeysFile /etc/ssh/robot_authorized_keys
 SSH
-printf '[Service]\nExecStartPre=\nExecStartPre=/usr/bin/ssh-keygen -A\nExecStartPre=/usr/sbin/sshd -t\n' >/etc/systemd/system/ssh.service.d/keys.conf
+printf '[Unit]\nAfter=robot-seed.service\n[Service]\nExecStartPre=\nExecStartPre=/usr/bin/ssh-keygen -A\nExecStartPre=/usr/sbin/sshd -t\n' >/etc/systemd/system/ssh.service.d/keys.conf
 echo 'LANG=C.UTF-8' > /etc/locale.conf
 ln -sf /usr/share/zoneinfo/Etc/UTC /etc/localtime
 ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
@@ -116,18 +117,27 @@ cp -R web/public/ui "$dest/web/public/"
 for robot in hm fb; do cp "robots/$robot/profile.json" "$dest/robots/$robot/"; done
 cp brain/systemd/* "$root/etc/systemd/system/"
 systemctl --root="$root" mask systemd-firstboot.service systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service
-systemctl --root="$root" enable NetworkManager.service avahi-daemon.service ssh.service robot-seed.service robot-wifi.timer robot-center.service
+systemctl --root="$root" enable NetworkManager.service avahi-daemon.service ssh.service robot-seed.service robot-wifi.timer robot-wifi.path robot-center.service robot-poweroff.path
+systemctl --root="$root" list-unit-files --state=enabled --no-pager
+cat "$root/etc/fstab"
 chroot "$root" /bin/bash -e <<'VERIFY'
 cd /opt/robot-center
 python3 -B - <<'PY'
-import json, tempfile, pathlib
+import json, tempfile, pathlib, subprocess
 import serial, uvicorn, websockets
 from brain.api import create_app
+from brain.bootstrap import profiles
 from brain.provision import ROBOTS, build_seed, write_private
 for robot in ROBOTS:
     with tempfile.TemporaryDirectory() as d:
         state=pathlib.Path(d)
-        seed,_=build_seed(robot)
+        seed,_=build_seed(robot,ssid="Local test",password="test only")
+        for name,content in profiles(seed):
+            result=subprocess.run(["nmcli","--offline","connection","modify","connection.autoconnect","no"],
+                    input=content,text=True,capture_output=True)
+            if result.returncode:
+                raise RuntimeError(f"NetworkManager rejected {name} configuration: {result.stderr}")
+            assert "id=robot-"+name in result.stdout
         write_private(state/"unit.json",seed)
         write_private(state/"access.json",{"pair_digest":seed["pair_digest"],"tokens":[]})
         app=create_app(state)
@@ -138,6 +148,7 @@ test ! -e /boot/efi/robot.json
 test -f /boot/efi/ROBOT.TXT
 find /lib/modules/ -name 'ath9k_htc.ko*' | grep . || grep -hE '^CONFIG_ATH9K_HTC=y' /boot/config-*
 find /lib/firmware/ -name '*9271*.fw' | grep .
+find /lib/modules/ \( -name 'ch341.ko*' -o -name 'uvcvideo.ko*' \) -print
 VERIFY
 sync
 umount -R "$root"

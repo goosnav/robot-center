@@ -51,6 +51,19 @@ select {
 input[type="checkbox"] {
   width: 22px;
   height: 22px;
+  flex: none;
+}
+#calibrate label {
+  flex-wrap: nowrap;
+}
+form input[type="number"],
+form input[type="text"],
+form input#code {
+  min-height: 44px;
+}
+#assigned:empty,
+#saved:empty {
+  display: none;
 }
 #stop {
   background: #9f291e;

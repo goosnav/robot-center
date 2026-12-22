@@ -9,6 +9,7 @@ let unit,
   active = null,
   owned = false,
   attempt = false,
+  fault = null,
   offline = true;
 const displayError = (message) => {
   $("error").hidden = !message;
@@ -27,6 +28,10 @@ function ready(armed, calibrated) {
         : "Setup needed";
   $("arm").disabled = offline || armed || !calibrated || attempt;
   $("gait").disabled = armed;
+  $("poweroff").disabled = armed || offline;
+  $("direct").disabled = armed || offline;
+  $("home").disabled = armed || offline || !setup?.home;
+  $("upload").querySelector("button").disabled = armed || offline;
   for (let b of buttons) b.disabled = offline || !owned || !armed;
   for (let b of $("setup").querySelectorAll("button"))
     b.disabled = offline || armed;
@@ -56,15 +61,37 @@ function execute(task) {
     }
   };
 }
+function options(names) {
+  const select = $("gait");
+  if (
+    names.length === select.length &&
+    names.every((n, i) => select.options[i].value === n)
+  )
+    return;
+  const selected = select.value;
+  select.replaceChildren(...names.map((n) => new Option(n, n)));
+  if (names.includes(selected)) select.value = selected;
+}
 function render(state) {
-  if (!state.armed) owned = false;
-  if (attempt && state.armed) {
+  if (!state.mine) {
+    owned = false;
+    if (active) cancel();
+  }
+  if (attempt && state.mine) {
     owned = true;
     attempt = false;
     drive();
   }
+  options(state.gaits);
   ready(state.armed, state.calibrated);
-  if (state.fault) displayError(state.fault);
+  if (state.fault !== fault) displayError(state.fault);
+  fault = state.fault;
+  $("rate").textContent =
+    "Joint speed limit · " + state.rate_limit.toFixed(2) + " rad/s";
+  $("age").textContent =
+    state.age_ms == null
+      ? "Read centers to get feedback."
+      : "Oldest measurement · " + (state.age_ms / 1000).toFixed(1) + " s ago";
   $("joints").replaceChildren(
     ...setup.drives.map((d, i) => {
       const row = document.createElement("tr");
@@ -88,7 +115,7 @@ function send(body) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(body));
 }
 function drive() {
-  if (!owned || document.hidden) return;
+  if (!owned || document.hidden || socket?.bufferedAmount > 0) return;
   const [forward, turn] = (active?.dataset.drive || "0,0")
     .split(",")
     .map((x) => (Number(x) * $("scale").value) / 100);
@@ -144,12 +171,20 @@ function connect() {
 }
 async function enter() {
   setup = await call("setup");
+  $("connection").textContent =
+    "Switching disconnects this page. Rejoin Robot-" +
+    unit.name +
+    " or your saved network, then open http://" +
+    unit.name +
+    ".local:8080/." +
+    (setup.home
+      ? ""
+      : " Add home Wi-Fi by preparing a new card configuration.");
   $("pair").hidden = true;
   $("paired").hidden = false;
   $("setup").open = !setup.calibration.length;
-  $("gait").replaceChildren(
-    ...setup.gaits.map((g, i) => new Option(g.name, i)),
-  );
+  options(setup.gaits.map((g) => g.name));
+  $("qualified").checked = setup.rate_limit > 2;
   $("servo").replaceChildren(
     ...setup.drives.map((d, i) => new Option(i + 1 + " · " + d.name, i + 1)),
   );
@@ -216,11 +251,35 @@ $("scale").oninput = () => {
   drive();
 };
 $("stop").onclick = () => stop(true);
+for (const mode of ["direct", "home"]) {
+  $(mode).onclick = execute(async () => {
+    if (!confirm("Switch Wi-Fi and disconnect the current session?")) return;
+    await call("network", { mode });
+    $("network").textContent =
+      mode === "home"
+        ? "Joining saved Wi-Fi. The hotspot returns if this fails."
+        : "Starting Robot-" +
+          unit.name +
+          ". Join it and open http://10.42.0.1:8080/.";
+  });
+}
+$("poweroff").onclick = execute(async () => {
+  if (
+    confirm(
+      "Chassis supported and motor switch OFF? Shut down this robot computer?",
+    )
+  ) {
+    await call("poweroff", { motors_off: true });
+    displayError(
+      "Shutdown requested. Wait for the board to halt before disconnecting.",
+    );
+  }
+});
 $("arm").onclick = () => {
   displayError("");
   attempt = true;
   $("arm").disabled = true;
-  send({ action: "arm", gait: setup.gaits[Number($("gait").value)] });
+  send({ action: "arm", gait: $("gait").value });
 };
 $("assign").onclick = execute(async () => {
   const id = Number($("servo").value);
@@ -230,8 +289,9 @@ $("assign").onclick = execute(async () => {
     )
   ) {
     await call("command", { action: "assign", id, isolated: true });
-    $("status").textContent = "ID " + id + " verified";
+    $("assigned").textContent = "ID " + id + " verified";
     $("verified").checked = false;
+    $("qualified").checked = false;
   }
 });
 $("release").onclick = execute(async () => {
@@ -253,9 +313,20 @@ $("calibrate").onsubmit = execute(async () => {
   await call("command", {
     action: "calibrate",
     verified: $("verified").checked,
+    qualified: $("qualified").checked,
     drives,
   });
   $("setup").open = false;
+});
+$("upload").onsubmit = execute(async () => {
+  const file = $("file").files[0];
+  if (file.size > 126000)
+    throw Error("Choose a gait JSON smaller than 126 KB.");
+  const gait = JSON.parse(await file.text());
+  const result = await call("command", { action: "save_gait", gait });
+  options(result.gaits);
+  $("gait").value = gait.name.trim();
+  $("saved").textContent = "Saved · " + $("gait").value;
 });
 $("photo").onclick = execute(async () => {
   const frame = await call("camera.jpg");

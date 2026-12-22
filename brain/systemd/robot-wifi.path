@@ -1,0 +1,9 @@
+[Unit]
+Description=Switch between a saved network and the robot hotspot
+
+[Path]
+PathExists=/run/robot-center/direct
+PathExists=/run/robot-center/home
+
+[Install]
+WantedBy=multi-user.target

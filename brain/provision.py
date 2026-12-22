@@ -36,8 +36,8 @@ def validate(config):
     robot = config["robot"]
     if ROBOTS[robot] != config["revision"]:
         raise ValueError("Mismatched robot revision")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,30}[a-z0-9]", config["name"]):
-        raise ValueError("Use a 2–32 character lowercase device name")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,24}[a-z0-9]", config["name"]):
+        raise ValueError("Use a 2–26 character lowercase device name")
     if not re.fullmatch(r"[A-Z]{2}", config["country"]):
         raise ValueError("Use the two-letter country code for your location")
     if not re.fullmatch(r"[a-f0-9]{64}", config["pair_digest"]):
