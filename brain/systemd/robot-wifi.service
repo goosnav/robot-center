@@ -1,0 +1,9 @@
+[Unit]
+Description=Join saved Wi-Fi or offer direct robot control
+Requires=robot-seed.service
+After=robot-seed.service NetworkManager.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/robot-center
+ExecStart=/usr/bin/python3 -B -m brain.bootstrap connect

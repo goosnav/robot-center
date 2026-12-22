@@ -1,0 +1,9 @@
+[Unit]
+Description=Recover robot Wi-Fi after disconnect
+
+[Timer]
+OnBootSec=5s
+OnUnitInactiveSec=20s
+
+[Install]
+WantedBy=timers.target

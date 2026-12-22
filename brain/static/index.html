@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Robot Center · Control</title>
+    <link rel="stylesheet" href="/ui/fieldwork.css" />
+    <link rel="stylesheet" href="/handset/control.css" />
+    <script src="/handset/control.js" defer></script>
+  </head>
+  <body class="fw-backdrop">
+    <main>
+      <header>
+        <h1>Robot Center</h1>
+        <strong id="revision">Connecting…</strong
+        ><span id="status" role="status"></span>
+      </header>
+      <form id="pair" class="panel" hidden>
+        <h2 class="fw-heading">Connect to this robot</h2>
+        <label
+          >One-time code
+          <input id="code" autocomplete="one-time-code" required maxlength="12"
+        /></label>
+        <button type="submit">Pair device</button>
+      </form>
+      <p id="error" role="alert" hidden></p>
+      <div id="paired" hidden>
+        <section class="panel">
+          <h2 class="fw-heading">Physical control</h2>
+          <div class="row">
+            <select id="gait" aria-label="Walking pattern"></select
+            ><button id="arm">Arm</button><button id="stop">Stop</button>
+          </div>
+          <div class="pad">
+            <button data-drive="1,0">Forward</button>
+            <button data-drive="0,-1">Left</button>
+            <output id="speed">25%</output>
+            <button data-drive="0,1">Right</button>
+            <button data-drive="-1,0">Back</button>
+          </div>
+          <label
+            >Drive scale
+            <input
+              type="range"
+              id="scale"
+              min="5"
+              max="100"
+              value="25"
+              step="5"
+          /></label>
+        </section>
+        <section class="panel">
+          <h2 class="fw-heading">Joint feedback</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Drive</th>
+                <th>Measured</th>
+                <th>Target</th>
+                <th>V</th>
+                <th>°C</th>
+              </tr>
+            </thead>
+            <tbody id="joints"></tbody>
+          </table>
+          <p id="imu"></p>
+          <button id="photo" hidden>Take a photo</button
+          ><img id="view" alt="Latest robot camera frame" hidden />
+        </section>
+        <details class="panel" id="setup">
+          <summary>Servo setup</summary>
+          <p>
+            Support the chassis. Connect one servo at a time for ID assignment.
+            This resets calibration.
+          </p>
+          <div class="row">
+            <select id="servo" aria-label="Isolated servo"></select
+            ><button id="assign">Assign ID</button>
+          </div>
+          <p>
+            Connect all drives, check motor power, release torque and set the
+            mechanism to its neutral pose by hand. Read the centers. Measure
+            free travel with motor power off.
+          </p>
+          <div class="row">
+            <button id="release">Release torque</button
+            ><button id="scan">Read centers</button>
+          </div>
+          <form id="calibrate">
+            <table>
+              <thead>
+                <tr>
+                  <th>Axis</th>
+                  <th>Zero</th>
+                  <th>Sign</th>
+                  <th>Min °</th>
+                  <th>Max °</th>
+                </tr>
+              </thead>
+              <tbody id="limits"></tbody>
+            </table>
+            <label
+              ><input id="verified" type="checkbox" required /> I checked fit,
+              polarity, directions and travel.</label
+            >
+            <button>Save calibration</button>
+          </form>
+        </details>
+        <div class="row">
+          <button id="invite">Pair another device</button
+          ><output id="ticket"></output><button id="forget">Forget</button>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

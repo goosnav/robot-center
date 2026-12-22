@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <title>Cross</title>
+  <g fill="none" stroke-linecap="square">
+    <path d="m6 6 10 10M16 6 6 16" stroke="#fffaf2" stroke-width="4.6"/>
+    <path d="m6 6 10 10M16 6 6 16" stroke="#c83228" stroke-width="2.6"/>
+  </g>
+</svg>

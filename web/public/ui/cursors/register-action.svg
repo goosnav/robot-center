@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <title>Fieldwork register action pointer</title>
+  <g fill="#193d33" stroke="#fffcf1" stroke-width="2" stroke-linejoin="round" paint-order="stroke fill">
+    <path d="M1 1H3V2H5V3H7V4H9V5H8V6H7V7H6V8H5V9H4V7H3V5H2V3H1Z"/>
+    <path d="M9 9H11V10H12V11H13V12H14V13H15V14H16V17H14V16H13V15H12V14H11V13H10V12H9Z"/>
+    <path d="M10 3H16V9H14V7H13V8H12V9H10V7H11V6H12V5H10Z"/>
+    <path d="M6 10H8V12H7V13H6V14H8V16H2V10H4V12H5V11H6Z"/>
+  </g>
+  <path fill="#c1e6c9" d="M3 3H4V4H5V5H6V6H5V5H4V4H3ZM10 10H11V11H12V12H13V13H12V12H11V11H10ZM12 4H15V7H14V5H12ZM3 12H4V14H6V15H3Z"/>
+</svg>

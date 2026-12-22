@@ -1,0 +1,24 @@
+[Unit]
+Description=Robot Center motion and handset
+Requires=robot-seed.service
+After=robot-seed.service
+ConditionPathExists=/var/lib/robot-center/unit.json
+
+[Service]
+User=robotcenter
+Group=robotcenter
+SupplementaryGroups=dialout video
+WorkingDirectory=/opt/robot-center
+ExecStart=/usr/bin/python3 -B -m uvicorn brain.api:create_app --factory --host 0.0.0.0 --port 8080 --no-access-log --ws-max-size 131072
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+ProtectHome=yes
+ReadWritePaths=/var/lib/robot-center
+UMask=0077
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

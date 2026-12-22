@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28">
+  <title>Proof — Azure, a mullet of four points Or (hatched)</title>
+  <defs>
+    <pattern id="azure" patternUnits="userSpaceOnUse" width="2.2" height="2.2">
+      <rect width="2.2" height="2.2" fill="#fafafa" />
+      <path d="M0 1.1h2.2" stroke="#252525" stroke-width=".43" />
+    </pattern>
+    <pattern id="or" patternUnits="userSpaceOnUse" width="2.2" height="2.2">
+      <rect width="2.2" height="2.2" fill="#fafafa" />
+      <circle cx="1.1" cy="1.1" r=".42" fill="#252525" />
+    </pattern>
+  </defs>
+  <path fill="url(#azure)" stroke="#252525" d="M1 1h22v10c0 7-4 12-11 16C5 23 1 18 1 11Z" stroke-width=".8" stroke-linejoin="round" />
+  <path fill="url(#or)" d="m12 3 2.4 6.2 6.1 2.1-6.1 2.5L12 21l-2.4-7.2-6.1-2.5 6.1-2.1Z" stroke-width=".48" stroke="#252525" stroke-linejoin="round" />
+</svg>

@@ -1,0 +1,40 @@
+/* The triangle points at its tip. The half cross uses its vertex. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html:not([data-layout="mobile"]):not([data-cursor="system"]) {
+    --workspace-cursor: url("cursors/red-arrow.svg") 2 2, default;
+    --action-cursor: url("cursors/red-x.svg") 11 11, pointer;
+    cursor: var(--workspace-cursor);
+  }
+
+  html[data-cursor="red-arrow"][data-pointer-mark="half-x"]:not([data-layout="mobile"]) {
+    --action-cursor: url("cursors/red-half-x.svg") 13 11, pointer;
+  }
+
+  html[data-cursor="red-arrow"][data-pointer-mark="ring"]:not([data-layout="mobile"]) {
+    --action-cursor: url("cursors/red-ring.svg") 11 11, pointer;
+  }
+
+  html[data-cursor="fieldwork"]:not([data-layout="mobile"]) {
+    --workspace-cursor: url("cursors/register.svg") 1 1, default;
+    --action-cursor: url("cursors/register-action.svg") 1 1, pointer;
+  }
+
+  html:not([data-layout="mobile"]):not([data-cursor="system"]) #file-table tbody tr,
+  html:not([data-layout="mobile"]):not([data-cursor="system"])
+  :is(a[href], button:enabled, select:enabled, summary, label[for],
+      [role="option"], input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"]):enabled,
+      [role="button"], [role="menuitem"]):not([aria-disabled="true"]):not(:where(#preview, [draggable="true"])) {
+    cursor: var(--action-cursor);
+  }
+
+  html:not([data-layout="mobile"]):not([data-cursor="system"])
+  :where(p, pre, code, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"],
+      [type="tel"], [type="password"], [type="number"]), textarea, [contenteditable]:not([contenteditable="false"])) {
+    cursor: text;
+  }
+
+  html:not([data-layout="mobile"]):not([data-cursor="system"])
+  :is(:disabled, [aria-disabled="true"]) {
+    cursor: default;
+  }
+}

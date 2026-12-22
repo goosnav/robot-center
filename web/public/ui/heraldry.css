@@ -1,0 +1,226 @@
+/* The edition switch belongs to the application menu and remains available in either edition. */
+.edition-tabs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 0;
+  margin: 2px 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.command-line > .edition-tabs { margin-right: auto; }
+.guide-tools > .edition-tabs, .commands > .edition-tabs { margin-left: auto; }
+.edition-tabs button[data-edition-choice] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 1px 7px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  line-height: 16px;
+}
+.edition-tabs button + button[data-edition-choice] { border-left: 1px solid var(--line); }
+.edition-tabs button[data-edition-choice][aria-pressed=true] {
+  background-color: var(--chrome);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.edition-tabs .edition-mark { display: block; width: 14px; height: 16px; flex: none; object-fit: contain; }
+html[data-size=large] .edition-tabs button[data-edition-choice] { min-height: 30px; }
+html[data-layout=mobile] .edition-tabs button[data-edition-choice] { min-height: 44px; padding-inline: 5px; }
+html[data-layout=mobile][data-size=large] .edition-tabs button[data-edition-choice] { min-height: 52px; }
+html[data-layout=mobile] .guide-tools { flex-wrap: wrap; }
+
+html[data-edition=heraldic] {
+  --gules: #a61930;
+  --azure: #124c9c;
+  --gold: #f5be28;
+  --argent: #ffffff;
+  --ink: #282827;
+  --muted: #525761;
+  --paper: #ffffff;
+  --chrome: #e9eaec;
+  --pale: #e1e3e6;
+  --light: #ffffff;
+  --line: #939aa2;
+  --fw-heading-bg: #e6e9ed;
+  --fw-rail: #f5f6f8;
+  --fw-selection: #e3e8ef;
+}
+
+/* A short strip of livery finishes the record heading; the main title keeps the chosen accent. */
+html[data-edition=heraldic] .edition-tabs {
+  border-color: var(--azure);
+}
+html[data-edition=heraldic] .edition-tabs button[data-edition-choice=heraldic][aria-pressed=true] {
+  background: var(--gules);
+  color: #fff;
+  box-shadow: inset 0 -2px var(--gold);
+}
+.edition-tabs button[data-edition-choice=heraldic]:not(:has(.edition-mark))::before {
+  content: "";
+  width: 14px;
+  height: 16px;
+  flex: none;
+  background: url("heraldry/register-shield.svg") center / contain no-repeat;
+}
+html[data-edition=heraldic] .edition-tabs button[data-edition-choice=heraldic]:not(:has(.edition-mark))::before,
+html[data-edition=heraldic] .edition-tabs .edition-mark {
+  background-color: var(--argent);
+  outline: 1px solid var(--argent);
+}
+html[data-edition=heraldic] .window:not(dialog) > .titlebar {
+  border-bottom: 4px solid transparent;
+  border-image: url("heraldry/livery.svg") 0 0 4 / 0 0 4px repeat;
+}
+html[data-edition=heraldic] :is(.explorer, .manual, .notebook) > .status {
+  border-top: 1px solid var(--azure);
+  color: var(--azure);
+}
+html[data-edition=heraldic] .panel,
+html[data-edition=heraldic] :is(.navigation,.files,.inspector,.contents) {
+  border-color: var(--line);
+}
+html[data-edition=heraldic] .fw-heading {
+  letter-spacing: 0.6px;
+  line-height: 16px;
+}
+html[data-edition=heraldic] :is(.navigation > .pane-heading, .inspector > .pane-heading, .manual .contents > h2, .page > .fw-heading) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 4px 8px;
+  color: var(--azure);
+  background: var(--argent);
+  border-top: 0;
+  border-bottom: 3px double var(--azure);
+  box-shadow: none;
+}
+html[data-edition=heraldic] :is(.navigation > .pane-heading, .inspector > .pane-heading, .manual .contents > h2, .page > .fw-heading)::before {
+  content: "";
+  width: 16px;
+  height: 19px;
+  flex: none;
+  background: var(--device-mark, url("heraldry/index-shield.svg")) center / contain no-repeat;
+}
+html[data-edition=heraldic] .inspector { --device-mark: url("heraldry/proof-shield.svg"); }
+html[data-edition=heraldic] .page { --device-mark: url("heraldry/register-shield.svg"); }
+html[data-edition=heraldic] .mobile-chapters label img { display: none; }
+html[data-edition=heraldic] .mobile-chapters label::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 19px;
+  background: url("heraldry/index-shield.svg") center / contain no-repeat;
+}
+
+/* The record heading and the column headings are the two bands of the register. */
+html[data-edition=heraldic] :is(.explorer .folder-heading, .manual article > h1.fw-heading) {
+  min-height: 30px;
+  margin-top: 0;
+  padding: 5px 10px;
+  color: var(--argent);
+  background: var(--gules);
+  border: 0;
+  border-bottom: 2px solid var(--gold);
+  box-shadow: none;
+}
+html[data-edition=heraldic] .folder-heading > img { display: none; }
+html[data-edition=heraldic] :is(.explorer .folder-heading, .manual article > h1.fw-heading)::before {
+  content: "";
+  width: 18px;
+  height: 20px;
+  flex: none;
+  background: var(--argent) url("heraldry/register-shield.svg") center / 16px 19px no-repeat;
+  margin-inline-end: 2px;
+}
+html[data-edition=heraldic] :is(.explorer .folder-heading, .manual article > h1.fw-heading)::after {
+  content: "";
+  width: 48px;
+  height: 4px;
+  margin-inline-start: auto;
+  flex: none;
+  background: url("heraldry/livery.svg") center / 48px 4px no-repeat;
+}
+html[data-edition=heraldic] #file-table th {
+  color: var(--argent);
+  background: var(--azure);
+  border-color: #627384;
+  box-shadow: none;
+}
+html[data-edition=heraldic] #file-table th button { color: inherit; background: transparent; }
+html[data-edition=heraldic] #file-table th button:is(:hover,:focus-visible) {
+  background: #334f6b;
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html[data-edition=heraldic] #file-table th button:focus-visible {
+  outline: 1px dashed var(--argent);
+  outline-offset: -3px;
+}
+html[data-edition=heraldic] #file-table th[aria-sort] button::after { border-bottom-color: var(--gold); }
+html[data-edition=heraldic] #file-table tbody tr:nth-child(even):not(.selected):not(:hover) { background: #f4f6f9; }
+html[data-edition=heraldic] #file-table td { border-bottom-color: #d7d4cc; }
+html[data-edition=heraldic] #file-table tr.selected td:first-child,
+html[data-edition=heraldic] :is(.branches button[aria-current=true], .contents a[aria-current=page], .mobile-panes button[aria-pressed=true], #record-list button[aria-pressed=true]) {
+  color: var(--gules);
+  background-color: var(--fw-selection);
+  box-shadow: inset 3px 0 var(--gules);
+}
+html[data-edition=heraldic] #thumbnails .file-select[aria-pressed=true] {
+  color: var(--gules);
+  border-color: var(--gules);
+  box-shadow: inset 0 -2px var(--gules);
+}
+html[data-edition=heraldic] .resources > .pane-heading,
+html[data-edition=heraldic] .manual article > h2.fw-heading {
+  color: var(--gules);
+  border-block-start: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  box-shadow: none;
+}
+html[data-edition=heraldic] :is(.signature, .contents .maker) {
+  color: var(--azure);
+  border-top: 3px double var(--line);
+}
+html[data-edition=heraldic] #preview {
+  padding: 4px;
+  border: 1px solid var(--azure);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--paper), inset 0 0 0 2px var(--line);
+}
+html[data-edition=heraldic] #photo-name { color: var(--gules); }
+html[data-edition=heraldic] #metadata { border-top: 3px double var(--line); }
+html[data-edition=heraldic] .manual article > h2.fw-heading { padding: 3px 0; }
+html[data-edition=heraldic] .manual .contents > h2 { margin: 0 0 6px; }
+html[data-edition=heraldic] .armorial-plate {
+  border-block: 3px double var(--azure);
+  background: var(--paper);
+}
+html[data-edition=heraldic] .armorial-plate figcaption { color: var(--gules); }
+html[data-edition=heraldic] .notebook .page > .fw-heading {
+  color: var(--argent);
+  background: var(--gules);
+  border-bottom: 2px solid var(--gold);
+}
+html[data-edition=heraldic] .page > .fw-heading::before { background-color: var(--argent); }
+html[data-edition=heraldic] .editor-interior { background: var(--fw-rail); }
+html[data-edition=heraldic] .subject-row { color: var(--azure); }
+html[data-edition=heraldic] .notebook textarea { border-color: var(--line); background: var(--paper); color: var(--ink); }
+
+@media (min-width: 861px) {
+  html[data-edition=heraldic][data-layout=desktop][data-workspace=web] .workspace {
+    grid-template-columns: clamp(154px,15vw,206px) minmax(0,1fr) clamp(260px,30vw,450px);
+  }
+}
+@media (forced-colors: active) {
+  html[data-edition=heraldic] :is(.folder-heading,.manual article > h1)::after { display: none; }
+  .edition-tabs button[aria-pressed=true] { outline: 1px solid Highlight; outline-offset: -2px; }
+}

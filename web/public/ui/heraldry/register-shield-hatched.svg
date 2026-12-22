@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28">
+  <title>Register — Quarterly Gules and Azure, a quill bendwise Argent (hatched)</title>
+  <defs>
+    <clipPath id="shield">
+      <path d="M1 1h22v10c0 7-4 12-11 16C5 23 1 18 1 11Z" />
+    </clipPath>
+    <pattern id="gules" patternUnits="userSpaceOnUse" width="2.2" height="2.2">
+      <rect width="2.2" height="2.2" fill="#fafafa" />
+      <path d="M1.1 0v2.2" stroke="#252525" stroke-width=".43" />
+    </pattern>
+    <pattern id="azure" patternUnits="userSpaceOnUse" width="2.2" height="2.2">
+      <rect width="2.2" height="2.2" fill="#fafafa" />
+      <path d="M0 1.1h2.2" stroke="#252525" stroke-width=".43" />
+    </pattern>
+  </defs>
+  <g clip-path="url(#shield)">
+    <path fill="url(#gules)" d="M0 0h24v28H0z" stroke-width=".48" stroke="#252525" stroke-linejoin="round" />
+    <path fill="url(#azure)" d="M12 0h12v13H12zM0 13h12v15H0z" stroke-width=".48" stroke="#252525" stroke-linejoin="round" />
+    <path fill="#fafafa" fill-rule="evenodd" d="M3.5 3.5c6.6.3 11.7 3.8 13 9.5l-3-1.3 3.6 3.9-1.5.7 4.2 4.8-1.5 1.1-4.6-5.3c-4.8-.6-8.1-3.8-9.5-8.2l3.3 1.3-3.7-3.8Zm3.4 3.1 4.8 6.5 2.7 1.9-4-5.5Z" stroke-width=".48" stroke="#252525" stroke-linejoin="round" />
+  </g>
+  <path fill="none" stroke="#252525" d="M1 1h22v10c0 7-4 12-11 16C5 23 1 18 1 11Z" stroke-width=".8" stroke-linejoin="round" />
+</svg>

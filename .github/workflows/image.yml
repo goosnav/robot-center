@@ -1,0 +1,28 @@
+name: Le Potato offline image
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'brain-v*'
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install disk utilities
+        run: sudo apt-get update && sudo apt-get install -y btrfs-progs dosfstools xz-utils
+      - name: Build and inspect AML-S905X-CC image
+        run: sudo bash brain/build-image.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: robot-center-aml-s905x-cc
+          path: |
+            dist/robot-center-aml-s905x-cc.img.xz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0

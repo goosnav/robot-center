@@ -1,0 +1,14 @@
+[Unit]
+Description=Personalize Robot Center from the boot volume
+After=local-fs.target NetworkManager.service
+Wants=NetworkManager.service
+Before=robot-center.service robot-wifi.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/robot-center
+ExecStart=/usr/bin/python3 -B -m brain.bootstrap seed
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
