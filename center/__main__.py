@@ -93,6 +93,9 @@ def main():
         threading.Thread(target=notify, daemon=True).start()
         try:
             server.run(sockets=[sock])
+        except KeyboardInterrupt:
+            # Uvicorn re-raises SIGINT after completing its lifespan cleanup.
+            pass
         finally:
             location.unlink(missing_ok=True)
 

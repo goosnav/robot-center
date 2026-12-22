@@ -190,3 +190,34 @@ def test_evidence(robot):
     release = json.loads((ROBOTS / robot / "controllers.json").read_text())
     assert release["gaits"] == profile(robot)["gaits"]
     assert release["model"] == evidence["model"]
+
+
+def test_station_reuse_and_interrupt(tmp_path):
+    import os
+    import signal
+    import subprocess
+    import sys
+
+    cmd = [sys.executable, "-m", "center", "--port", "0", "--no-browser"]
+    env = {**os.environ, "ROBOT_CENTER_DATA": str(tmp_path)}
+    with subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True
+    ) as proc:
+        try:
+            first = proc.stdout.readline().strip()
+            assert first.startswith("Robot Center · http://127.0.0.1:")
+            second = subprocess.run(
+                [*cmd, "--robot", "fb"],
+                capture_output=True,
+                env=env,
+                text=True,
+                check=True,
+                timeout=20,
+            )
+            assert second.stdout.strip() == first + "?robot=fb"
+            proc.send_signal(signal.SIGINT)
+            assert proc.wait(timeout=10) == 0, proc.stderr.read()
+            assert not (tmp_path / "station.json").exists()
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
