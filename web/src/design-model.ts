@@ -7,6 +7,7 @@ export const tabs = [
   "Analysis",
   "Explore",
   "Compare",
+  "BOM",
   "Export",
 ] as const;
 export type Tab = (typeof tabs)[number];
@@ -28,6 +29,11 @@ export interface Spec extends Record<Category, string> {
   legs: number;
   arms: number;
   motors: number;
+  legMotors: number;
+  armMotors: number;
+  armShape: number;
+  reachZ: number;
+  targetSpread: number;
   linkage: string;
   armType: string;
   task: string;
@@ -125,7 +131,8 @@ export type Report = {
   margin: number;
   peakA: number;
   dimensions: number[];
-  bom: { assembly: string; name: string; qty: number; kg: number; cost: number }[];
+  bom: { assembly: string; name: string; qty: number; kg: number; cost: number; note: string }[];
+  fabrication: { name: string; qty: number; shape: string; dimensions: number[] }[];
   warnings: string[];
   violations: string[];
   ranges: Record<string, number[]>;
@@ -183,6 +190,8 @@ export type Candidate = {
     steps?: number;
     flights?: number;
     seed: number;
+    error?: number;
+    conditions?: { targetOffset?: number[] };
     reason: string;
     wh: number;
     distance: number;
@@ -216,6 +225,7 @@ export type Study = {
   tested: number;
   message: string;
   history: number[];
+  energyHistory?: (number | null)[];
   candidates: Candidate[];
 };
 export type Starts = Record<string, Record<string, Record<string, Partial<Spec>>>>;
@@ -252,6 +262,8 @@ export const lengths: Parameter[] = [
   "crank",
   "radius",
   "reach",
+  "reachZ",
+  "targetSpread",
   "cable",
   "minClearance",
   "minSpeed",

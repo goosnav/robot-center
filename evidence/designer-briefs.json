@@ -1,0 +1,1085 @@
+{
+  "generations": 3,
+  "results": {
+    "parallel6": {
+      "bom": {
+        "cost": 264.83263761795644,
+        "mass_kg": 0.8838231662535696,
+        "reconciled": true,
+        "rows": 12
+      },
+      "brief": {
+        "armMotors": 6,
+        "armType": "parallel",
+        "arms": 1,
+        "base": "fixed",
+        "distance": 0.12,
+        "height": 0.06,
+        "length": 0.19,
+        "motors": 6,
+        "payload": 0.04,
+        "targetSpread": 0.00635,
+        "task": "reach",
+        "width": 0.145
+      },
+      "changes": {
+        "armShape": 0.5231582698626529,
+        "height": 0.06495759919415586,
+        "length": 0.2550544628970298,
+        "ratio": 1.23321445765626,
+        "reach": 0.18189659500407174,
+        "width": 0.1621017862634201
+      },
+      "finalists": 7,
+      "first": {
+        "Wh_per_success": 0.010207815475054206,
+        "cost": 263.5943639673409,
+        "id": "1.1",
+        "lineage": [],
+        "mass_kg": 0.8404370004371224,
+        "outcomes": [
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9474293785743533,
+              "massScale": 1.0561990646241188,
+              "payload": 0.04251141081479112,
+              "seed": 2147483858,
+              "targetOffset": [
+                -0.00041214872849805787,
+                -0.0027299773438589805,
+                0.002049510823548398
+              ],
+              "torque": 1.607594946236338
+            },
+            "distance": 0.0,
+            "error": 0.0006561996403894677,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483858,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.01020592639150505
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.7914762201141267,
+              "massScale": 0.9917018789190636,
+              "payload": 0.03960813748044034,
+              "seed": 2147483859,
+              "targetOffset": [
+                -0.004304865310519854,
+                0.0052602152567213616,
+                0.003051831856864004
+              ],
+              "torque": 1.5876203523817916
+            },
+            "distance": 0.0,
+            "error": 0.0007092058880589552,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483859,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.010208527436902863
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.797350896075811,
+              "massScale": 1.0514173741734045,
+              "payload": 0.04127570150244259,
+              "seed": 2147483860,
+              "targetOffset": [
+                0.0028113184467240403,
+                -0.0015258558772827625,
+                0.0061322611983086256
+              ],
+              "torque": 1.427209874736681
+            },
+            "distance": 0.0,
+            "error": 0.0006629597484284032,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483860,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.01021010432767138
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.8593165605274832,
+              "massScale": 0.9526154866221528,
+              "payload": 0.043785823855933784,
+              "seed": 2147483861,
+              "targetOffset": [
+                -0.001097100646423336,
+                0.005346879137116974,
+                -0.003942339053869832
+              ],
+              "torque": 1.567436790385568
+            },
+            "distance": 0.0,
+            "error": 0.0007378791883909105,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483861,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.010211555013914839
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9714702351599359,
+              "massScale": 1.019969204700277,
+              "payload": 0.03997879138464916,
+              "seed": 2147483862,
+              "targetOffset": [
+                -0.005713426910416518,
+                -0.005774751554288452,
+                -0.005372779813410049
+              ],
+              "torque": 1.603244944251946
+            },
+            "distance": 0.0,
+            "error": 0.0006088991879050848,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483862,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.0102029642052769
+          }
+        ],
+        "successes": 5,
+        "trials": 5,
+        "violations": []
+      },
+      "holdout_seeds": [
+        2147483858,
+        2147483859,
+        2147483860,
+        2147483861,
+        2147483862
+      ],
+      "motors": 6,
+      "pass": true,
+      "screened": 24,
+      "screening_seeds": [
+        0,
+        143
+      ],
+      "unique_all_passed": 7,
+      "unique_feasible": 7,
+      "winner": {
+        "Wh_per_success": 0.010204047162217839,
+        "cost": 264.83263761795644,
+        "id": "3.7",
+        "lineage": [
+          "1.1"
+        ],
+        "mass_kg": 0.8838231662535696,
+        "outcomes": [
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9474293785743533,
+              "massScale": 1.0561990646241188,
+              "payload": 0.04251141081479112,
+              "seed": 2147483858,
+              "targetOffset": [
+                -0.00041214872849805787,
+                -0.0027299773438589805,
+                0.002049510823548398
+              ],
+              "torque": 1.7842583967784111
+            },
+            "distance": 0.0,
+            "error": 0.0006661410629396067,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483858,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.010202879780043696
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.7914762201141267,
+              "massScale": 0.9917018789190636,
+              "payload": 0.03960813748044034,
+              "seed": 2147483859,
+              "targetOffset": [
+                -0.004304865310519854,
+                0.0052602152567213616,
+                0.003051831856864004
+              ],
+              "torque": 1.7620887346438965
+            },
+            "distance": 0.0,
+            "error": 0.002832602162037951,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483859,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.010203667706948376
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.797350896075811,
+              "massScale": 1.0514173741734045,
+              "payload": 0.04127570150244259,
+              "seed": 2147483860,
+              "targetOffset": [
+                0.0028113184467240403,
+                -0.0015258558772827625,
+                0.0061322611983086256
+              ],
+              "torque": 1.5840502664715497
+            },
+            "distance": 0.0,
+            "error": 0.0006741595438000837,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483860,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.01020616567903784
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.8593165605274832,
+              "massScale": 0.9526154866221528,
+              "payload": 0.043785823855933784,
+              "seed": 2147483861,
+              "targetOffset": [
+                -0.001097100646423336,
+                0.005346879137116974,
+                -0.003942339053869832
+              ],
+              "torque": 1.7396871402292264
+            },
+            "distance": 0.0,
+            "error": 0.001200391861535616,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483861,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.01020684351961303
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9714702351599359,
+              "massScale": 1.019969204700277,
+              "payload": 0.03997879138464916,
+              "seed": 2147483862,
+              "targetOffset": [
+                -0.005713426910416518,
+                -0.005774751554288452,
+                -0.005372779813410049
+              ],
+              "torque": 1.7794303599742243
+            },
+            "distance": 0.0,
+            "error": 0.0006148123203824114,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483862,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.010200679125446255
+          }
+        ],
+        "successes": 5,
+        "trials": 5,
+        "violations": []
+      }
+    },
+    "serial5": {
+      "bom": {
+        "cost": 187.70716407511648,
+        "mass_kg": 0.6050902568897065,
+        "reconciled": true,
+        "rows": 17
+      },
+      "brief": {
+        "armMotors": 5,
+        "armType": "serial",
+        "arms": 1,
+        "base": "fixed",
+        "distance": 0.12,
+        "height": 0.06,
+        "length": 0.19,
+        "motors": 5,
+        "payload": 0.04,
+        "targetSpread": 0.00635,
+        "task": "reach",
+        "width": 0.145
+      },
+      "changes": {
+        "armShape": 0.5182704373321876,
+        "height": 0.06048568676351372,
+        "length": 0.16919203558922907,
+        "ratio": 1.2514464801892256,
+        "reach": 0.15626606241466387,
+        "width": 0.1173471102636657
+      },
+      "finalists": 5,
+      "first": {
+        "Wh_per_success": 0.00978260440651542,
+        "cost": 188.8292883773142,
+        "id": "1.1",
+        "lineage": [],
+        "mass_kg": 0.6447132901594006,
+        "outcomes": [
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9474293785743533,
+              "massScale": 1.0561990646241188,
+              "payload": 0.04251141081479112,
+              "seed": 2147483858,
+              "targetOffset": [
+                -0.00041214872849805787,
+                -0.0027299773438589805,
+                0.002049510823548398
+              ],
+              "torque": 1.607594946236338
+            },
+            "distance": 0.0,
+            "error": 2.6631574451960724e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483858,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009773405262943863
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.7914762201141267,
+              "massScale": 0.9917018789190636,
+              "payload": 0.03960813748044034,
+              "seed": 2147483859,
+              "targetOffset": [
+                -0.004304865310519854,
+                0.0052602152567213616,
+                0.003051831856864004
+              ],
+              "torque": 1.5876203523817916
+            },
+            "distance": 0.0,
+            "error": 6.044727935362954e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483859,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.00975515653963362
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.797350896075811,
+              "massScale": 1.0514173741734045,
+              "payload": 0.04127570150244259,
+              "seed": 2147483860,
+              "targetOffset": [
+                0.0028113184467240403,
+                -0.0015258558772827625,
+                0.0061322611983086256
+              ],
+              "torque": 1.427209874736681
+            },
+            "distance": 0.0,
+            "error": 4.5495611647654106e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483860,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009865780443659588
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.8593165605274832,
+              "massScale": 0.9526154866221528,
+              "payload": 0.043785823855933784,
+              "seed": 2147483861,
+              "targetOffset": [
+                -0.001097100646423336,
+                0.005346879137116974,
+                -0.003942339053869832
+              ],
+              "torque": 1.567436790385568
+            },
+            "distance": 0.0,
+            "error": 6.591689831971342e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483861,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009775100705899679
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9714702351599359,
+              "massScale": 1.019969204700277,
+              "payload": 0.03997879138464916,
+              "seed": 2147483862,
+              "targetOffset": [
+                -0.005713426910416518,
+                -0.005774751554288452,
+                -0.005372779813410049
+              ],
+              "torque": 1.603244944251946
+            },
+            "distance": 0.0,
+            "error": 6.981742136477259e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483862,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009743579080440353
+          }
+        ],
+        "successes": 5,
+        "trials": 5,
+        "violations": []
+      },
+      "holdout_seeds": [
+        2147483858,
+        2147483859,
+        2147483860,
+        2147483861,
+        2147483862
+      ],
+      "motors": 5,
+      "pass": true,
+      "screened": 24,
+      "screening_seeds": [
+        0,
+        143
+      ],
+      "unique_all_passed": 5,
+      "unique_feasible": 5,
+      "winner": {
+        "Wh_per_success": 0.00963332100395338,
+        "cost": 187.70716407511648,
+        "id": "3.4",
+        "lineage": [
+          "1.2"
+        ],
+        "mass_kg": 0.6050902568897065,
+        "outcomes": [
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9474293785743533,
+              "massScale": 1.0561990646241188,
+              "payload": 0.04251141081479112,
+              "seed": 2147483858,
+              "targetOffset": [
+                -0.00041214872849805787,
+                -0.0027299773438589805,
+                0.002049510823548398
+              ],
+              "torque": 1.8106371333337072
+            },
+            "distance": 0.0,
+            "error": 3.570222255890128e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483858,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009622371785618674
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.7914762201141267,
+              "massScale": 0.9917018789190636,
+              "payload": 0.03960813748044034,
+              "seed": 2147483859,
+              "targetOffset": [
+                -0.004304865310519854,
+                0.0052602152567213616,
+                0.003051831856864004
+              ],
+              "torque": 1.788139711678474
+            },
+            "distance": 0.0,
+            "error": 2.424572657583794e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483859,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009625712983391462
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.797350896075811,
+              "massScale": 1.0514173741734045,
+              "payload": 0.04127570150244259,
+              "seed": 2147483860,
+              "targetOffset": [
+                0.0028113184467240403,
+                -0.0015258558772827625,
+                0.0061322611983086256
+              ],
+              "torque": 1.6074690968074725
+            },
+            "distance": 0.0,
+            "error": 6.735853095860272e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483860,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009684550871831794
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.8593165605274832,
+              "massScale": 0.9526154866221528,
+              "payload": 0.043785823855933784,
+              "seed": 2147483861,
+              "targetOffset": [
+                -0.001097100646423336,
+                0.005346879137116974,
+                -0.003942339053869832
+              ],
+              "torque": 1.7654069288224044
+            },
+            "distance": 0.0,
+            "error": 5.6474543215202034e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483861,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009636041922417618
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9714702351599359,
+              "massScale": 1.019969204700277,
+              "payload": 0.03997879138464916,
+              "seed": 2147483862,
+              "targetOffset": [
+                -0.005713426910416518,
+                -0.005774751554288452,
+                -0.005372779813410049
+              ],
+              "torque": 1.8057377181287422
+            },
+            "distance": 0.0,
+            "error": 9.034443076403103e-11,
+            "heading": 0.0,
+            "reason": "Completed",
+            "seed": 2147483862,
+            "success": true,
+            "tilt": 0.0,
+            "wh": 0.009597927456507354
+          }
+        ],
+        "successes": 5,
+        "trials": 5,
+        "violations": []
+      }
+    },
+    "spider18": {
+      "bom": {
+        "cost": 466.9268957120805,
+        "mass_kg": 1.5805169389858946,
+        "reconciled": true,
+        "rows": 11
+      },
+      "brief": {
+        "amplitude": 1,
+        "base": "walker",
+        "crank": 0.03,
+        "distance": 0.12,
+        "duty": 0.66,
+        "frequency": 1.5,
+        "gait": "trot",
+        "height": 0.06,
+        "legMotors": 3,
+        "legs": 6,
+        "length": 0.21,
+        "lift": 0.016,
+        "linkage": "spider",
+        "lower": 0.092,
+        "maxLength": 0.4064,
+        "maxWidth": 0.4064,
+        "motors": 18,
+        "payload": 0,
+        "phase": 0,
+        "ratio": 1,
+        "stride": 0.042,
+        "task": "walk",
+        "upper": 0.064,
+        "width": 0.118
+      },
+      "changes": {
+        "amplitude": 0.7058783168887379,
+        "crank": 0.023598301658318548,
+        "duty": 0.6213205056147367,
+        "frequency": 1.2788169071093816,
+        "height": 0.07348235555345592,
+        "length": 0.24896826529085175,
+        "lift": 0.01719949987213615,
+        "lower": 0.09416493759310374,
+        "phase": 0.22465163319920212,
+        "ratio": 1.2680004111734666,
+        "stride": 0.044887672104250695,
+        "upper": 0.054837471486675504,
+        "width": 0.09690872332991529
+      },
+      "finalists": 7,
+      "first": {
+        "Wh_per_success": 0.022773808772314955,
+        "cost": 466.7296821520983,
+        "id": "1.1",
+        "lineage": [],
+        "mass_kg": 1.5735531833368044,
+        "outcomes": [
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9474293785743533,
+              "massScale": 1.0561990646241188,
+              "payload": 0.0,
+              "seed": 2147483858,
+              "torque": 1.607594946236338
+            },
+            "distance": 0.3738184660433889,
+            "dutyByLeg": [
+              0.7,
+              0.7,
+              0.6775,
+              0.6825,
+              0.6875,
+              0.695
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.01437404901251102,
+            "reason": "Completed",
+            "seed": 2147483858,
+            "steps": 33,
+            "stepsByLeg": [
+              5,
+              6,
+              6,
+              5,
+              5,
+              6
+            ],
+            "success": true,
+            "tilt": 0.002848438941468085,
+            "wh": 0.02286878464124012
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.7914762201141267,
+              "massScale": 0.9917018789190636,
+              "payload": 0.0,
+              "seed": 2147483859,
+              "torque": 1.5876203523817916
+            },
+            "distance": 0.37325805361461833,
+            "dutyByLeg": [
+              0.6975,
+              0.6925,
+              0.6775,
+              0.67,
+              0.69,
+              0.6875
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.012926266631861544,
+            "reason": "Completed",
+            "seed": 2147483859,
+            "steps": 33,
+            "stepsByLeg": [
+              5,
+              6,
+              6,
+              5,
+              5,
+              6
+            ],
+            "success": true,
+            "tilt": 0.0021889070733027817,
+            "wh": 0.022595177198285247
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.797350896075811,
+              "massScale": 1.0514173741734045,
+              "payload": 0.0,
+              "seed": 2147483860,
+              "torque": 1.427209874736681
+            },
+            "distance": 0.37290158084630404,
+            "dutyByLeg": [
+              0.71,
+              0.7025,
+              0.6825,
+              0.6925,
+              0.69,
+              0.6925
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.012998358352554284,
+            "reason": "Completed",
+            "seed": 2147483860,
+            "steps": 34,
+            "stepsByLeg": [
+              6,
+              6,
+              6,
+              5,
+              5,
+              6
+            ],
+            "success": true,
+            "tilt": 0.002440435285928659,
+            "wh": 0.02304826318295318
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.8593165605274832,
+              "massScale": 0.9526154866221528,
+              "payload": 0.0,
+              "seed": 2147483861,
+              "torque": 1.567436790385568
+            },
+            "distance": 0.37402911944713524,
+            "dutyByLeg": [
+              0.705,
+              0.7,
+              0.675,
+              0.68,
+              0.685,
+              0.6925
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.014272063939802175,
+            "reason": "Completed",
+            "seed": 2147483861,
+            "steps": 33,
+            "stepsByLeg": [
+              5,
+              6,
+              6,
+              5,
+              5,
+              6
+            ],
+            "success": true,
+            "tilt": 0.002205315997565151,
+            "wh": 0.022575893291616876
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9714702351599359,
+              "massScale": 1.019969204700277,
+              "payload": 0.0,
+              "seed": 2147483862,
+              "torque": 1.603244944251946
+            },
+            "distance": 0.373853751589763,
+            "dutyByLeg": [
+              0.695,
+              0.7,
+              0.6825,
+              0.68,
+              0.69,
+              0.695
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.014390963886956494,
+            "reason": "Completed",
+            "seed": 2147483862,
+            "steps": 33,
+            "stepsByLeg": [
+              5,
+              6,
+              6,
+              5,
+              5,
+              6
+            ],
+            "success": true,
+            "tilt": 0.0029206698649433334,
+            "wh": 0.022780925547479354
+          }
+        ],
+        "successes": 5,
+        "trials": 5,
+        "violations": []
+      },
+      "holdout_seeds": [
+        2147483858,
+        2147483859,
+        2147483860,
+        2147483861,
+        2147483862
+      ],
+      "motors": 18,
+      "pass": true,
+      "screened": 24,
+      "screening_seeds": [
+        0,
+        143
+      ],
+      "unique_all_passed": 7,
+      "unique_feasible": 7,
+      "winner": {
+        "Wh_per_success": 0.021683776516397562,
+        "cost": 466.9268957120805,
+        "id": "2.1",
+        "lineage": [
+          "1.2"
+        ],
+        "mass_kg": 1.5805169389858944,
+        "outcomes": [
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9474293785743533,
+              "massScale": 1.0561990646241188,
+              "payload": 0.0,
+              "seed": 2147483858,
+              "torque": 1.8345879475452573
+            },
+            "distance": 0.25274924896096224,
+            "dutyByLeg": [
+              0.6625,
+              0.6575,
+              0.645,
+              0.6425,
+              0.6575,
+              0.655
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.005233858313530463,
+            "reason": "Completed",
+            "seed": 2147483858,
+            "steps": 30,
+            "stepsByLeg": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "success": true,
+            "tilt": 0.0019550664597894883,
+            "wh": 0.021712306370840886
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.7914762201141267,
+              "massScale": 0.9917018789190636,
+              "payload": 0.0,
+              "seed": 2147483859,
+              "torque": 1.8117929336467282
+            },
+            "distance": 0.25276212423376393,
+            "dutyByLeg": [
+              0.66,
+              0.65,
+              0.645,
+              0.635,
+              0.6525,
+              0.655
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.005537442685507543,
+            "reason": "Completed",
+            "seed": 2147483859,
+            "steps": 30,
+            "stepsByLeg": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "success": true,
+            "tilt": 0.00156930400317152,
+            "wh": 0.02160771470553573
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.797350896075811,
+              "massScale": 1.0514173741734045,
+              "payload": 0.0,
+              "seed": 2147483860,
+              "torque": 1.6287324371972491
+            },
+            "distance": 0.25244354044398926,
+            "dutyByLeg": [
+              0.6625,
+              0.6625,
+              0.6525,
+              0.6425,
+              0.6575,
+              0.655
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.005028053701934538,
+            "reason": "Completed",
+            "seed": 2147483860,
+            "steps": 30,
+            "stepsByLeg": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "success": true,
+            "tilt": 0.0018475978401577616,
+            "wh": 0.02185805025813311
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.8593165605274832,
+              "massScale": 0.9526154866221528,
+              "payload": 0.0,
+              "seed": 2147483861,
+              "torque": 1.788759445227587
+            },
+            "distance": 0.2528505263798072,
+            "dutyByLeg": [
+              0.6625,
+              0.655,
+              0.6425,
+              0.6425,
+              0.6525,
+              0.6575
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.005315550973210159,
+            "reason": "Completed",
+            "seed": 2147483861,
+            "steps": 30,
+            "stepsByLeg": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "success": true,
+            "tilt": 0.0015778030286804417,
+            "wh": 0.021576916097647544
+          },
+          {
+            "airborne": 0.0,
+            "conditions": {
+              "friction": 0.9714702351599359,
+              "massScale": 1.019969204700277,
+              "payload": 0.0,
+              "seed": 2147483862,
+              "torque": 1.8296237236709245
+            },
+            "distance": 0.25264417568161085,
+            "dutyByLeg": [
+              0.6625,
+              0.6575,
+              0.6525,
+              0.6425,
+              0.6575,
+              0.66
+            ],
+            "flightLandings": 0,
+            "flights": 0,
+            "gaitPass": true,
+            "gaitReason": "Completed",
+            "heading": 0.005162065625721901,
+            "reason": "Completed",
+            "seed": 2147483862,
+            "steps": 30,
+            "stepsByLeg": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "success": true,
+            "tilt": 0.0017009812088234003,
+            "wh": 0.02166389514983054
+          }
+        ],
+        "successes": 5,
+        "trials": 5,
+        "violations": []
+      }
+    }
+  },
+  "seed": 42,
+  "workers": 2
+}

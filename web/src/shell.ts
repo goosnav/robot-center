@@ -57,7 +57,7 @@ export function nameDialog(title: string, name: string, save: (name: string) => 
     }
   };
 }
-function appearance() {
+export function appearance() {
   const fw = (
     window as unknown as {
       FieldworkAppearance: Record<string, string | boolean | ((v: string | boolean) => void)>;

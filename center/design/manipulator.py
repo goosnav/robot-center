@@ -201,6 +201,19 @@ def _arm(s, base, act, eq, prefix, sign, y, z):
         _motor(s, act, hand, PINION, 3)
         bar(hand, "carriage", (0, 0, clearance), WRIST)
     node(hand, "site", name=prefix + "tool", size=".002", pos=_vec(0, 0, -PAD_DROP))
+    if s["task"] == "reach" and s["payload"]:
+        node(
+            hand,
+            "geom",
+            name=prefix + "payload",
+            type="sphere",
+            size=".008",
+            pos=_vec(0, 0, -PAD_DROP),
+            mass=str(s["payload"] / s["arms"]),
+            contype="0",
+            conaffinity="0",
+            rgba=".95 .65 .19 1",
+        )
     grip = _half_width(s) + OPEN + PAD_HALF
     reach = grip if not sign else 0.020
     node(
@@ -247,7 +260,21 @@ def _arm(s, base, act, eq, prefix, sign, y, z):
             )
 
 
+def spatial(s):
+    if s["armMotors"] <= 3:
+        return None
+    if s["armType"] == "parallel":
+        from . import parallel_arm
+
+        return parallel_arm
+    from . import serial_arm
+
+    return serial_arm
+
+
 def build(body, actuator, equality, contact, world, s):
+    if arm := spatial(s):
+        return arm.build(body, actuator, equality, contact, world, s)
     if not s["arms"]:
         return
     y, x, target, yaw = _stations(s)
@@ -298,7 +325,7 @@ def build(body, actuator, equality, contact, world, s):
                 name=f"reach_goal{i}",
                 type="sphere",
                 size=".005",
-                pos=_vec(_mount_x(s, i), target, z),
+                pos=_vec(_mount_x(s, i), target, z + s["reachZ"] - 0.054),
                 contype="0",
                 conaffinity="0",
                 rgba=CARGO,
@@ -364,6 +391,8 @@ def _follow(s, data, t, y):
 
 
 def drive(s, model, data):
+    if arm := spatial(s):
+        return arm.drive(s, model, data)
     t = data.time / s["duration"]
     task = s["task"]
     y, x, target, _ = _stations(s)
@@ -386,7 +415,9 @@ def drive(s, model, data):
         else:
             pos += (target - y) * _step(t, 0.32, 0.66)
     elif task == "reach":
-        pos += (min(0.98 * r, max(0.46 * r, target)) - y) * _step(t, 0.08, 0.8)
+        blend = _step(t, 0.08, 0.8)
+        lift = min(0.39 * r, max(-0.39 * r, s["reachZ"] - 0.054)) * blend
+        pos += (min(0.98 * r, max(0.46 * r, target)) - y) * blend
     for i in range(s["arms"]):
         prefix = f"arm{i}_"
         if s["armType"] == "scara":
@@ -449,6 +480,8 @@ def observe(s, model, data, state):
 
 
 def result(s, model, data, state):
+    if arm := spatial(s):
+        return arm.result(s, model, data, state)
     _, x, y, a = _stations(s)
     if s["task"] == "reach":
         error = max(

@@ -40,6 +40,15 @@ def compile_design(spec, seed=0):
         "torque": s["torque"],
         "payload": s["payload"],
     }
+    if s["task"] == "reach" and s["targetSpread"]:
+        # One common target per condition, independent of mechanism or candidate.
+        # Offset the task, never the nominal concept used for replay/export.
+        offset = (
+            (rng.uniform(-1, 1, 3) * s["targetSpread"]).tolist()
+            if seed
+            else [0.0, 0.0, 0.0]
+        )
+        s["conditions"]["targetOffset"] = offset
     incline = math.radians(s["slope"])
     root = ET.Element("mujoco", model="Concept")
     node = ET.SubElement
@@ -118,7 +127,7 @@ def compile_design(spec, seed=0):
             conaffinity="0",
             rgba=".10 .51 .38 1" if box["name"] == "sbc" else ".33 .36 .4 1",
         )
-    if s["payload"] and s["task"] not in ("carry", "pick"):
+    if s["payload"] and s["task"] not in ("carry", "pick", "reach"):
         node(
             body,
             "geom",

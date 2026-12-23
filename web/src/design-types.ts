@@ -4,6 +4,7 @@ import { html } from "./model";
 export const legTypes: Record<string, string> = {
   rrr: "Direct R–R–R",
   fivebar: "Parallel five-bar",
+  spider: "Radial spider",
   jansen: "Wind walker",
   parallel: "Parallel crank",
   crank: "Simple crank",
@@ -13,7 +14,8 @@ export const legTypes: Record<string, string> = {
   novel: "Synthesized",
   auto: "Automatic",
 };
-export const articulated = (s: Spec) => s.base === "walker" && ["rrr", "fivebar"].includes(s.linkage);
+export const articulated = (s: Spec) =>
+  s.base === "walker" && ["rrr", "spider", "fivebar"].includes(s.linkage);
 export function tuned(starts: Starts, linkage: string, task: string, legs: number): Partial<Spec> {
   return {
     base: "walker",
@@ -38,9 +40,13 @@ export function chooseTask(s: Spec, task: string, starts: Starts) {
 }
 export const labelFor = (s: Spec) =>
   s.base === "fixed"
-    ? s.arms === 2
-      ? "Dual arms"
-      : "Stationary arm"
+    ? s.armType === "parallel" && s.armMotors === 6
+      ? "Stewart platform"
+      : s.armType === "serial" && s.armMotors > 3
+        ? "Serial arm"
+        : s.arms === 2
+          ? "Dual arms"
+          : "Stationary arm"
     : s.base === "walker"
       ? (legTypes[s.linkage] ?? "Walker")
       : s.base === "tracks"
@@ -74,6 +80,29 @@ const walkers: TypeChoice[] = [
     ],
     [],
     "M8 17h8M6 5v10M18 5v10",
+  ],
+  [
+    "spider",
+    "Radial spider",
+    legTypes.spider,
+    "6 legs × 3 motors",
+    "M24 12H40V44H24ZM24 16L14 6 4 14M24 28L11 23 3 32M24 40L14 50 4 42M40 16L50 6 60 14M40 28L53 23 61 32M40 40L50 50 60 42",
+    [
+      [24, 16],
+      [24, 28],
+      [24, 40],
+      [40, 16],
+      [40, 28],
+      [40, 40],
+    ],
+    [
+      [14, 6],
+      [11, 23],
+      [14, 50],
+      [50, 6],
+      [53, 23],
+      [50, 50],
+    ],
   ],
   [
     "fivebar",
@@ -130,6 +159,46 @@ const walkers: TypeChoice[] = [
     [
       [23, 10],
       [35, 27],
+    ],
+  ],
+];
+const positioning: TypeChoice[] = [
+  [
+    "serial-arm",
+    "Serial arm",
+    "Serial arm",
+    "5 motors",
+    "M5 51H35L27 43H13ZM20 43V35L11 13 36 6 50 20 50 30V39M44 39H56",
+    [
+      [20, 43],
+      [20, 35],
+      [11, 13],
+      [36, 6],
+      [50, 20],
+    ],
+    [],
+    "M46 30H54M46 26H54",
+  ],
+  [
+    "parallel-arm",
+    "Parallel arm",
+    "Parallel arm",
+    "6 motors · Stewart",
+    "M5 43H59L49 50H15ZM16 10H48L43 16H21ZM7 43L21 16 26 50 32 10 38 50 43 16 57 43M16 43L16 10M48 43V10",
+    [
+      [7, 43],
+      [16, 43],
+      [26, 50],
+      [38, 50],
+      [48, 43],
+      [57, 43],
+    ],
+    [
+      [16, 10],
+      [21, 16],
+      [32, 10],
+      [43, 16],
+      [48, 10],
     ],
   ],
 ];
@@ -216,6 +285,21 @@ function row(
 }
 export function catalog(s: Spec) {
   const active =
-    s.base === "walker" ? s.linkage : s.base === "wheels" && s.arms === 2 ? "carry" : s.base;
-  return `<h2>Leg mechanisms</h2>${walkers.map((r) => row(r, active)).join("")}<h2>Other robots</h2>${other.map((r) => row(r, active)).join("")}`;
+    s.base === "fixed" && s.armType === "auto"
+      ? "auto"
+      : s.base === "fixed" && (s.armMotors || s.motors / s.arms) > 3
+        ? s.armType + "-arm"
+        : s.base === "walker"
+          ? s.linkage
+          : s.base === "wheels" && s.arms === 2
+            ? "carry"
+            : s.base;
+  const group = (title: string, items: TypeChoice[]) =>
+    `<h2 class="fw-heading">${title}</h2>${items.map((r) => row(r, active)).join("")}`;
+  return (
+    group("Leg mechanisms", walkers) +
+    group("Manipulators", [...positioning, ...other.slice(2, 4)]) +
+    group("Mobile bases", other.slice(0, 2)) +
+    group("Discovery", other.slice(4))
+  );
 }

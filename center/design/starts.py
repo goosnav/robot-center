@@ -74,3 +74,20 @@ STARTS = {
         },
     },
 }
+
+_SPIDER = dict(
+    _R4,
+    crank=0.030,
+    upper=0.064,
+    lower=0.092,
+    frequency=1.5,
+    stride=0.042,
+    lift=0.016,
+    duty=0.66,
+)
+ALL_STARTS = STARTS | {
+    "spider": {
+        "walk": {"4": _SPIDER},
+        "run": {"4": dict(_SPIDER, frequency=5.5, duty=0.38, stride=0.025, lift=0.020)},
+    }
+}

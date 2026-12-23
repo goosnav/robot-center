@@ -94,7 +94,11 @@ def _document(view):
     bodies = {}
     for g, p in zip(view["geoms"], view["frames"][0]["poses"], strict=True):
         body = g["body"]
-        if body in ("world", "payload") or g["name"] == "load":
+        if (
+            body in ("world", "payload")
+            or g["name"] == "load"
+            or g["name"].endswith("_payload")
+        ):
             continue
         if body not in bodies:
             group = shapes.NewShape()

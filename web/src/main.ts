@@ -370,10 +370,12 @@ export class App {
         ];
         $("panel").innerHTML =
           `<nav class="home-actions" aria-label="Workspaces">${modes.map((m) => navButton(m, true)).join("")}</nav>
+ <a href="/designer" class="button designer-home" id="designer-home"><img src="/icons/design.svg" alt="" width="28"/><span>Robot Designer<small>Create a robot · Evolve designs · BOM</small></span></a>
  <div class="facts"><h3 class="fw-heading">${html(p.name)}</h3><div>${stats
 
    .map(([k, v]) => `<div class="fact"><span>${html(k)}</span><span>${html(v)}</span></div>`)
    .join("")}</div></div>`;
+        $("designer-home").onclick = $("designer-link").onclick;
         break;
       }
       case "mechanics":

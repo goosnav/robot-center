@@ -2,6 +2,7 @@
 
 import math
 
+from . import bom
 from .spec import component
 
 
@@ -85,55 +86,10 @@ def report(s, m, scene, com, stats=None):
         component(s, k) for k in ("motor", "power", "material", "sbc")
     ]
     n = s["motors"]
-    kit = component(s, "kit")
     mass = float(m.body_subtreemass[scene.base]) - (
         s["payload"] if s["task"] not in ("carry", "pick") else 0
     )
-    structure = mass - s["mass"] + s["shell"]
-    rows = []
-
-    def row(assembly, name, qty, kg, price):
-        rows.append(
-            {"assembly": assembly, "name": name, "qty": qty, "kg": kg, "cost": price}
-        )
-
-    row(
-        "Frame",
-        mat["name"] + " · enclosure",
-        1,
-        s["shell"],
-        s["shell"] * mat["price"] * 1.18,
-    )
-    moving = structure - s["shell"]
-    row(
-        "Motion",
-        "Links, contacts and running gear",
-        sum(
-            1
-            for i in scene.robot
-            if m.geom(i).name not in ("sbc", "power", "chassis", "load")
-            and m.geom_contype[i]
-        ),
-        moving,
-        moving * mat["price"] * 1.18 + ({"wheels": 10, "tracks": 28}.get(s["base"], 0)),
-    )
-    row("Motion", motor["name"], n, n * motor["kg"], n * motor["price"])
-    row(
-        "Motion",
-        "Bearings, pins and fasteners",
-        max(len(scene.joints), 1),
-        s["hardware"] - s["driveMass"],
-        max(len(scene.joints), 1) * kit["pivotPrice"],
-    )
-    row("Power", power["name"], 1, power["kg"], power["price"])
-    row("Control", sbc["name"], 1, sbc["kg"], sbc["price"])
-    row(
-        "Control",
-        kit["name"] + " · harness and conversion",
-        1,
-        s["driveMass"],
-        kit["driverPrice"] + kit["channelPrice"] * n,
-    )
+    rows, fabrication = bom.generate(s, m, scene, mass)
     cost = sum(r["cost"] for r in rows)
     idle, copper = electrical(s)
     nominal = motor["continuous"] * 0.45 * s["ratio"]
@@ -147,8 +103,21 @@ def report(s, m, scene, com, stats=None):
     dimensions = (scene.high - scene.low).tolist()
     warnings = [
         "Estimated loads, heat, prices and material properties. Verify on a prototype.",
-        "Actuator mass is lumped into the chassis. Verify motor fit, wiring and clearances.",
+        "Verify actuator fit, wiring and clearances. The packing check only resolves the board and power package.",
     ]
+    onboard = bom.deck_motors(s)
+    if onboard < n:
+        warnings.append(
+            f"{n - onboard} external motors are outside the enclosure budget. Check each joint housing against its actual motor envelope."
+        )
+    joint_motors = 0
+    if s["base"] == "walker" and s["linkage"] == "spider":
+        joint_motors += s["driveMotors"]
+    if s["armType"] == "serial" and s["armMotors"] > 3:
+        joint_motors += s["armMotors"] * s["arms"]
+    warnings.append(
+        f"Motor mass model places {joint_motors} drives at their joints and {n - joint_motors} in the chassis."
+    )
     violations = []
     if s["overrides"]:
         warnings.append("Includes local component overrides.")
@@ -191,7 +160,7 @@ def report(s, m, scene, com, stats=None):
     if stats.get("rms", 0) > motor["continuous"] * s["ratio"]:
         warnings.append("RMS torque exceeds estimated continuous rating.")
     L, W, H = (s[k] - mat["wall"] * 2 for k in ("length", "width", "height"))
-    volume = motor["volume"] * n + sum(
+    volume = motor["volume"] * onboard + sum(
         c["length"] * c["width"] * c["height"] for c in [sbc, power]
     )
     if not s["layout"]["fits"]:
@@ -219,6 +188,7 @@ def report(s, m, scene, com, stats=None):
         mass=mass,
         cost=cost,
         bom=rows,
+        fabrication=fabrication,
         watts=watts,
         peakA=peak / power["V"],
         peakTorque=stats.get("peakTorque", nominal),

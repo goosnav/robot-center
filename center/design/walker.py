@@ -48,6 +48,10 @@ def _phase(s, i):
 
 
 def articulated(s):
+    if s["linkage"] == "spider":
+        from . import spider
+
+        return spider
     if s["linkage"] == "rrr":
         from . import direct
 

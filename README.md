@@ -25,19 +25,33 @@ The **Original CAD** view loads HM-V1 or FB-V12. Choose **Print revision** for H
 
 ## Design a robot
 
-Open **Robot Designer.command** on macOS, run `./robot-center --design`, or follow the **Designer** link in Robot Center. The [standalone editor](http://127.0.0.1:8750/designer) starts in inches and runs without loading a particular robot.
+Select **Robot Designer** on the Center home screen, double-click **Robot Designer.command** on macOS or run `./robot-center --design`. The [standalone editor](http://127.0.0.1:8750/designer) starts in inches. It shares Center’s Fieldwork appearance and works without a hardware connection.
 
-![Robot type selector with a direct R–R–R quadruped and editable design limits](docs/designer.jpg)
+![Radial spider with an 18-motor budget and editable limits](docs/designer.jpg)
 
-1. Under **Robot type**, choose a direct three-axis leg, parallel five-bar, wind walker, another linkage, a drive base or an arm. Set the leg and arm counts, task, dimensions and components. Use **Motor budget & search ranges** for exact counts or ranges.
-2. Try **Run** and **Simulate**. Select **Next flight** to pause midair. Compare the measured contacts with the planned stance in **Gait**. Use **Geometry** to drag dimensions or lock a parameter.
-3. In **Analysis**, move a joint or click a target in the plot. Inspect the forward and inverse equations, local sensitivity and limits for that mechanism. On a walker, select **Play gait** to see the drives together.
-4. Start a local search in **Explore**. Use **Compare** to replay two results under the same test condition. Edit a finalist to keep developing it.
-5. **Export** a rough STEP assembly, drawings, URDF, MuJoCo scene, replay, calculations and parts estimate. For a mobile manipulation example, try **Two-arm carry**.
+1. Enter `6 motor arm` to compare serial and parallel designs. Specify `serial 5 motor arm`, `parallel 6 motor arm` or `6 legged spider with 3 motors per leg` to fix the mechanism. Use the illustrated catalog for other starting designs.
+2. Set a total motor count or range, payload, operating envelope and components. **Geometry** lets you fix dimensions or leave them open to search. **Analysis** shows forward and inverse kinematics for individual arms and legs.
+3. In **Evolve**, check the compatible allocations and start a local study. Use **Compare** to replay the finalists against the same conditions. Choose **Edit A** or **Edit B** to work with a result.
+4. **Simulate** runs MuJoCo. In **Gait**, use **Next flight** to inspect a running stride. For contact-based manipulation choose **Two-arm carry**. The four- to six-motor positioning arms use an instrument tip.
+5. Open **BOM** to download the estimated bill of materials and grouped dimensions. **Export** includes STEP, drawings, URDF with loop constraints, MuJoCo, a replay and the calculation report.
 
 [Designer guide and engineering assumptions](docs/designer.md)
 
 ![Running in MuJoCo with measured stance and flight intervals](docs/designer-run.jpg)
+
+### Reproducible motor-budget trials
+
+At revision `8ac4228`, each arm reserved three drives and independent three-axis legs used the direct layout. The updated solver can search all three briefs below. Each study screened 24 proposals across three generations. The first proposal and each winner completed all five unseen trials. The table counts distinct finalists that passed every trial without a constraint violation.
+
+| Mechanism | Motors | Passing finalists | First → best estimated Wh per task | Winner parts estimate |
+|---|---:|---:|---:|---:|
+| Serial arm | 5 | 5 | 0.009783 → 0.009633 | $187.71 |
+| Stewart arm | 6 | 7 | 0.010208 → 0.010204 | $264.83 |
+| Six-leg spider | 18 | 7 | 0.022774 → 0.021684 | $466.93 |
+
+The arm task moves a 40 g tip load to a target sampled within ±0.25 in on each axis. The walking task requires forward foot placements and 0.12 m of travel in four seconds. The very small energy difference for the Stewart arm falls within modeling uncertainty. These searches establish local results for the sampled tasks. Physical fit, thermal limits and actual power draw need measurement.
+
+Run `.venv/bin/python -m tools.check_design_briefs` for the [recorded inputs, winner changes and trial totals](evidence/designer-briefs.json). The comparison uses seed 42, two local workers and five separate validation seeds. For the additional browser journey, start a disposable local service with `ROBOT_CENTER_DATA="$(mktemp -d)" ./robot-center --no-browser --design --port 8770`, then run `node web/tests/motor-design.mjs http://127.0.0.1:8770`. The journey creates a short study on that service.
 
 ## First session
 

@@ -47,14 +47,14 @@ function controls(a: Solution, s: Spec) {
       : ""
   }
   <output id="k-point"></output></div>
-  <h3 class="fw-heading">Inverse kinematics${drive(a) || a.controls.length === 3 ? "" : leg(a) ? " · Fixed Y" : " · Fixed X"}</h3>
+  <h3 class="fw-heading">Inverse kinematics${drive(a) || a.controls.length >= 3 ? "" : leg(a) ? " · Fixed Y" : " · Fixed X"}</h3>
   <form id="k-form" class="section">
   <div class="${drive(a) ? "d-grid" : "d-triple"}">${fields.map(({ label, unit }, i) => `<label class="d-field">${label} (${unit})<input id="k-target-${i}" type="number" step="any" required></label>`).join("")}</div>
   <div class="actions"><button type="submit" class="primary" id="k-solve">Solve target</button>
   <button type="button" id="k-use">Use current</button></div>
   <output id="k-error" role="status"></output>
   <div id="k-plot"></div>
-  <p class="muted">${drive(a) ? "Axle midpoint over one second" : (leg(a) ? (["rrr", "fivebar"].includes(s.linkage) ? "Reference foot path · X/Z" : "Foot path at current lift") : "Reachable tool positions") + " · Select a point to solve"}</p>
+  <p class="muted">${drive(a) ? "Axle midpoint over one second" : (leg(a) ? (["rrr", "spider", "fivebar"].includes(s.linkage) ? "Reference foot path · X/Z" : "Foot path at current lift") : "Reachable tool positions") + " · Select a point to solve"}</p>
   </form>
   <h3 class="fw-heading">Sensitivity · Jacobian</h3>
   <div class="section"><div id="k-jacobian"></div><div id="k-notes"></div></div>`;

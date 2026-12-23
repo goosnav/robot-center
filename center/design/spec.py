@@ -3,6 +3,20 @@
 from copy import deepcopy
 
 from ..sim import bounded, validate_world
+from .allocation import JOINT_DRIVES, LEG_DRIVES, MAX_MOTORS, assign
+
+__all__ = [
+    "BOUNDS",
+    "CATALOG",
+    "CHOICES",
+    "DEFAULTS",
+    "LEG_DRIVES",
+    "LIMITS",
+    "component",
+    "public",
+    "resolve",
+    "validate",
+]
 
 CATALOG = {
     "material": {
@@ -210,7 +224,6 @@ for group in CATALOG.values():
     for item in group.values():
         item.setdefault("source", "Engineering estimate")
 
-LEG_DRIVES = {"rrr": 3, "fivebar": 2}
 
 DEFAULTS = {
     "version": 1,
@@ -219,6 +232,11 @@ DEFAULTS = {
     "base": "walker",
     "legs": 2,
     "arms": 0,
+    "armMotors": 0,
+    "legMotors": 0,
+    "armShape": 0.5,
+    "reachZ": 0.09,
+    "targetSpread": 0.0,
     "motors": 2,
     "linkage": "auto",
     "armType": "serial",
@@ -285,12 +303,17 @@ BOUNDS = {
     "amplitude": (0.05, 1.5),
     "phase": (-3.142, 3.142),
     "ratio": (0.25, 10),
-    "motors": (0, 30),
+    "motors": (0, MAX_MOTORS),
+    "armShape": (0.25, 0.75),
     "legs": (0, 8),
     "arms": (0, 2),
 }
 LIMITS = {
     "payload": (0, 25),
+    "reachZ": (0, 1.5),
+    "targetSpread": (0, 1.5),
+    "armMotors": (0, 6),
+    "legMotors": (0, 3),
     "distance": (0.005, 20),
     "duration": (0.5, 30),
     "friction": (0.05, 2),
@@ -312,7 +335,7 @@ CHOICES = dict(
     base=["auto", "walker", "wheels", "tracks", "fixed"],
     gait=["auto", "trot", "pace", "bound", "ripple"],
     linkage=[
-        *LEG_DRIVES,
+        *JOINT_DRIVES,
         "auto",
         "crank",
         "fourbar",
@@ -348,12 +371,20 @@ def validate(raw):
             raise ValueError(
                 f"{key} must be between {lo} and {hi} in SI units"
             ) from None
-    for key in ("motors", "legs", "arms"):
+    for key in ("motors", "legs", "arms", "armMotors", "legMotors"):
         if not s[key].is_integer():
             raise ValueError("Use whole counts")
         s[key] = int(s[key])
+    if s["armMotors"] in (1, 2):
+        raise ValueError("Use Auto or 3–6 motors per arm")
+    if "legs" not in raw and s["linkage"] == "spider":
+        s["legs"] = 6
     if "motors" not in raw and (
-        s["linkage"] in LEG_DRIVES or s["task"] in ("walk", "run")
+        s["linkage"] in JOINT_DRIVES
+        or s["legMotors"]
+        or s["armMotors"]
+        or s["arms"]
+        or s["task"] in ("walk", "run")
     ):
         s["motors"] = 0
     if s["legs"] % 2:
@@ -443,74 +474,16 @@ def public(s):
 
 def resolve(raw):
     s = validate(raw)
-    # When previewing a budget, pick a compatible representative before search.
-    family = s["linkage"]
-    if family == "auto" and s["base"] in ("walker", "auto"):
-        family = "parallel"
-        if not s["motors"] and s["task"] in ("walk", "run"):
-            family = "rrr"
-        elif s["motors"]:
-            drives = s["motors"] - 3 * s["arms"]
-            sizes = (s["legs"],) if s["legs"] else (2, 4, 6, 8)
-            matched = next(
-                (
-                    (name, n)
-                    for name, count in LEG_DRIVES.items()
-                    for n in sizes
-                    if n * count == drives
-                ),
-                None,
-            )
-            if matched:
-                family, s["legs"] = matched
-            elif drives > (s["legs"] or 2):
-                if not s["legs"] and drives <= 8:
-                    s["legs"] = drives + drives % 2
-                elif s["legs"] and drives <= 2 * s["legs"]:
-                    family = "serial"
-    for k, v in [
-        ("base", "walker"),
-        ("linkage", family if family != "auto" else "parallel"),
-        ("armType", "serial"),
-        *[(k, next(iter(d))) for k, d in CATALOG.items()],
-    ]:
+    assign(s)
+    for k, d in CATALOG.items():
         if s[k] == "auto":
-            s[k] = v
+            s[k] = next(iter(d))
     if s["task"] in ("carry", "pick") and not s["payload"]:
         s["payload"] = 0.08
     motor = component(s, "motor")
     if motor["continuous"] > motor["torque"] or motor["idleA"] >= motor["stallA"]:
         raise ValueError("Check motor rating and no-load current against peak values")
-    s["legs"] = s["legs"] or 2
-    n = 3 * s["arms"]
-    per_leg = LEG_DRIVES.get(s["linkage"]) if s["base"] == "walker" else None
-    if not s["motors"]:
-        s["motors"] = n + (
-            per_leg * s["legs"] if per_leg else 0 if s["base"] == "fixed" else 2
-        )
-    s["driveMotors"] = s["motors"] - n
     b = s["base"]
-    if b == "walker":
-        if per_leg:
-            required = per_leg * s["legs"] + n
-            if s["motors"] != required:
-                raise ValueError(
-                    f"This mechanism needs {per_leg} drives per leg and 3 per arm. Select {required} motors or Auto."
-                )
-        elif (
-            not 1
-            <= s["driveMotors"]
-            <= s["legs"] * (2 if s["linkage"] == "serial" else 1)
-        ):
-            raise ValueError(
-                "Allow 1 drive per leg or fewer, up to 2 per serial leg, plus 3 motors per arm"
-            )
-    elif s["driveMotors"] != (0 if b == "fixed" else 2):
-        raise ValueError(
-            "Allow 3 motors per arm plus 2 for mobile drive, or choose automatic motor count"
-        )
-    if s["task"] in ("pick", "reach", "carry") and not s["arms"]:
-        raise ValueError("Add at least one arm")
     if s["task"] == "carry" and b == "fixed":
         raise ValueError("Carrying requires a mobile base")
     if b == "fixed" and not s["arms"]:

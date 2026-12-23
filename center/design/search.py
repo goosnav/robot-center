@@ -8,12 +8,13 @@ import mujoco as mj
 import numpy as np
 from cmaes import CMA
 
+from .allocation import JOINT_DRIVES, MAX_MOTORS, allocations
 from .engine import compile_design, simulate
 from .engineering import report
 from .graph import fingerprint, graph, original
 from .scene import Scene
-from .spec import BOUNDS, CATALOG, LEG_DRIVES, public
-from .starts import STARTS
+from .spec import BOUNDS, CATALOG, public
+from .starts import ALL_STARTS
 
 
 def confidence(n, k):
@@ -37,6 +38,8 @@ def rank(c):
 
 def progress(s, result):
     """Partial credit for search only. A pass still requires every task gate."""
+    if s["task"] == "reach" and "error" in result:
+        return 1 / (1 + result["error"] / max(0.005, s["distance"]))
     if "shared" in result:
         return result["shared"]
     key = "jump" if s["task"] == "jump" else "distance"
@@ -113,6 +116,7 @@ def assess(job):
                     for key in [
                         "success",
                         "distance",
+                        "error",
                         "reason",
                         "wh",
                         "heading",
@@ -155,7 +159,7 @@ def architectures(s, mode):
 
     arms = allowed("arms", range(3))
     legs = allowed("legs", (2, 4, 6, 8))
-    motors = allowed("motors", range(31))
+    motors = allowed("motors", range(MAX_MOTORS + 1))
     walker_only = s["task"] in ("walk", "run", "jump") or mode == "novel"
     arm_task = s["task"] in ("reach", "pick", "carry")
     bases = ["walker"] if walker_only else ["walker", "wheels", "tracks"]
@@ -165,9 +169,9 @@ def architectures(s, mode):
         bases = [s["base"]] if not walker_only or s["base"] == "walker" else []
     families = ["parallel", "crank", "fourbar", "klann", "jansen", "serial"]
     if s["task"] in ("walk", "run"):
-        families = [*LEG_DRIVES, *families]
+        families = [*JOINT_DRIVES, *families]
     else:
-        families.extend(LEG_DRIVES)
+        families.extend(JOINT_DRIVES)
     if mode == "both":
         families.append("novel")
     if mode == "novel":
@@ -184,17 +188,12 @@ def architectures(s, mode):
                 ):
                     continue
                 for n in legs:
-                    if base != "walker":
-                        drives = [0 if base == "fixed" else 2]
-                    elif family in LEG_DRIVES:
-                        drives = [n * LEG_DRIVES[family]]
-                    else:
-                        maximum = n * (2 if family == "serial" else 1)
-                        drives = [2, 1, *range(3, maximum + 1)]
-                    for d in drives:
-                        total = d + 3 * a
+                    for _, _, _, total in allocations(s, base, family, n, a):
+                        triple = (n, a, total)
                         if total in motors:
-                            options.setdefault((base, family), []).append((n, a, total))
+                            group = options.setdefault((base, family), [])
+                            if triple not in group:
+                                group.append(triple)
     if not options:
         raise ValueError(
             "No compatible base, leg, arm and motor counts. Check ranges or use automatic motors."
@@ -202,13 +201,49 @@ def architectures(s, mode):
     return options
 
 
+def layouts(s, mode):
+    """Enumerate the actual discrete search space, before geometric checks."""
+    by_family = {}
+    for (base, family), triples in architectures(s, mode).items():
+        for legs, arms, total in triples:
+            for kind, per, drive, _ in allocations(s, base, family, legs, arms, total):
+                key = (base, family if base == "walker" else "", kind if arms else "")
+                by_family.setdefault(key, set()).add(
+                    (legs if base == "walker" else 0, arms, per, drive, total)
+                )
+    return [
+        {
+            "base": base,
+            "linkage": family,
+            "armType": kind,
+            "count": len(items),
+            "motors": sorted({row[-1] for row in items}),
+        }
+        for (base, family, kind), items in by_family.items()
+    ]
+
+
+def design_key(c):
+    # A graph of three hinges alone cannot distinguish a radial yaw hip
+    # from a sagittal leg. Keep different axis layouts in separate niches.
+    s = c["spec"]
+    return ":".join(
+        [
+            c["topology"],
+            s["base"],
+            s["linkage"] if s["base"] == "walker" else "",
+            s["armType"] if s["arms"] else "",
+        ]
+    )
+
+
 def starter(p):
     if (
         p["base"] == "walker"
-        and p["linkage"] in STARTS
+        and p["linkage"] in ALL_STARTS
         and p["task"] in ("walk", "run")
     ):
-        return STARTS[p["linkage"]][p["task"]]["2" if p["legs"] == 2 else "4"]
+        return ALL_STARTS[p["linkage"]][p["task"]]["2" if p["legs"] == 2 else "4"]
     return {}
 
 
@@ -233,7 +268,7 @@ def discrete(s, rng, index, mode, options=None, seed_family=None):
     p["legs"], p["arms"], p["motors"] = choose(options[base, family])
     if base == "walker" and family == "novel" and index:
         p["genes"] = rng.integers(0, 8, size=8).tolist()
-    if base == "walker" and family in LEG_DRIVES:
+    if base == "walker" and family in JOINT_DRIVES:
         if seed_family:
             for key, value in starter(p).items():
                 if key not in s["locks"] and key != "gait":
@@ -245,8 +280,8 @@ def discrete(s, rng, index, mode, options=None, seed_family=None):
                 if p["legs"] == 2
                 else choose(["trot", "pace", "bound", "ripple"])
             )
-    if p["armType"] == "auto":
-        p["armType"] = choose(["serial", "parallel", "scara"])
+    configs = list(allocations(s, base, family, p["legs"], p["arms"], p["motors"]))
+    p["armType"], p["armMotors"], _, _ = configs[index % len(configs)]
     for group, items in CATALOG.items():
         if p[group] == "auto":
             p[group] = choose(list(items))
@@ -259,12 +294,14 @@ def bounds(s, p):
         keys += ["upper", "lower", "frequency", "phase", "amplitude"]
         if p["linkage"] != "rrr":
             keys += ["crank"]
-        if p["linkage"] in LEG_DRIVES:
+        if p["linkage"] in JOINT_DRIVES:
             keys += ["stride", "lift", "duty"]
     if p["base"] in ("wheels", "tracks"):
         keys += ["radius"]
     if p["arms"]:
         keys += ["reach"]
+        if p["armMotors"] > 3:
+            keys += ["armShape"]
     initial = starter(p)
     limits = {}
     for key in keys:
@@ -313,6 +350,15 @@ def population(r):
         if elites
         else None
     )
+    if gen % 3 and len(healthy) > 1:
+        # Allocate refinement rounds across mechanism layouts. A low idle draw
+        # on one mechanism should not starve the alternatives of refinements.
+        champions = {}
+        for elite in healthy:
+            champions.setdefault(design_key(elite), elite)
+        if len(champions) > 1:
+            slot = (gen // 3) * 2 + gen % 3 - 1
+            parent = list(champions.values())[slot % len(champions)]
     pop = []
 
     def add(p, prior=""):
@@ -339,6 +385,16 @@ def population(r):
                     parent["id"],
                 )
             return pop, ("policy", parent, noise)
+        if len(limits) == 1:
+            # CMA needs at least two variables. Mutate the sole free dimension
+            # around the selected elite, retaining exact user locks.
+            k, (lo, hi) = next(iter(limits.items()))
+            for delta in rng.normal(0, 0.12, 8):
+                add(
+                    dict(p, **{k: float(np.clip(p[k] + delta * (hi - lo), lo, hi))}),
+                    parent["id"],
+                )
+            return pop, None
         if len(limits) >= 2:
             x = np.array(
                 [np.clip((p[k] - a) / (b - a), 0, 1) for k, (a, b) in limits.items()]
@@ -350,7 +406,7 @@ def population(r):
                 population_size=8,
                 seed=int(rng.integers(2**31)),
             )
-            key = parent["topology"]
+            key = design_key(parent)
             ck = state.get("cma", {}).get(key)
             if ck and len(ck["_mean"]) == len(x) and ck["_g"] < 30:
                 # Only the six changing numerical fields from the pinned optimizer.
@@ -365,13 +421,27 @@ def population(r):
     # per compatible articulated mechanism. All pass through the same bounds.
     seeds = [
         k
-        for k in STARTS
+        for k in ALL_STARTS
         if ("walker", k) in options and spec["task"] in ("walk", "run")
     ]
+    # Give each feasible fixed arm layout a nominal trial before perturbations.
+    layouts = []
+    if spec["base"] == "fixed":
+        for legs, arms, total in options["fixed", spec["linkage"]]:
+            for kind, per, _, _ in allocations(
+                spec, "fixed", spec["linkage"], legs, arms, total
+            ):
+                layout = (arms, total, kind, per)
+                if layout not in layouts:
+                    layouts.append(layout)
     for i in range(8):
         index = gen * 8 + i
         seed_family = seeds[index - 1] if 0 < index <= len(seeds) else None
         p = discrete(spec, rng, index, r["discovery"], options, seed_family)
+        if layouts:
+            p["arms"], p["motors"], p["armType"], p["armMotors"] = layouts[
+                ((gen // 3) * 8 + i) % len(layouts)
+            ]
         prior = ""
         if (
             parent
@@ -379,7 +449,7 @@ def population(r):
             and i % 2
             and p["base"] == "walker"
             and ("walker", "novel") in options
-            and p["motors"] - 3 * p["arms"] <= p["legs"]
+            and p["motors"] - p["armMotors"] * p["arms"] <= p["legs"]
         ):
             p["linkage"] = "novel"
             prior = parent["id"]
@@ -387,7 +457,7 @@ def population(r):
             p["genes"][:split] = parent["spec"]["genes"][:split]
             p["genes"][int(rng.integers(8))] = int(rng.integers(8))
         limits = bounds(spec, p)
-        if not index or seed_family:
+        if not index or seed_family or (gen // 3) * 8 + i < len(layouts):
             for key, (lo, hi) in limits.items():
                 p[key] = min(hi, max(lo, p[key]))
             if not index or p != pop[0]["spec"]:
@@ -412,7 +482,13 @@ def score(c):
 def archive(state, c):
     table = state.setdefault("archive", {})
     # One elite per graph and progress band. Keep a second axis for cost and mass.
-    group = c["topology"] + ":" + str(round(3 * max(0, c["progress"])))
+    group = design_key(c) + ":" + str(round(3 * max(0, c["progress"])))
+    # Keep distinct link proportions even when two solutions share the same graph.
+    s = c["spec"]
+    if s.get("armMotors", 0) > 3:
+        group += f":arm{round(12 * s['armShape'])}"
+    elif s.get("linkage") in JOINT_DRIVES:
+        group += f":leg{round(8 * s['upper'] / s['lower'])}"
     for metric in ("quality", "mass", "cost"):
         key = group + ":" + metric
 
@@ -433,8 +509,8 @@ def shortlist(state):
     seen = set()
     heads = []
     for c in items:
-        if c["topology"] not in seen:
-            seen.add(c["topology"])
+        if design_key(c) not in seen:
+            seen.add(design_key(c))
             heads.append(c)
     return heads + [c for c in items if c not in heads]
 
@@ -505,6 +581,8 @@ def advance(r, pool, stop):
     r["history"] = (
         r["history"] + [best["success"] if not best["violations"] else 0.0]
     )[-1000:]
+    energy = best["wh"] if not best["violations"] else None
+    r["energyHistory"] = (r.get("energyHistory", []) + [energy])[-1000:]
     r["message"] = "Screening · nominal and perturbed conditions"
     if best["violations"]:
         r["message"] = "No feasible candidate yet. " + best["reason"]

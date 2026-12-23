@@ -1021,21 +1021,33 @@ progress {
 }
 
 #designer-link {
-  font-weight: 600;
   white-space: nowrap;
-  padding: 6px 10px;
-  color: var(--deep);
-  text-decoration: none;
-  border-right: 1px solid var(--line);
+  min-height: var(--control);
 }
-#designer-link:hover {
-  text-decoration: underline;
+.designer-home {
+  margin: 0 var(--pad) var(--pad);
+  padding: 7px 9px;
+  text-align: left;
+  justify-content: start;
+  gap: 10px;
+}
+.designer-home small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+[data-layout="mobile"] .designer-home {
+  min-height: 52px;
+}
+[data-layout="mobile"] #designer-link {
+  padding: 3px;
+  min-height: 44px;
 }
 [data-layout="mobile"]:not([data-page="home"]) #designer-link {
   display: none;
 }
 [data-layout="mobile"] #designer-link {
-  padding: 6px 2px;
+  gap: 2px;
   font-size: 12px;
 }
 [data-layout="mobile"] #app #brand span {

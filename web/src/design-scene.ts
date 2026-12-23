@@ -6,6 +6,7 @@ import {
   lengthUnit,
   readable,
   type Design,
+  type Spec,
   type Geom,
   type Frame,
   type Solution,
@@ -267,6 +268,14 @@ export class DesignScene {
     $("d-caption").remove();
   }
   load(models: Design[], fit = true) {
+    const stewart = (s?: Spec) => s?.armType === "parallel" && s.armMotors === 6;
+    const prior = stewart(this.assemblies[0]?.model.spec);
+    const front = stewart(models[0].spec) && models.length === 1;
+    if (front !== prior && input("camera").value === "orbit") {
+      this.v.camera.position
+        .copy(this.v.controls.target)
+        .add(front ? new T.Vector3(-1.3, 0.76, 0.6) : new T.Vector3(0.8, -1.3, 0.65));
+    }
     this.reset();
     this.time = 0;
     this.isolate = "";
@@ -282,7 +291,7 @@ export class DesignScene {
       box.union(a.bounds.clone().translate(a.group.position));
       this.v.scene.add(a.group);
     });
-    this.v.designBounds = box;
+    this.v.designBounds = box.expandByScalar(box.getSize(new T.Vector3()).length() * 0.045);
     if (fit) this.v.fit();
     this.draw(0);
   }
@@ -358,7 +367,7 @@ export class DesignScene {
       });
     }
     if (!box.isEmpty()) {
-      this.v.designBounds = box;
+      this.v.designBounds = box.expandByScalar(box.getSize(new T.Vector3()).length() * 0.045);
       this.v.fit();
     }
   }
@@ -422,9 +431,10 @@ export class DesignScene {
     if (j("leg2_knee") >= 0 && j("leg2_hip") >= 0) {
       const p = vec(f.joints[j("leg2_knee")]);
       const axis = p.clone().sub(vec(f.joints[j("leg2_hip")]));
-      axis.y = 0;
+      if (s.linkage !== "spider") axis.y = 0;
       axis.normalize();
-      if (s.linkage === "rrr") add("upper", "Upper", p, axis.x, 0, axis.z);
+      if (s.linkage === "rrr" || s.linkage === "spider")
+        add("upper", "Upper", p, axis.x, axis.y, axis.z);
       else add("crank", "Crank", p, axis.x, 0, axis.z);
     }
     if (g("leg2_sole") >= 0) add("lower", "Lower", vec(f.poses[g("leg2_sole")]), 0, 0, -1);

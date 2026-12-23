@@ -141,7 +141,11 @@ def drawings(view, closures=()):
         ]
     ]
     for g, p in zip(view["geoms"], view["frames"][0]["poses"]):
-        if g["body"] in ("world", "payload") or g["name"] == "load":
+        if (
+            g["body"] in ("world", "payload")
+            or g["name"] == "load"
+            or g["name"].endswith("_payload")
+        ):
             continue
         r, h, d = g["size"]
         span = ""
@@ -283,11 +287,37 @@ def bundle(spec):
         else ""
     )
     r = view["report"]
-    rows = [["Assembly", "Description", "Qty", "Total kg", "Total USD"]]
+    rows = [
+        [
+            "Assembly",
+            "Description",
+            "Qty",
+            "Total kg",
+            "Total USD",
+            "Installation notes",
+        ]
+    ]
     rows.extend(
-        [[b[k] for k in ("assembly", "name", "qty", "kg", "cost")] for b in r["bom"]]
+        [
+            [b[k] for k in ("assembly", "name", "qty", "kg", "cost", "note")]
+            for b in r["bom"]
+        ]
     )
-    rows.append(["Total", "", "", r["mass"], r["cost"]])
+    rows.append(["Total", "", "", r["mass"], r["cost"], "Excludes task payload"])
+    unit = s["units"]
+    scale = 1 / 0.0254 if unit == "in" else 1000
+    fabrication = [
+        ["Part", "Qty", "Shape", *[f"Local {axis} ({unit})" for axis in "XYZ"]]
+    ]
+    for group in r["fabrication"]:
+        fabrication.append(
+            [
+                group["name"],
+                group["qty"],
+                group["shape"],
+                *[f"{v * scale:.5f}" for v in group["dimensions"]],
+            ]
+        )
     data = {
         "design.json": view["spec"],
         "kinematics.txt": reference(s, m),
@@ -297,6 +327,7 @@ def bundle(spec):
         "assembly.step": assembly(view),
         "scene.xml": xml,
         "parts.csv": table(rows),
+        "fabrication.csv": table(fabrication),
         "controller.json": commands,
         "replay.json": view,
         "replay.py": Path(__file__).with_name("replay.py").read_bytes(),
@@ -312,6 +343,9 @@ def bundle(spec):
 
 Open design.json in Robot Designer to edit this resolved concept. requirements.json retains the search choices.
 kinematics.txt contains worked equations for each mechanism at reference inputs in the chassis frame.
+parts.csv lists estimated line totals including material waste and hardware allowances. The task payload is excluded.
+fabrication.csv groups concept solids by function, shape and full local XYZ size. Circular sections run along local Z.
+Capsule sizes include both end caps. Check machining allowances, hole locations and fits before manufacturing.
 The drawing, pivot and solid tables and STEP use {s["units"]}. Poses use metres and quaternions in w x y z order.
 The origin is at ground level under the chassis. +X points forward and +Z points up.
 The URDF contains the joint tree. constraints.json describes closures, springs and transmissions.

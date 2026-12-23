@@ -11,7 +11,7 @@ from ..jobs import read, write
 from .analysis import AnalysisRequest, analyze
 from .engine import preview, trial
 from .spec import CATALOG, DEFAULTS, validate
-from .starts import STARTS
+from .starts import ALL_STARTS
 from .stride import phase
 
 
@@ -19,7 +19,7 @@ def with_schedule(model):
     s = model["spec"]
     if (
         s["base"] == "walker"
-        and s["linkage"] in ("rrr", "fivebar")
+        and s["linkage"] in ("rrr", "fivebar", "spider")
         and s["task"] != "jump"
     ):
         model["phases"] = [phase(s, i) for i in range(s["legs"])]
@@ -41,11 +41,20 @@ def install(app):
         )
         return {
             "defaults": DEFAULTS,
-            "starts": STARTS,
+            "starts": ALL_STARTS,
             "catalog": CATALOG,
             "designs": [read(f) for f in saved],
             "studies": app.state.studies.list(),
         }
+
+    @api.post("/designs/layouts")
+    def feasible_layouts(body: dict):
+        from .search import layouts
+
+        mode = body.get("discovery", "both")
+        if mode not in ("families", "both", "novel"):
+            raise ValueError("Unknown search mode")
+        return layouts(validate(body.get("spec")), mode)
 
     @api.post("/designs/preview")
     def show(body: dict):

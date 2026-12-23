@@ -16,7 +16,7 @@ from ..jobs import read, write
 from ..sim import bounded
 from .spec import validate
 
-ENGINE_VERSION = "1.1-mujoco-" + mujoco.__version__
+ENGINE_VERSION = "1.2-mujoco-" + mujoco.__version__
 
 
 def worker_init():

@@ -1,39 +1,49 @@
 <!doctype html>
-<html lang="en" data-app="robot-designer" data-page="design">
+<html
+  lang="en"
+  data-page="design"
+  data-app="robot-designer"
+  data-window-kind="page"
+  data-theme="phthalo"
+  data-palette="gray"
+  data-strip="off"
+  data-size="compact"
+  data-workspace="web"
+  data-device="auto"
+  data-edition="standard"
+>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Robot Designer · Goosnav Labs</title>
-    <link rel="icon" href="/icons/robot.svg" />
+    <link rel="icon" href="/icons/design.svg" />
+    <link rel="stylesheet" href="/ui/fieldwork.css" />
+    <script src="/ui/appearance.js"></script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/ui/heraldry.css" />
+    <link rel="stylesheet" href="/ui/cursors.css" />
   </head>
-  <body>
-    <main id="app" data-page="design">
-      <header id="design-head">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 36 36"
-          width="34"
-          height="34"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="3"
-        >
-          <path d="M4 30 16 6 31 20 4 30Z" />
-          <g fill="white">
-            <circle cx="5" cy="29" r="3.5" />
-            <circle cx="16" cy="6" r="4" />
-            <circle cx="30" cy="20" r="4" />
-          </g>
-        </svg>
+  <body class="fw-backdrop">
+    <main class="window" id="app" data-page="design">
+      <div class="titlebar"><img src="/icons/design.svg" alt="" width="17" />Robot Designer</div>
+      <header id="design-head" class="mainmenu">
+        <img src="/icons/design.svg" width="21" alt="" />
         <h1 id="identity">Robot Designer</h1>
         <span id="d-name"></span><span class="spacer"></span>
-        <button id="design-help" aria-label="Designer help" title="Help">?</button>
-        <a href="/" id="center-link" title="Robot Center"><span>Robot </span>Center ↗</a>
+        <button id="design-appearance" title="Appearance" aria-label="Appearance">
+          <img src="/icons/palette.svg" width="16" alt="" />
+        </button>
+        <button id="design-help" aria-label="Designer help" title="Help">
+          <img src="/icons/help.svg" width="16" alt="" />
+        </button>
+        <a href="/" class="button" id="center-link" title="Robot Center"
+          ><img src="/icons/robot.svg" alt="" width="16" /><span>Robot Center</span></a
+        >
       </header>
-      <div id="work">
-        <aside id="catalog" aria-label="Robot types"></aside>
-        <section class="stage" aria-label="3D workspace">
-          <div id="stage-title"></div>
+      <div id="work" class="fw-canvas">
+        <aside id="catalog" class="panel" aria-label="Robot types"></aside>
+        <section class="stage panel page" aria-label="3D workspace">
+          <div id="stage-title" class="fw-heading"></div>
           <div id="viewport">
             <div id="scene-status" hidden></div>
             <div
@@ -78,16 +88,16 @@
             <button id="follow" hidden>Follow</button>
             <div class="spacer"></div>
             <button id="capture" title="Save a PNG of this view" aria-label="Save snapshot">
-              <span>Snapshot</span>
+              <img src="/icons/save.svg" alt="" width="16" /><span>Snapshot</span>
             </button>
           </div>
         </section>
-        <aside id="inspector">
-          <h2 id="deskname"></h2>
+        <aside id="inspector" class="panel inspector">
+          <h2 id="deskname" class="fw-heading"></h2>
           <div id="panel"></div>
         </aside>
       </div>
-      <footer><span id="status" role="status"></span><span>Goosnav Labs</span></footer>
+      <footer class="status"><span id="status" role="status"></span><span>Goosnav Labs</span></footer>
     </main>
     <dialog id="dialog" aria-labelledby="dialogLabel">
       <header class="titlebar">

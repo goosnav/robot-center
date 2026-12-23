@@ -33,6 +33,8 @@ import {
   type Tab,
   type Candidate,
 } from "./design-model";
+import { parseBrief } from "./design-brief";
+import { downloadParts, partsPanel } from "./design-bom";
 import { Kinematics } from "./design-analysis";
 import { DesignScene, layers } from "./design-scene";
 import {
@@ -55,12 +57,26 @@ import {
   requirements,
   summary,
 } from "./design-panels";
-import { catalog, labelFor, firstConcept, chooseTask, articulated, tuned } from "./design-types";
+import {
+  legTypes,
+  catalog,
+  labelFor,
+  firstConcept,
+  chooseTask,
+  articulated,
+  tuned,
+} from "./design-types";
 import { contacts, schedule } from "./design-gait";
 import "./design.css";
 
 const tabName = (tab: Tab) =>
-  tab === "Requirements" ? "Robot type" : tab === "Design" ? "Geometry" : tab;
+  tab === "Requirements"
+    ? "Robot type"
+    : tab === "Design"
+      ? "Geometry"
+      : tab === "Explore"
+        ? "Evolve"
+        : tab;
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -94,7 +110,7 @@ export class Designer {
   private requestId = 0;
   private watching = "";
   private budget: Budget = read("budget", {
-    seconds: 300,
+    seconds: 30,
     seed: 42,
     workers: 4,
     discovery: "both",
@@ -121,18 +137,19 @@ export class Designer {
     $("design-help").insertAdjacentHTML(
       "beforebegin",
       `<div id="d-actions" class="actions">
-      <button id="d-open" aria-label="Open concept" title="Open concept or import JSON">Open</button>
-      <button id="d-save" aria-label="Save concept" title="Save a local snapshot">Save</button>
-      <button id="d-undo" title="Undo last design change" aria-label="Undo">↶</button>
+      <button id="d-open" aria-label="Open concept" title="Open concept or import JSON">${icon("folder-open")}<span>Open</span></button>
+      <button id="d-save" aria-label="Save concept" title="Save a local snapshot">${icon("save")}<span>Save</span></button>
+      <button id="d-undo" title="Undo last design change" aria-label="Undo">${icon("back")}</button>
       <select id="d-units" aria-label="Length units"><option value="in">in</option><option value="mm">mm</option></select></div>`,
     );
     $("work").insertAdjacentHTML(
       "beforebegin",
       `<nav id="d-nav" class="toolbar" aria-label="Robot designer">
-    ${tabs.map((label) => `<button data-tab="${label}">${tabName(label)}</button>`).join("")}
+    ${tabs.map((label) => `<button data-tab="${label}">${label === "Explore" ? icon("train") : label === "BOM" ? icon("build") : ""}${tabName(label)}</button>`).join("")}
     <select id="d-tabs" aria-label="Designer view">${tabs.map((label) => `<option value="${label}">${tabName(label)}</option>`).join("")}</select>
     <span class="spacer"></span>
-    <button id="d-test" class="primary"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg> Simulate</button></nav>`,
+    <button id="d-evolve" class="primary" title="Set a search budget and evolve designs">${icon("train")} Evolve</button>
+    <button id="d-test"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg> Simulate</button></nav>`,
     );
     $("wire").insertAdjacentHTML(
       "afterend",
@@ -161,6 +178,7 @@ export class Designer {
       .querySelectorAll<HTMLButtonElement>("[data-tab]")
       .forEach((el) => (el.onclick = () => this.switch(el.dataset.tab as Tab)));
     $("d-tabs").onchange = () => this.switch(input("d-tabs").value as Tab);
+    $("d-evolve").onclick = () => this.switch("Explore");
     $("d-test").onclick = () => this.run();
     $("d-layer").onchange = () => this.layer(input("d-layer").value as (typeof layers)[number]);
     $("d-play").onclick = () => this.play(!this.playback);
@@ -181,6 +199,16 @@ export class Designer {
     $("catalog").onclick = (e) => {
       const preset = (e.target as Element).closest("button")?.dataset.preset;
       if (preset && this.lib) this.preset(preset);
+    };
+    $("panel").onsubmit = (e) => {
+      e.preventDefault();
+      if ((e.target as Element).id !== "d-brief") return;
+      try {
+        const parsed = parseBrief(input("d-request").value, this.presets);
+        this.replace({ ...this.lib!.defaults, units: this.spec.units, ...parsed });
+      } catch (err) {
+        this.fail(err);
+      }
     };
     $("panel").onchange = (e) => this.change(e.target as HTMLInputElement);
     $("panel").onclick = (e) => {
@@ -377,6 +405,8 @@ export class Designer {
     if ($("d-summary")) $("d-summary").replaceChildren();
     if ($("d-joints")) $("d-joints").replaceChildren();
     if ($("d-package")) $("d-package").replaceChildren();
+    $("d-bom")?.replaceChildren();
+    $("d-allocation")?.replaceChildren();
     try {
       const models = await Promise.all(
         specs.map((s) =>
@@ -508,9 +538,11 @@ export class Designer {
     show("catalog", tab === "Requirements");
     $("work").dataset.tab = tab;
     if (tab === "Requirements") {
-      const x = $("catalog").scrollLeft;
+      const x = $("catalog").scrollLeft,
+        y = $("catalog").scrollTop;
       $("catalog").innerHTML = catalog(s);
       $("catalog").scrollLeft = x;
+      $("catalog").scrollTop = y;
     }
     $("stage-title").textContent = labelFor(s);
     const expanded = [...$("panel").querySelectorAll<HTMLDetailsElement>("details[open]")]
@@ -525,6 +557,7 @@ export class Designer {
       .forEach((el) => (el.textContent = motionTab));
     input("d-tabs").value = tab;
     show("d-test", tab !== "Compare");
+    show("d-evolve", tab !== "Explore");
     set(
       "deskname",
       tab === "Requirements" ? "Configuration" : tab === "Gait" ? motionTab : tabName(tab),
@@ -542,16 +575,54 @@ export class Designer {
                 ? explore(this.budget, this.spec)
                 : tab === "Compare"
                   ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
-                  : '<div id="d-package"></div>';
+                  : tab === "BOM"
+                    ? '<div id="d-bom"></div>'
+                    : '<div id="d-package"></div>';
     $("panel").innerHTML =
-      body + (!["Explore", "Compare", "Analysis"].includes(tab) ? '<div id="d-summary"></div>' : "");
+      body +
+      (!["Explore", "Compare", "Analysis", "BOM"].includes(tab) ? '<div id="d-summary"></div>' : "");
     for (const id of expanded) $(id)?.setAttribute("open", "");
     if (tab === "Compare" || tab === "Explore") {
       this.studyList();
       this.studyData();
     }
+    if (tab === "Explore") void this.layouts();
     if (this.result) this.updateReport();
     $("panel").scrollTop = y;
+  }
+  private get searchOptions() {
+    return {
+      spec: this.spec,
+      ...this.budget,
+      ...(this.spec.base === "fixed" ? { discovery: "families" } : {}),
+    };
+  }
+  private async layouts() {
+    const box = $("d-layouts");
+    if (!box) return;
+    box.className = "";
+    box.textContent = "Checking motor allocations…";
+    const options = this.searchOptions;
+    try {
+      const groups = await request<
+        { base: string; linkage: string; armType: string; motors: number[]; count: number }[]
+      >("/api/designs/layouts", options);
+      if (!box.isConnected || options.discovery !== this.searchOptions.discovery) return;
+      const count = groups.reduce((v, g) => v + g.count, 0);
+      const names = groups.map((g) =>
+        [
+          g.linkage ? legTypes[g.linkage] : readable(g.base),
+          g.armType ? readable(g.armType) + " arm" : "",
+        ]
+          .filter(Boolean)
+          .join(" + "),
+      );
+      box.innerHTML = `<details ${groups.length <= 3 ? "open" : ""}><summary>${count} compatible motor allocation${count === 1 ? "" : "s"}</summary>${groups.map((g, i) => fact(names[i], g.motors.length > 5 ? g.motors.length + " budgets" : g.motors.join(", ") + " motors")).join("")}</details>`;
+    } catch (err) {
+      if (options.discovery !== this.searchOptions.discovery) return;
+      box.textContent = String(err);
+      box.className = "warning";
+    }
   }
   private updateReport() {
     const m = this.result;
@@ -589,6 +660,22 @@ export class Designer {
     if ($("d-summary")) $("d-summary").innerHTML = details + summary(m);
     if ($("d-joints")) $("d-joints").innerHTML = jointInfo(m);
     if ($("d-package")) $("d-package").innerHTML = exportPanel(m);
+    if ($("d-bom")) $("d-bom").innerHTML = partsPanel(m);
+    if ($("d-allocation")) {
+      const base = r.motors - s.arms * s.armMotors;
+      const drives =
+        base && s.base === "walker" && base % s.legs === 0
+          ? `${s.legs} legs × ${base / s.legs}`
+          : base
+            ? `${base} base`
+            : "";
+      set(
+        "d-allocation",
+        [drives, s.arms ? `${s.arms} arm${s.arms === 1 ? "" : "s"} × ${s.armMotors}` : ""]
+          .filter(Boolean)
+          .join(" + ") + ` = ${r.motors} motors`,
+      );
+    }
     const reading = this.scene.assemblies
       .map(({ model: m }, i) => {
         const r = m.report,
@@ -637,17 +724,27 @@ export class Designer {
         );
         this.edit((s) => {
           if (bound !== undefined) s.ranges[key][Number(bound)] = val;
-          else s[key] = val;
-        }, ["duty", "frequency", "gait", "phase"].includes(key));
+          else {
+            s[key] = val;
+            if (
+              key === "legMotors" &&
+              val &&
+              s.linkage !== "auto" &&
+              ({ rrr: 3, spider: 3, fivebar: 2 } as Record<string, number>)[s.linkage] !== val
+            )
+              s.linkage = "auto";
+          }
+        }, ["duty", "frequency", "gait", "phase", "legMotors", "armMotors", "motors"].includes(key));
         el.defaultValue = el.value;
       } else {
         this.edit((s) => {
           if (["base", "linkage"].includes(spec)) {
-            s.motors = 0;
+            if (spec === "linkage" && el.value !== "auto") s.legMotors = 0;
             if (spec === "base") {
+              if (el.value !== "walker" && el.value !== "auto") s.legMotors = 0;
               if (el.value === "fixed") {
                 s.arms ||= 1;
-                s.task = "pick";
+                s.task = "reach";
               } else if (el.value !== "walker") s.task = "travel";
             }
           }
@@ -687,6 +784,7 @@ export class Designer {
         learning: input("d-learn").checked,
       };
       storage("design-budget", JSON.stringify(this.budget));
+      if (el.id === "d-discovery") void this.layouts();
     }
   }
   private component(k: Category) {
@@ -751,7 +849,7 @@ export class Designer {
             " " +
             ({ 2: "biped", 4: "quadruped", 6: "hexapod", 8: "octopod" }[value] ?? "walker");
       }
-      s.motors = 0;
+      if (!s.arms) s.armMotors = 0;
       if (!s.arms && ["carry", "pick", "reach"].includes(s.task))
         s.task = articulated(s) ? "walk" : "travel";
     });
@@ -762,7 +860,10 @@ export class Designer {
     if (choice === "task") return this.edit((s) => chooseTask(s, value!, this.lib!.starts));
     if (choice === "legs" || choice === "arms") return this.count(choice, +value!, true);
     const { component, joint, studyAction, candidate, use } = el.dataset;
-    if (component) this.component(component as Category);
+    if (el.id === "d-parts" || el.id === "d-stock") {
+      if (this.result) downloadParts(this.result, shortName(this.spec.name), el.id === "d-stock");
+    } else if (el.id === "d-vary-arm") this.edit((s) => (s.armType = "auto"));
+    else if (component) this.component(component as Category);
     else if (joint !== undefined && this.result) {
       const j = this.result.joints[+joint];
       this.layer("Joints");
@@ -801,10 +902,14 @@ export class Designer {
       el.disabled = true;
       const start = !studyAction;
       const question = this.token;
+      if (start) {
+        set("d-progress", "Starting local search…");
+        $("d-candidates").replaceChildren();
+      }
       try {
         const s = await request<Study>(
           start ? "/api/studies" : `/api/studies/${this.study!.id}/${studyAction}`,
-          start ? { spec: this.spec, ...this.budget } : { seconds: this.budget.seconds },
+          start ? this.searchOptions : { seconds: this.budget.seconds },
         );
         if (question !== this.token) return;
         if (start) {
@@ -812,7 +917,10 @@ export class Designer {
           if (this.watching) this.refresh(false);
           this.pair = [];
         }
-        this.loadStudy(s.id, s);
+        await this.loadStudy(s.id, s);
+      } catch (err) {
+        if (start && this.tab === "Explore") this.studyData();
+        throw err;
       } finally {
         el.disabled = start && this.study?.status === "running";
       }
@@ -919,7 +1027,15 @@ export class Designer {
     const selected = choices.find((c) => c.id === this.pair[0]) ?? choices[0];
     return [
       selected,
-      choices.find((c) => c.id === this.pair[1]) ?? choices.find((c) => c !== selected),
+      choices.find((c) => c.id === this.pair[1]) ??
+        choices.find(
+          (c) =>
+            c !== selected &&
+            c.success > 0 &&
+            !c.violations.length &&
+            (c.spec.armType !== selected.spec.armType || c.spec.linkage !== selected.spec.linkage),
+        ) ??
+        choices.find((c) => c !== selected),
     ].filter((v): v is Candidate => !!v);
   }
   private showPair() {
@@ -927,7 +1043,7 @@ export class Designer {
       pair = this.selected();
     if (!pair.length) {
       $("d-pair").innerHTML =
-        '<p>No candidates to compare yet.</p><button id="d-explore">Open Explore</button>';
+        '<p>No candidates to compare yet.</p><button id="d-explore">Open Evolve</button>';
       return;
     }
     const opts = Object.fromEntries(choices.map((c, i) => [c.id, candidateLabel(c, i)]));
