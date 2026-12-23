@@ -1,15 +1,17 @@
-"""Three-actuator polar/SCARA/four-bar arms with opposing, contact-only grips.
+"""Dispatch spatial positioning arms and build three-actuator contact grippers.
 
-All dimensions in metres. Pickup and placement stations are set before the
-trial, in the world frame. No constraints connect the payload to a tool.
+Pick and carry use free payloads and world-frame stations. Reach measures
+position with an optional fixed proof load. All dimensions are metres.
 """
 
 from math import acos, asin, atan2, cos, hypot, pi, sin
+from xml.etree.ElementTree import Element
 from xml.etree.ElementTree import SubElement as node
 
 import mujoco as mj
 import numpy as np
 
+from .effector import tcp
 from .mobile import _layout, _vec
 
 LINK = ".11 .46 .46 1"
@@ -272,9 +274,44 @@ def spatial(s):
     return serial_arm
 
 
+def mount_note(e):
+    if e["kind"] == "vacuum":
+        return "The tool center is on the cup contact plane. Vacuum stays off during positioning."
+    return "The tool center lies between the pads. Jaws stay open during positioning."
+
+
+def mount(s, body, tools, equality, prefix, origin):
+    """Replace the probe with a wrist tool and a non-contact proof load at its TCP."""
+    from .effector_geometry import attach
+
+    e = s["effector"]
+    attach(e, body, tools, equality, prefix + "tool_", origin=origin)
+    point = _vec(*(np.asarray(origin) + [0, tcp(e), 0]))
+    node(body, "site", name=prefix + "tool", pos=point, size=".001")
+    if s["task"] == "reach" and s["payload"]:
+        # This point load tests positioning effort, without claiming a grasp.
+        node(
+            body,
+            "geom",
+            name=prefix + "payload",
+            type="sphere",
+            size=".003",
+            pos=point,
+            mass=str(s["payload"] / s["arms"]),
+            rgba=CARGO,
+            contype="0",
+            conaffinity="0",
+        )
+
+
 def build(body, actuator, equality, contact, world, s):
     if arm := spatial(s):
-        return arm.build(body, actuator, equality, contact, world, s)
+        # Keep all chassis, positioning and tool controls contiguous by type
+        # even when both arms have a motorized gripper.
+        tools = Element("actuator")
+        arm.build(body, actuator, equality, contact, world, s, tools)
+        actuator.extend(tools)
+        return
     if not s["arms"]:
         return
     y, x, target, yaw = _stations(s)

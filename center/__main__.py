@@ -17,11 +17,15 @@ from .jobs import DEFAULT_HOME, read, write
 
 def show(port, args):
     url = f"http://127.0.0.1:{port}/"
+    title = "Robot Center"
     if args.design:
         url += "designer"
+        title = "Robot Designer"
+    elif getattr(args, "effectors", False):
+        url += "effectors"
+        title = "End Effectors"
     elif args.robot:
         url += "?robot=" + args.robot
-    title = "Robot Designer" if args.design else "Robot Center"
     print(f"{title} · {url}", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
@@ -41,7 +45,11 @@ def acquire(file):
 def main():
     parser = argparse.ArgumentParser(description="Robot Center")
     parser.add_argument("--robot", choices=("hm", "fb"))
-    parser.add_argument(
+    workspace = parser.add_mutually_exclusive_group()
+    workspace.add_argument(
+        "--effectors", action="store_true", help="Open the end effector workbench"
+    )
+    workspace.add_argument(
         "--design", action="store_true", help="Open the local robot designer"
     )
     parser.add_argument(

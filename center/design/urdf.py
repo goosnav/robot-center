@@ -138,11 +138,19 @@ def robot(s, m, xml):
                 }
             motor = np.flatnonzero(m.actuator_trnid[:, 0] == j)
             gear = abs(m.actuator_gear[motor[0], 0]) if len(motor) else 1.0
+            tool = (
+                s.get("effector") if slide and "tool_slide" in m.joint(j).name else None
+            )
             limit = node(
                 joint,
                 "limit",
-                effort=str(s["torque"] * gear if len(motor) else 0.0),
-                velocity=str(s["rpm"] * math.pi / 30 / gear),
+                effort=str(
+                    (tool["torque"] * tool["efficiency"] if tool else s["torque"])
+                    * gear
+                    if len(motor)
+                    else 0.0
+                ),
+                velocity=str(0.1 if tool else s["rpm"] * math.pi / 30 / gear),
             )
             if kind != "continuous":
                 lower, upper = m.jnt_range[j] if m.jnt_limited[j] else (-2.0, 2.0)
@@ -161,7 +169,7 @@ def robot(s, m, xml):
             )
     tree = fromstring(xml)
     constraints = {
-        k: [dict(type=e.tag, **e.attrib) for e in tree.find(k)]
+        k: [dict(type=e.tag, **e.attrib) for e in tree.findall(k + "/*")]
         for k in ("actuator", "equality", "contact")
     }
     constraints.update(version=1, base=s["base"], baseHeight=s["z"], units="SI")

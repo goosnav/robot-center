@@ -10,7 +10,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .arm_math import _vector
-from .parallel_arm import ANGLE_LIMIT, PINION, Stewart
+from .manipulator import mount_note
+from .parallel_arm import ANGLE_LIMIT, NOSE_END, PINION, Stewart
 
 
 def _geometry(g, c, R):
@@ -130,7 +131,8 @@ def _set_pose(m, d, g, index, q, angles, R, point):
         raise ValueError("The compiled platform and tool equations disagree")
 
 
-def _equations(g, q, c, R, A, J, ratio, units, condition):
+def _equations(g, q, c, R, A, J, s, units, condition):
+    ratio = s["ratio"]
     scale = 1 / 0.0254 if units == "in" else 1000
 
     def values(v, k=scale):
@@ -149,17 +151,25 @@ def _equations(g, q, c, R, A, J, ratio, units, condition):
         f"m = {values(g.mount)}, rₐ = {g.radius * scale:.4g}, rᵦ = {g.flange * scale:.4g} {units}",
         "For each sector at 0°, 120° and 240°, use paired angles α = sector ± 13° and β = sector ± 44° with matching signs. Base anchors use chassis coordinates and ball studs use plate coordinates.",
     )
+    if s.get("effector"):
+        flange = NOSE_END * g.scale
+        add(
+            "End effector",
+            "h = (0, h₀ + d, 0)",
+            f"h₀ = {flange * scale:.5g} {units}, d = {(g.tool[1] - flange) * scale:.5g} {units}",
+            "Measure h₀ from the plate center to the flange and d from the flange to the tool center on local +Y.",
+        )
     add(
         "Forward kinematics",
         "‖c + R bᵢ − aᵢ‖ = Lᵢ + qᵢ,   p = c + R h",
         f"c = {values(c)}, h = {values(g.tool)}, p = {values(c + R @ g.tool)} {units}. Rotation vector = {values(Rotation.from_matrix(R).as_rotvec(), 180 / np.pi)}°",
-        "Solve all six length equations from home for plate center c and rotation R. The probe extends by h along the local Y axis. Other mathematical assemblies can have the same lengths.",
+        "Solve all six length equations from home for plate center c and rotation R. The tool extends by h along the local Y axis. Other mathematical assemblies can have the same lengths.",
     )
     add(
         "Inverse kinematics",
         "c = p − R h,   vᵢ = c + R bᵢ − aᵢ,   qᵢ = ‖vᵢ‖ − Lᵢ",
         f"L₁ = {g.length[0] * scale:.4g}, v₁ = {values(c + R @ g.joints[0] - g.sockets[0])}, q = {values(q)} {units}",
-        "Hold the current plate orientation while moving the probe. Positive travel extends a rack from its neutral length Lᵢ.",
+        "Hold the current plate orientation while moving the tool. Positive travel extends a rack from its neutral length Lᵢ.",
     )
     add(
         "Pinion travel",
@@ -171,7 +181,7 @@ def _equations(g, q, c, R, A, J, ratio, units, condition):
         "Velocity Jacobian",
         "uᵢ = vᵢ / ‖vᵢ‖,   Aᵢ = [uᵢᵀ, (R bᵢ × uᵢ)ᵀ],   q̇ = A [ċ, ω]ᵀ",
         f"u₁ = {values(A[0, :3], 1)}, κ = {condition:.4g}, ∂p/∂q₁ = {values(J[:, 0], 1)}",
-        "Invert A to recover plate velocity and angular velocity ω. Probe velocity is ċ + ω × R h. Condition number κ uses rotation columns scaled by the plate radius. Large values warn of lost control authority.",
+        "Invert A to recover plate velocity and angular velocity ω. Tool velocity is ċ + ω × R h. Condition number κ uses rotation columns scaled by the plate radius. Large values warn of lost control authority.",
     )
     return rows
 
@@ -185,6 +195,8 @@ def solve(s, m, d, index, inputs=None, target=None, units="in"):
     notes = [
         "The YZ outline follows the first rack stop at fixed X and orientation. Check bearing angles, interference, load and drive limits separately."
     ]
+    if s.get("effector"):
+        notes.append(mount_note(s["effector"]))
     c, R = _forward(g, inputs, notes)
     if target is not None:
         c = _inverse(g, c, R, np.array(_vector(target, 3, "tool target")), notes)
@@ -223,7 +235,7 @@ def solve(s, m, d, index, inputs=None, target=None, units="in"):
         "chain": [
             a.tolist() for a in (g.mount, g.sockets[0], c + R @ g.joints[0], c, point)
         ],
-        "equations": _equations(g, q, c, R, A, J, s["ratio"], units, condition),
+        "equations": _equations(g, q, c, R, A, J, s, units, condition),
         "jacobian": J.tolist(),
         "singular": singular,
         "notes": notes,

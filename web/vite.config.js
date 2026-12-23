@@ -9,6 +9,7 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           if (req.url?.split("?")[0] === "/designer") req.url = "/designer.html";
+          if (req.url?.split("?")[0] === "/effectors") req.url = "/effectors.html";
           next();
         });
       },
@@ -24,7 +25,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      input: ["index.html", "designer.html"],
+      input: ["index.html", "designer.html", "effectors.html"],
       output: { manualChunks: { three: ["three"] } },
     },
   },

@@ -458,6 +458,10 @@ def create_app(root=None):
     def designer_page():
         return FileResponse(ROOT / "web/dist/designer.html")
 
+    @app.get("/effectors", include_in_schema=False)
+    def effector_page():
+        return FileResponse(ROOT / "web/dist/effectors.html")
+
     app.mount("/robots", StaticFiles(directory=ROBOTS))
     app.mount("/", StaticFiles(directory=ROOT / "web/dist", html=True, check_dir=False))
     return app

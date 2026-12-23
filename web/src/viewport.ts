@@ -252,16 +252,18 @@ export class Viewport {
     // Project the chassis forward vector into screen coordinates as the user orbits.
     const fwd = new T.Vector3(Math.cos(this.yaw), Math.sin(this.yaw), 0).applyQuaternion(projected);
     const headOn = Math.hypot(fwd.x, fwd.y) < 0.1;
-    const arrow = $("heading-pointer");
-    arrow.style.transform = "rotate(" + Math.atan2(-fwd.y, fwd.x) + "rad)";
-    arrow.toggleAttribute("hidden", headOn);
-    $("heading-axis").toggleAttribute("hidden", !headOn);
-    $("heading-in").toggleAttribute("hidden", fwd.z <= 0);
-    $("heading-out").toggleAttribute("hidden", fwd.z > 0);
-    set(
-      "heading-label",
-      this.page === "simulate" ? num((this.yaw * 180) / Math.PI, 0) + "°" : "Forward",
-    );
+    if ($("heading-pointer")) {
+      const arrow = $("heading-pointer");
+      arrow.style.transform = "rotate(" + Math.atan2(-fwd.y, fwd.x) + "rad)";
+      arrow.toggleAttribute("hidden", headOn);
+      $("heading-axis").toggleAttribute("hidden", !headOn);
+      $("heading-in").toggleAttribute("hidden", fwd.z <= 0);
+      $("heading-out").toggleAttribute("hidden", fwd.z > 0);
+      set(
+        "heading-label",
+        this.page === "simulate" ? num((this.yaw * 180) / Math.PI, 0) + "°" : "Forward",
+      );
+    }
     const axes = [
       ["X", 0xad4936],
       ["Y", 0x167252],

@@ -1,14 +1,19 @@
 """Feasible drive layouts shared by the editor, model builder and search."""
 
+from .effector import motors as tool_drives
+
 # The conventional sagittal families also support two-legged builds.
 LEG_DRIVES = {"rrr": 3, "fivebar": 2}
 JOINT_DRIVES = {**LEG_DRIVES, "spider": 3}
 ARM_DRIVES = {"serial": (3, 4, 5, 6), "parallel": (3, 6), "scara": (3,)}
-MAX_MOTORS = 8 * 3 + 2 * 6
+MAX_MOTORS = 8 * 3 + 2 * (6 + 1)
 
 
 def arm_choices(s, count):
+    mounted = s.get("effector") is not None
     if not count:
+        if mounted:
+            return []
         return [("serial" if s["armType"] == "auto" else s["armType"], 0)]
     families = ARM_DRIVES if s["armType"] == "auto" else [s["armType"]]
     result = []
@@ -16,11 +21,16 @@ def arm_choices(s, count):
         for n in ARM_DRIVES[family]:
             if s["armMotors"] and s["armMotors"] != n:
                 continue
-            if n == 3 and s["task"] == "reach" and s["targetSpread"]:
+            if n == 3 and (mounted or (s["task"] == "reach" and s["targetSpread"])):
                 continue
             if n != 3 and (
                 s["task"] in ("pick", "carry")
-                or (not s["armMotors"] and s["task"] != "reach" and not s["motors"])
+                or (
+                    not mounted
+                    and not s["armMotors"]
+                    and s["task"] != "reach"
+                    and not s["motors"]
+                )
             ):
                 continue
             result.append((family, n))
@@ -44,15 +54,21 @@ def leg_choices(s, base, family, legs):
 
 def allocations(s, base, family, legs, arms, total=0):
     """Yield arm type, drives per arm, base drives and complete motor count."""
+    extra = tool_drives(s.get("effector"))
     for kind, per_arm in arm_choices(s, arms):
         for drives in leg_choices(s, base, family, legs):
-            n = drives + per_arm * arms
+            n = drives + (per_arm + extra) * arms
             if n and (not total or n == total):
                 yield kind, per_arm, drives, n
 
 
 def assign(s):
     """Resolve one preview without altering the requested budget."""
+    if s.get("effector") is not None and not arm_choices(s, s["arms"]):
+        raise ValueError(
+            "Mount end effectors on serial arms with 4–6 axes or parallel arms with 6 axes. "
+            "Use Reach for positioning and the end effector bench for grasp trials."
+        )
     if s["task"] in ("pick", "carry") and s["armMotors"] not in (0, 3):
         raise ValueError(
             "Pick and carry need the three-motor gripper arm. Select Reach for positioning arms."
@@ -63,6 +79,7 @@ def assign(s):
         raise ValueError("Add an arm to the fixed base")
     if s["linkage"] == "spider" and s["legs"] == 2 and s["base"] == "walker":
         raise ValueError("A radial spider requires 4, 6 or 8 legs")
+    tools = tool_drives(s.get("effector")) * s["arms"]
     bases = [s["base"]]
     if s["base"] == "auto":
         bases = (
@@ -80,7 +97,7 @@ def assign(s):
                 families = (
                     [*JOINT_DRIVES, "parallel", "serial"]
                     if s["task"] in ("walk", "run")
-                    or s["motors"] > (s["legs"] or 2) + 3 * s["arms"]
+                    or s["motors"] - tools > (s["legs"] or 2) + 3 * s["arms"]
                     else ["parallel", "serial", *JOINT_DRIVES]
                 )
         for family in families:
@@ -98,8 +115,14 @@ def assign(s):
                         armMotors=per_arm,
                         motors=total,
                         driveMotors=drives,
+                        toolMotors=tools,
                     )
                     return
+    if tools:
+        raise ValueError(
+            "Check total motors. Include the base, positioning axes and one extra "
+            "motor for each gripper, or choose Auto."
+        )
     if (
         s["targetSpread"]
         and s["task"] == "reach"

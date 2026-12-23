@@ -32,6 +32,10 @@ def install(app):
     def home():
         return app.state.store.root / "designer"
 
+    from .effector_api import tools
+
+    api.include_router(tools(lambda: home() / "effectors"))
+
     @api.get("/designs")
     def library():
         saved = sorted(

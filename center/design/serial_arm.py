@@ -5,7 +5,7 @@ from xml.etree.ElementTree import SubElement as node
 
 import numpy as np
 
-from .manipulator import _joint, _motor
+from .manipulator import _joint, _motor, mount
 from .mobile import _vec
 from .serial_math import Chain
 from .spec import component
@@ -17,7 +17,7 @@ AMBER = ".92 .49 .11 1"
 KP = 42.0
 
 
-def _assembly(s, arm, body, actuator, motor_mass):
+def _assembly(s, arm, body, actuator, motor_mass, tools, equality):
     """Use separate masses for drive housings, structural sections and the load."""
     prefix = arm.prefix
     t = max(s["section"], 0.009)
@@ -164,16 +164,16 @@ def _assembly(s, arm, body, actuator, motor_mass):
         )
 
     offset = 0.74 * t if arm.n == 6 else 0.92 * t
-    spindle = 0.48 * arm.e
+    spindle = 0.48 * arm.flange
     tool = wrist
     if arm.n >= 5:
-        tool = joint(wrist, arm.n - 1, (0, spindle, 0), Y, 0.71 * t, 0.18 * arm.e)
+        tool = joint(wrist, arm.n - 1, (0, spindle, 0), Y, 0.71 * t, 0.18 * arm.flange)
     else:
         part(
             tool,
             "sleeve",
             "cylinder",
-            (0.71 * t, 0.18 * arm.e),
+            (0.71 * t, 0.18 * arm.flange),
             (0, spindle, 0),
             INK,
             Y,
@@ -187,13 +187,15 @@ def _assembly(s, arm, body, actuator, motor_mass):
         STEEL,
         Y,
     )
-    tip = arm.e - spindle if arm.n >= 5 else arm.e
+    tip = arm.flange - spindle if arm.n >= 5 else arm.flange
+    plate = min(0.004, 0.2 * arm.flange) if s["effector"] else 0.0
+    shaft_half = 0.17 * arm.flange - plate / 2
     part(
         tool,
         "instrument",
         "cylinder",
-        (0.43 * t, 0.17 * arm.e),
-        (0, tip - 0.17 * arm.e, 0),
+        (0.43 * t, shaft_half),
+        (0, tip - plate - shaft_half, 0),
         STEEL,
         Y,
     )
@@ -201,11 +203,23 @@ def _assembly(s, arm, body, actuator, motor_mass):
         tool,
         "index",
         "box",
-        (0.16 * t, 0.17 * arm.e, 0.105 * t),
-        (0, tip - 0.52 * arm.e, 0.77 * t),
+        (0.16 * t, 0.17 * arm.flange, 0.105 * t),
+        (0, tip - 0.52 * arm.flange, 0.77 * t),
         AMBER,
         mass=0,
     )
+    if s["effector"]:
+        part(
+            tool,
+            "wrist_adapter",
+            "cylinder",
+            (s["effector"]["flange"] / 2, plate / 2),
+            (0, tip - plate / 2, 0),
+            STEEL,
+            Y,
+        )
+        mount(s, tool, tools, equality, prefix, (0, tip, 0))
+        return
     part(tool, "probe", "cylinder", (0.50 * t, 0.0016), (0, tip - 0.0016, 0), AMBER, Y)
     node(tool, "site", name=prefix + "tool", pos=_vec(0, tip, 0), size=".001")
     if s["task"] == "reach" and s["payload"]:
@@ -220,7 +234,7 @@ def _assembly(s, arm, body, actuator, motor_mass):
         )
 
 
-def build(body, actuator, equality, contact, world, s):
+def build(body, actuator, equality, contact, world, s, tools):
     motor_mass = component(s, "motor")["kg"] * s["conditions"]["massScale"]
     chassis = body.find("geom[@name='chassis']")
     chassis.set(
@@ -230,7 +244,7 @@ def build(body, actuator, equality, contact, world, s):
     targets = []
     for index in range(s["arms"]):
         arm = Chain(s, index)
-        _assembly(s, arm, body, actuator, motor_mass)
+        _assembly(s, arm, body, actuator, motor_mass, tools, equality)
         if s["task"] == "reach":
             node(
                 world,
@@ -252,7 +266,7 @@ def build(body, actuator, equality, contact, world, s):
 def drive(s, model, data):
     # The drive motors precede the arm actuators. Look up generalized velocity
     # addresses so a floating chassis or passive suspension cannot shift a command.
-    slots = slice(s["driveMotors"], None)
+    slots = slice(s["driveMotors"], model.nu - s["toolMotors"])
     dofs = model.jnt_dofadr[model.actuator_trnid[slots, 0]]
     t = min(1.0, max(0.0, (data.time / s["duration"] - 0.04) / 0.76))
     blend = t**3 * (10 - 15 * t + 6 * t * t)

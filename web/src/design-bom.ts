@@ -59,6 +59,9 @@ export function downloadParts(m: Design, name: string, stock: boolean) {
         ]),
         ["Total", "", "", "", r.mass, "", r.cost, "Engineering estimate"],
       ];
+  csvDownload(rows, name + (stock ? "-geometry" : "-bom") + ".csv");
+}
+export function csvDownload(rows: (string | number | undefined)[][], name: string) {
   const csv = rows
     .map((row) =>
       row
@@ -72,7 +75,7 @@ export function downloadParts(m: Design, name: string, stock: boolean) {
     .join("\r\n");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
-  link.download = name + (stock ? "-geometry" : "-bom") + ".csv";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }

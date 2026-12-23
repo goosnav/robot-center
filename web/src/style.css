@@ -1053,3 +1053,25 @@ progress {
 [data-layout="mobile"] #app #brand span {
   display: none;
 }
+
+.design-links {
+  display: grid;
+  gap: var(--gap);
+  flex: none;
+  padding: 0 var(--pad) var(--pad);
+}
+.design-links .designer-home {
+  margin: 0;
+  white-space: normal;
+  min-height: 48px;
+  line-height: 1.25;
+}
+@media (max-height: 780px) {
+  [data-layout="desktop"] #app .home-actions button {
+    min-height: 42px;
+    padding: 6px 10px;
+  }
+  [data-layout="desktop"] .home-actions {
+    gap: 4px;
+  }
+}

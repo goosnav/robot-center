@@ -1,0 +1,228 @@
+#e-tabs {
+  padding: 3px;
+  gap: 3px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+#e-tabs button {
+  flex: auto;
+  padding-inline: 5px;
+}
+#e-tabs button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: inset 1px 1px 2px #0003;
+  border-color: #777;
+}
+#app #e-motion {
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+#e-play {
+  min-width: 55px;
+}
+#e-position {
+  white-space: nowrap;
+}
+#e-travel {
+  min-width: 40px;
+  flex: 1;
+}
+.e-choices,
+.e-saved {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.e-choices {
+  gap: 4px;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+.e-saved p {
+  padding: 9px;
+  color: var(--muted);
+}
+.e-choices button,
+#app #catalog .e-saved button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  gap: 5px;
+}
+.e-choices small,
+#panel small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.e-fact,
+.e-edit {
+  display: grid;
+  align-items: center;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-variant-numeric: tabular-nums;
+}
+.e-edit {
+  grid-template-columns: minmax(0, 1fr) minmax(88px, 37%) 32px;
+}
+.e-edit select {
+  grid-column: 2 / -1;
+}
+.e-edit span:last-child {
+  color: var(--muted);
+}
+.e-pass {
+  color: var(--deep);
+}
+#e-results {
+  border-top: 1px solid var(--line);
+}
+#app #d-nav,
+#app #e-motion {
+  white-space: nowrap;
+}
+#app #d-nav > *:not(.spacer) {
+  flex: none;
+}
+#e-appearance,
+#design-head a {
+  min-height: var(--control);
+}
+#e-budget {
+  display: grid;
+  gap: 6px;
+}
+#e-load-row[hidden] {
+  display: none;
+}
+[data-layout="mobile"] #app #design-head a span,
+[data-layout="mobile"] #e-appearance,
+[data-layout="mobile"] #app #catalog .e-saved,
+[data-layout="mobile"] #app #catalog small,
+[data-layout="mobile"] #app #catalog #e-default,
+[data-layout="mobile"] #app #catalog #e-import {
+  display: none;
+}
+[data-layout="mobile"] #app #catalog button {
+  flex: 1 1 0%;
+  padding: 3px;
+  font-size: 12px;
+  line-height: 1.12;
+}
+[data-layout="mobile"] #app #catalog button svg {
+  width: 30px;
+}
+[data-layout="mobile"] #app #d-actions button,
+[data-layout="mobile"] #app #design-head a {
+  padding: 3px;
+  flex: 1;
+  min-width: 34px;
+  max-width: 48px;
+}
+[data-layout="mobile"] #app #d-actions {
+  flex: 1;
+}
+[data-layout="mobile"] #app #d-nav button {
+  flex: auto;
+  padding-inline: 3px;
+  gap: 2px;
+}
+[data-layout="mobile"] #app #d-nav button img {
+  display: none;
+}
+[data-layout="mobile"] #app #e-motion {
+  gap: 3px;
+  padding: 2px;
+}
+[data-layout="mobile"] #app #tools button {
+  padding-inline: 5px;
+}
+[data-layout="mobile"] #app .stage #viewport {
+  min-height: 120px;
+}
+[data-layout="mobile"] #app #e-tabs button {
+  padding: 2px;
+}
+[data-layout="mobile"] #app #d-readout {
+  font-size: 12px;
+}
+[data-layout="mobile"] #app[data-page="design"] #work .stage {
+  flex-basis: 44dvh;
+  min-height: 297px;
+}
+@media (max-width: 369px) {
+  #app #d-nav button {
+    font-size: 12px;
+  }
+  #app #e-units {
+    width: 45px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  [data-layout="mobile"] #app #work[data-tab] {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 38%);
+    grid-template-rows: auto minmax(285px, 1fr);
+    overflow: auto;
+  }
+  [data-layout="mobile"] #app #catalog {
+    grid-column: 1/-1;
+  }
+}
+
+#e-chart {
+  width: 100%;
+  height: 68px;
+  border: 1px solid var(--line);
+  cursor: crosshair;
+  background: var(--paper);
+}
+.e-phases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+.e-legend {
+  display: flex;
+  gap: 10px;
+}
+.e-legend span:first-child {
+  color: #984509;
+}
+.e-legend span:nth-child(2) {
+  color: #075946;
+}
+.e-legend span:before {
+  content: "";
+  display: inline-block;
+  background: currentColor;
+  width: 12px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+[data-layout="mobile"] #app #design-head #identity {
+  min-width: 76px;
+  max-width: 80px;
+}
+[data-layout="mobile"] #app #e-units {
+  width: 52px;
+  padding-inline: 4px;
+}
+[data-layout="mobile"] #app #design-head #d-actions button {
+  min-width: 31px;
+}
+[data-layout="mobile"] #app #design-head #d-actions {
+  gap: 1px;
+}
+[data-layout="mobile"] #app #tools {
+  flex-wrap: nowrap;
+}
+@media (max-width: 339px) {
+  [data-layout="mobile"] #app #design-head #identity {
+    font-size: 11px;
+    min-width: 68px;
+  }
+}

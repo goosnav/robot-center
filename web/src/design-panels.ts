@@ -37,7 +37,7 @@ export const limits: Record<Parameter, [number, number]> = {
   amplitude: [0.05, 1.5],
   phase: [-3.142, 3.142],
   ratio: [0.25, 10],
-  motors: [0, 36],
+  motors: [0, 38],
   armMotors: [0, 6],
   legMotors: [0, 3],
   armShape: [0.25, 0.75],
@@ -253,6 +253,7 @@ export function requirements(s: Spec, catalog: Catalog, presets: Record<string, 
    ${segments(s, "arms", s.base === "fixed" ? [1, 2] : [0, 1, 2])}
    ${s.arms || s.ranges.arms ? pick(s, "armMotors", "Per arm", { 0: "Auto", 3: "3 · Gripper", 4: "4", 5: "5", 6: "6" }) : ""}
    <output id="d-allocation"></output>
+   ${s.effector ? `<div class="d-mounted"><strong>${html(s.effector.name)}</strong><small>${s.arms} mounted · ${s.effector.kind === "vacuum" ? "vacuum off" : "open jaws"}</small><div class="actions"><a class="button" href="/effectors?mounted">Edit tool…</a><button id="d-remove-tool">Detach</button></div></div>` : s.arms ? `<a class="button" href="/effectors">${icon("effector")} Design an end effector…</a>` : ""}
    <button id="d-explore" class="primary">${icon("train")} Evolve within budget…</button></div>
    <h3 class="fw-heading">Architecture</h3><div class="section">
    ${legs ? pick(s, "linkage", "Mechanism", legTypes) : ""}

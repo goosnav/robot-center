@@ -1,0 +1,141 @@
+<!doctype html>
+<html
+  lang="en"
+  data-page="design"
+  data-app="end-effectors"
+  data-window-kind="page"
+  data-theme="phthalo"
+  data-palette="gray"
+  data-strip="off"
+  data-size="compact"
+  data-workspace="web"
+  data-device="auto"
+  data-edition="standard"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>End Effectors · Goosnav Labs</title>
+    <link rel="icon" href="/icons/effector.svg" />
+    <link rel="stylesheet" href="/ui/fieldwork.css" />
+    <script src="/ui/appearance.js"></script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/ui/heraldry.css" />
+    <link rel="stylesheet" href="/ui/cursors.css" />
+  </head>
+  <body class="fw-backdrop">
+    <main class="window" id="app" data-page="design">
+      <div class="titlebar"><img src="/icons/effector.svg" alt="" width="17" />End Effectors</div>
+      <header id="design-head" class="mainmenu">
+        <img src="/icons/effector.svg" width="21" alt="" />
+        <h1 id="identity">End Effectors</h1>
+        <span id="d-name"></span><span class="spacer"></span>
+
+        <div id="d-actions" class="actions">
+          <button id="e-open" aria-label="Open tool" title="Open tool or import JSON">
+            <img src="/icons/folder-open.svg" alt="" width="16" /><span>Open</span>
+          </button>
+          <button id="e-save" aria-label="Save tool" title="Save a tool to this station">
+            <img src="/icons/save.svg" alt="" width="16" /><span>Save</span>
+          </button>
+          <button id="e-undo" title="Undo last change" aria-label="Undo">
+            <img src="/icons/back.svg" alt="" width="16" />
+          </button>
+          <select id="e-units" aria-label="Length units">
+            <option>in</option>
+            <option>mm</option>
+          </select>
+        </div>
+        <button id="e-appearance" title="Appearance" aria-label="Appearance">
+          <img src="/icons/palette.svg" alt="" width="16" />
+        </button>
+        <a class="button" href="/designer" title="Robot Designer" aria-label="Robot Designer"
+          ><img src="/icons/design.svg" width="16" alt="" /><span>Robot Designer</span></a
+        >
+        <a class="button" id="center-link" href="/" title="Robot Center" aria-label="Robot Center"
+          ><img src="/icons/robot.svg" width="16" alt="" /><span>Robot Center</span></a
+        >
+      </header>
+      <nav id="d-nav" class="toolbar" aria-label="End effector actions">
+        <button id="e-size" title="Search compatible dimensions">
+          <img src="/icons/search.svg" width="15" alt="" />Size to part
+        </button>
+        <button id="e-test" class="primary">Test grip</button>
+        <span class="spacer"></span>
+        <button id="e-mount" title="Attach to a robot in Designer">Mount…</button>
+        <button id="e-export" title="Download tool package">
+          <img src="/icons/download.svg" width="15" alt="" />Export
+        </button>
+      </nav>
+      <div id="work" data-tab="Requirements" class="fw-canvas">
+        <aside id="catalog" class="panel" aria-label="Tool types"></aside>
+        <section class="stage panel page" aria-label="3D workspace">
+          <div class="fw-heading" id="stage-title">
+            <strong id="e-stage">Tool assembly</strong><span id="e-meta"></span>
+          </div>
+          <div id="viewport">
+            <svg id="d-overlay" aria-hidden="true"></svg>
+            <div id="axes" aria-hidden="true"></div>
+            <div id="scale" aria-hidden="true"></div>
+            <div id="loader" hidden role="status">Loading assembly…</div>
+            <div id="message" role="alert" hidden>
+              <span></span><button aria-label="Dismiss" id="dismiss">×</button>
+            </div>
+          </div>
+          <div id="d-readout"></div>
+          <div class="toolbar" id="e-motion">
+            <button id="e-play">Close</button>
+            <input
+              type="range"
+              aria-label="Jaw travel"
+              min="0"
+              max="100"
+              step=".1"
+              value="0"
+              id="e-travel"
+            />
+            <output id="e-position"></output>
+            <button id="e-reset">Reset</button>
+          </div>
+          <div id="tools" class="toolbar">
+            <select id="camera" aria-label="View angle">
+              <option value="orbit">Orbit</option>
+              <option value="front">End</option>
+              <option value="left">Back</option>
+              <option value="right">Front</option>
+              <option value="top">Top</option>
+            </select>
+            <button id="center" title="Center model (F)">Fit</button>
+            <button id="spin" title="Rotate automatically">Rotate</button>
+            <button id="e-visible" aria-pressed="true">Part</button
+            ><button id="e-measure" aria-pressed="true">Dimensions</button
+            ><button id="grid" title="Ground grid">Grid</button>
+            <button id="wire" title="Mesh edges">Wireframe</button>
+            <button id="follow" hidden>Follow</button>
+            <div class="spacer"></div>
+            <button id="capture" title="Save a PNG of this view" aria-label="Save snapshot">
+              <img src="/icons/save.svg" alt="" width="16" /><span>Snapshot</span>
+            </button>
+          </div>
+        </section>
+        <aside id="inspector" class="panel inspector">
+          <nav class="toolbar" id="e-tabs" aria-label="Tool design">
+            <button data-tab="Part">Workpiece</button><button data-tab="Tool">Tool</button
+            ><button data-tab="Analysis">Analysis</button><button data-tab="BOM">BOM</button>
+          </nav>
+          <div id="panel"></div>
+        </aside>
+      </div>
+      <footer class="status"><span id="status" role="status"></span><span>Goosnav Labs</span></footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialogLabel">
+      <header class="titlebar">
+        <span id="dialogLabel"></span
+        ><button id="close" class="fw-close" aria-label="Close">×</button>
+      </header>
+      <div id="sheet"></div>
+    </dialog>
+
+    <script type="module" src="/src/effector-app.ts"></script>
+  </body>
+</html>

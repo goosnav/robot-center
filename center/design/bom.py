@@ -9,6 +9,7 @@ import re
 from collections import Counter, defaultdict
 
 from .allocation import JOINT_DRIVES
+from .effector import evaluate
 from .scene import label
 from .spec import component
 
@@ -20,7 +21,7 @@ def deck_motors(s):
         external += s["driveMotors"]
     if s["armType"] == "serial" and s["armMotors"] > 3:
         external += s["arms"] * s["armMotors"]
-    return s["motors"] - external
+    return s["motors"] - s.get("toolMotors", 0) - external
 
 
 def _role(actuator):
@@ -56,6 +57,8 @@ def _solids(s, m, scene):
     bought = defaultdict(float)
     for i in scene.robot:
         name = m.geom(i).name
+        if s.get("effector") and re.match(r"arm\d+_tool_", name):
+            continue
         if name in ("sbc", "power", "load") or name.endswith(
             ("_payload", "_motor", "_housing")
         ):
@@ -105,7 +108,7 @@ def generate(s, m, scene, mass):
     ]
     fabrication, bought = _solids(s, m, scene)
     scale = s["conditions"]["massScale"]
-    arms, n = s["arms"], s["motors"]
+    arms, n = s["arms"], s["motors"] - s.get("toolMotors", 0)
     rows = []
 
     def row(assembly, name, qty, kg, price, note):
@@ -132,7 +135,20 @@ def generate(s, m, scene, mass):
         s["shell"] * price,
         "Shell estimate with 18% material waste included in price.",
     )
-    other = max(0.0, mass - s["mass"] - sum(bought.values()))
+    tool_kg = 0.0
+    if s.get("effector"):
+        tool = evaluate(s["effector"])
+        tool_kg = tool["kg"] * arms
+        for part in tool["bom"]:
+            row(
+                part["assembly"],
+                part["name"],
+                part["qty"] * arms,
+                part["kg"] * arms,
+                part["cost"] * arms,
+                part["note"],
+            )
+    other = max(0.0, mass - s["mass"] - tool_kg - sum(bought.values()))
     count = sum(group["qty"] for group in fabrication if group["name"] != "Chassis")
     row(
         "Frame",
@@ -145,6 +161,8 @@ def generate(s, m, scene, mass):
     drives = defaultdict(list)
     for i in range(m.nu):
         name = m.actuator(i).name
+        if s.get("effector") and re.match(r"arm\d+_tool_", name):
+            continue
         drives[_role(name)].append(name)
     for (group, role), names in drives.items():
         row(
@@ -254,7 +272,11 @@ def generate(s, m, scene, mass):
         )
     elif arms:
         spatial = s["armMotors"] > 3
-        count = sum(m.joint(j).name.startswith("arm") for j in scene.joints)
+        count = sum(
+            m.joint(j).name.startswith("arm")
+            and not (s.get("effector") and "_tool_" in m.joint(j).name)
+            for j in scene.joints
+        )
         row(
             "Arm hardware",
             f"Arm {bearing} and retainer set",
@@ -286,7 +308,9 @@ def generate(s, m, scene, mass):
                 arms,
                 0.10 * arm_kg,
                 arms * 1.5,
-                "Retains a rigid probe at the wrist.",
+                "Check the tool adapter against the wrist interface."
+                if s.get("effector")
+                else "Retains a rigid probe at the wrist.",
             )
         else:
             row(

@@ -22,6 +22,7 @@ export type Category = keyof typeof components;
 export type Item = { name: string; source: string } & Record<string, number | string | number[]>;
 export type Catalog = Record<Category, Record<string, Item>>;
 export interface Spec extends Record<Category, string> {
+  effector: import("./effector-model").Tool | null;
   version: number;
   name: string;
   units: "in" | "mm";

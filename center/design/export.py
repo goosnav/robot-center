@@ -36,7 +36,11 @@ def channels(m, constraints):
             "actuator": drive["name"],
             "joint": drive["joint"],
             "mode": drive["type"],
-            "unit": "rad/s" if drive["type"] == "velocity" else "rad",
+            "unit": "N·m"
+            if drive["type"] == "motor" and "tool_drive" in drive["name"]
+            else "rad/s"
+            if drive["type"] == "velocity"
+            else "rad",
             "shaftRadiansPerJointUnit": float(m.actuator_gear[i, 0]),
             "jointUnit": "m"
             if m.joint(drive["joint"]).type[0] == mj.mjtJoint.mjJNT_SLIDE
@@ -248,7 +252,9 @@ def drawings(view, closures=()):
     for i, (key, value) in enumerate(
         [
             ("Envelope", " × ".join(map(fmt, extent)) + " " + unit),
-            ("Link section", fmt(view["report"]["section"]) + " " + unit),
+            ("Tool offset", fmt(view["report"]["tcp"]) + " " + unit)
+            if s["base"] == "wrist"
+            else ("Link section", fmt(view["report"]["section"]) + " " + unit),
             ("Base", s["base"]),
             ("Motors", s["motors"]),
             ("Solids", len(parts)),
@@ -262,7 +268,9 @@ def drawings(view, closures=()):
     text(
         44,
         928,
-        "CONCEPT GEOMETRY   /   +X forward, +Z up   /   Powered pivots in orange   /   Verify fit before manufacture",
+        "TOOL CONCEPT   /   +Y from wrist to workpiece   /   Verify clearances before manufacture"
+        if s["base"] == "wrist"
+        else "CONCEPT GEOMETRY   /   +X forward, +Z up   /   Powered pivots in orange   /   Verify fit before manufacture",
     )
     svg.append("</svg>")
     return {
@@ -366,6 +374,15 @@ Check section strength, continuous motor load, battery limits, fit and fasteners
 """,
         **drawings(view, closure_points(m, constraints)),
     }
+    if s.get("effector"):
+        from .effector import evaluate
+
+        data.update(
+            {
+                "effector.json": s["effector"],
+                "effector-report.json": evaluate(s["effector"]),
+            }
+        )
     if evidence:
         data["footfalls.csv"] = footfall_table(evidence)
     out = io.BytesIO()

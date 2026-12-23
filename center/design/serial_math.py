@@ -13,6 +13,8 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from .arm_math import _vector
+from .effector import tcp
+from .manipulator import mount_note
 
 
 class Chain:
@@ -29,7 +31,8 @@ class Chain:
         self.b = 0.76 * s["reach"] * (1 - s["armShape"])
         # The sixth drive splits the tool length across both sides of its yaw pivot.
         self.c = 0.09 * s["reach"] if self.n == 6 else 0.0
-        self.e = 0.24 * s["reach"] - self.c
+        self.flange = 0.24 * s["reach"] - self.c
+        self.e = self.flange + (tcp(s["effector"]) if s.get("effector") else 0)
         self.keys = ["yaw", "shoulder", "elbow", "pitch"]
         home = [-34 if self.x >= 0 else 34, 66, -87, -35]
         stops = [(-112, 112), (-32, 158), (-155, 28), (-120, 110)]
@@ -182,6 +185,13 @@ def _equations(arm, q, point, jac, rank, ratio, units):
         f"θ₀ = {vector(arm.home, degrees(1))}°, g = {ratio:.4g}, φ = {vector(q * ratio, degrees(1))}°",
         "The sliders set joint deflections q from home. Motor travel φ includes the selected reduction.",
     )
+    if arm.e > arm.flange:
+        add(
+            "End effector",
+            "E = E₀ + d",
+            f"E₀ = {arm.flange * scale:.5g} {units}, d = {(arm.e - arm.flange) * scale:.5g} {units}",
+            "Measure d along local +Y from the flange to the pad centerline or the cup contact plane. Roll leaves this point fixed.",
+        )
     add(
         "Shoulder and tool",
         "γ = h + k + w,  L = C + E cos ψ,  X = −E sin ψ",
@@ -243,6 +253,8 @@ def solve(s, m, d, index, inputs=None, target=None, units="in"):
     notes = [
         "The YZ projection traces the shoulder and elbow limits with the other joints held. Collision and torque checks run in simulation."
     ]
+    if s.get("effector"):
+        notes.append(mount_note(s["effector"]))
     if not np.array_equal(q, hint):
         notes.append("Joint commands were clipped to their mechanical stops.")
     if target is not None:

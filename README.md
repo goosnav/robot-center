@@ -32,14 +32,20 @@ Select **Robot Designer** on the Center home screen, double-click **Robot Design
 1. Enter `6 motor arm` to compare serial and parallel designs. Specify `serial 5 motor arm`, `parallel 6 motor arm` or `6 legged spider with 3 motors per leg` to fix the mechanism. Use the illustrated catalog for other starting designs.
 2. Set a total motor count or range, payload, operating envelope and components. **Geometry** lets you fix dimensions or leave them open to search. **Analysis** shows forward and inverse kinematics for individual arms and legs.
 3. In **Evolve**, check the compatible allocations and start a local study. Use **Compare** to replay the finalists against the same conditions. Choose **Edit A** or **Edit B** to work with a result.
-4. **Simulate** runs MuJoCo. In **Gait**, use **Next flight** to inspect a running stride. For contact-based manipulation choose **Two-arm carry**. The four- to six-motor positioning arms use an instrument tip.
+4. **Simulate** runs MuJoCo. In **Gait**, use **Next flight** to inspect a running stride. For contact-based manipulation choose **Two-arm carry**. Four- to six-motor positioning arms accept a replaceable tool.
 5. Open **BOM** to download the estimated bill of materials and grouped dimensions. **Export** includes STEP, drawings, URDF with loop constraints, MuJoCo, a replay and the calculation report.
 
 [Designer guide and engineering assumptions](docs/designer.md)
 
 ![Running in MuJoCo with measured stance and flight intervals](docs/designer-run.jpg)
 
-### Reproducible motor-budget trials
+## Design an end effector
+
+Choose **End Effectors** on the home screen or in Designer, open **End Effectors.command** or run `./robot-center --effectors`. Start with the part, compare jaw geometries or vacuum cup sizes, test jaw transfers in MuJoCo and mount a saved tool on one or two positioning arms. [Tool design guide, equations and limits](docs/effectors.md)
+
+![Gripper transfer with a free workpiece and measured clamp force](docs/effectors.jpg)
+
+## Reproducible motor-budget trials
 
 At revision `8ac4228`, each arm reserved three drives and independent three-axis legs used the direct layout. The updated solver can search all three briefs below. Each study screened 24 proposals across three generations. The first proposal and each winner completed all five unseen trials. The table counts distinct finalists that passed every trial without a constraint violation.
 

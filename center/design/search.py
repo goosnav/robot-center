@@ -449,7 +449,9 @@ def population(r):
             and i % 2
             and p["base"] == "walker"
             and ("walker", "novel") in options
-            and p["motors"] - p["armMotors"] * p["arms"] <= p["legs"]
+            and any(
+                allocations(p, "walker", "novel", p["legs"], p["arms"], p["motors"])
+            )
         ):
             p["linkage"] = "novel"
             prior = parent["id"]

@@ -2,7 +2,7 @@
 
 import math
 
-from . import bom
+from . import bom, effector
 from .spec import component
 
 
@@ -31,7 +31,8 @@ def size(s):
     s["rpm"] = motor["rpm"] / s["ratio"]
     L, W, H = s["length"], s["width"], s["height"]
     s["shell"] = s["density"] * (L * W * 2 + (L + W) * 2 * H) * mat["wall"] * 0.6
-    n = s["motors"]
+    n = s["motors"] - s.get("toolMotors", 0)
+    tip_mass = effector.evaluate(s["effector"])["kg"] if s.get("effector") else 0
     s["driveMass"] = kit["driverKg"] + kit["channelKg"] * n
     s["hardware"] = (
         s["driveMass"]
@@ -50,11 +51,16 @@ def size(s):
         F = (
             9.81
             * max(
-                (s["mass"] + s["payload"] + moving * 3 * s["legs"])
+                (
+                    s["mass"]
+                    + s["arms"] * tip_mass
+                    + s["payload"]
+                    + moving * 3 * s["legs"]
+                )
                 / max(1, s["legs"] // 2)
                 if s["base"] == "walker"
                 else s["mass"] / 4,
-                s["payload"] / max(1, s["arms"]) + 2 * moving,
+                tip_mass + s["payload"] / max(1, s["arms"]) + 2 * moving,
             )
             * 1.45
         )
@@ -75,7 +81,7 @@ def electrical(s):
     idle = (
         component(s, "sbc")["watts"]
         + component(s, "kit")["driverW"]
-        + s["motors"] * motor["idleA"] * motor["V"]
+        + (s["motors"] - s.get("toolMotors", 0)) * motor["idleA"] * motor["V"]
     )
     copper = max(0, motor["stallA"] - motor["idleA"]) * motor["V"] / s["torque"] ** 2
     return idle, copper
@@ -85,7 +91,7 @@ def report(s, m, scene, com, stats=None):
     motor, power, mat, sbc = [
         component(s, k) for k in ("motor", "power", "material", "sbc")
     ]
-    n = s["motors"]
+    n = s["motors"] - s.get("toolMotors", 0)
     mass = float(m.body_subtreemass[scene.base]) - (
         s["payload"] if s["task"] not in ("carry", "pick") else 0
     )
@@ -149,7 +155,14 @@ def report(s, m, scene, com, stats=None):
         violations.append("Tether shorter than requested travel")
     if any(not a <= s[k] <= b for k, (a, b) in s["ranges"].items()):
         violations.append("Outside a requested parameter range")
-    if n != m.nu:
+    if s.get("effector"):
+        tool = effector.evaluate(s["effector"])
+        violations.extend("Tool · " + v for v in tool["violations"])
+        warnings.extend(tool["warnings"])
+        warnings.append(
+            f"{s['arms']} × {s['effector']['name']} included. Tool drive or vacuum supply power is external to this estimate. Reach uses a fixed load at the tool center. Test grasp separately in End Effectors."
+        )
+    if s["motors"] != m.nu:
         violations.append("Unallocated motor budget")
     if peak / power["V"] > power["amps"]:
         (violations if stats else warnings).append(

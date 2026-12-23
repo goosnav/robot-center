@@ -399,3 +399,30 @@
     width: 56px;
   }
 }
+
+#d-tools-link {
+  flex: none;
+  min-height: var(--control);
+}
+.d-mounted {
+  display: grid;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.d-mounted small {
+  color: var(--muted);
+}
+@media (max-width: 858px) {
+  #d-tools-link span {
+    display: none;
+  }
+}
+[data-layout="mobile"] #d-tools-link {
+  min-width: 36px;
+  padding: 2px;
+}
+[data-layout="mobile"] #d-tools-link span {
+  display: none;
+}

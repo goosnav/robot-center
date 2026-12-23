@@ -68,6 +68,7 @@ import {
 } from "./design-types";
 import { contacts, schedule } from "./design-gait";
 import "./design.css";
+import { attach, drives as toolDrives } from "./effector-model";
 
 const tabName = (tab: Tab) =>
   tab === "Requirements"
@@ -148,6 +149,7 @@ export class Designer {
     ${tabs.map((label) => `<button data-tab="${label}">${label === "Explore" ? icon("train") : label === "BOM" ? icon("build") : ""}${tabName(label)}</button>`).join("")}
     <select id="d-tabs" aria-label="Designer view">${tabs.map((label) => `<option value="${label}">${tabName(label)}</option>`).join("")}</select>
     <span class="spacer"></span>
+    <a href="/effectors" class="button" id="d-tools-link" title="End Effectors" aria-label="End Effectors">${icon("effector")}<span>End Effectors</span></a>
     <button id="d-evolve" class="primary" title="Set a search budget and evolve designs">${icon("train")} Evolve</button>
     <button id="d-test"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg> Simulate</button></nav>`,
     );
@@ -234,7 +236,13 @@ export class Designer {
       const recent = storage("design-recent");
       this.study = undefined;
       this.tab = "Requirements";
-      this.refresh(true);
+      const mounting = new URLSearchParams(location.search).has("mount");
+      const transfer = mounting && sessionStorage.getItem("rc.mount");
+      if (transfer) {
+        sessionStorage.removeItem("rc.mount");
+        history.replaceState(null, "", "/designer");
+        this.replace(JSON.parse(transfer));
+      } else this.refresh(true);
       const id = lib.studies.find((s) => s.id === recent)?.id ?? lib.studies[0]?.id;
       if (id) this.loadStudy(id);
     } catch (e) {
@@ -662,7 +670,8 @@ export class Designer {
     if ($("d-package")) $("d-package").innerHTML = exportPanel(m);
     if ($("d-bom")) $("d-bom").innerHTML = partsPanel(m);
     if ($("d-allocation")) {
-      const base = r.motors - s.arms * s.armMotors;
+      const tools = s.arms * toolDrives(s.effector);
+      const base = r.motors - s.arms * s.armMotors - tools;
       const drives =
         base && s.base === "walker" && base % s.legs === 0
           ? `${s.legs} legs × ${base / s.legs}`
@@ -671,7 +680,11 @@ export class Designer {
             : "";
       set(
         "d-allocation",
-        [drives, s.arms ? `${s.arms} arm${s.arms === 1 ? "" : "s"} × ${s.armMotors}` : ""]
+        [
+          drives,
+          s.arms ? `${s.arms} arm${s.arms === 1 ? "" : "s"} × ${s.armMotors}` : "",
+          tools ? `${tools} tool` : "",
+        ]
           .filter(Boolean)
           .join(" + ") + ` = ${r.motors} motors`,
       );
@@ -860,6 +873,14 @@ export class Designer {
     if (choice === "task") return this.edit((s) => chooseTask(s, value!, this.lib!.starts));
     if (choice === "legs" || choice === "arms") return this.count(choice, +value!, true);
     const { component, joint, studyAction, candidate, use } = el.dataset;
+    if (el.id === "d-remove-tool")
+      return this.replace(
+        attach(
+          this.spec,
+          null,
+          this.result?.spec.armType === "parallel" || this.spec.armType === "parallel",
+        ),
+      );
     if (el.id === "d-parts" || el.id === "d-stock") {
       if (this.result) downloadParts(this.result, shortName(this.spec.name), el.id === "d-stock");
     } else if (el.id === "d-vary-arm") this.edit((s) => (s.armType = "auto"));

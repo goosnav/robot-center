@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 from ..sim import bounded, validate_world
+from . import effector
 from .allocation import JOINT_DRIVES, LEG_DRIVES, MAX_MOTORS, assign
 
 __all__ = [
@@ -233,6 +234,7 @@ DEFAULTS = {
     "legs": 2,
     "arms": 0,
     "armMotors": 0,
+    "effector": None,
     "legMotors": 0,
     "armShape": 0.5,
     "reachZ": 0.09,
@@ -375,6 +377,8 @@ def validate(raw):
         if not s[key].is_integer():
             raise ValueError("Use whole counts")
         s[key] = int(s[key])
+    if s["effector"] is not None:
+        s["effector"] = effector.validate(s["effector"])
     if s["armMotors"] in (1, 2):
         raise ValueError("Use Auto or 3–6 motors per arm")
     if "legs" not in raw and s["linkage"] == "spider":
@@ -383,6 +387,7 @@ def validate(raw):
         s["linkage"] in JOINT_DRIVES
         or s["legMotors"]
         or s["armMotors"]
+        or s["effector"]
         or s["arms"]
         or s["task"] in ("walk", "run")
     ):

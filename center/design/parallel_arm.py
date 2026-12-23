@@ -12,9 +12,12 @@ from xml.etree.ElementTree import SubElement as node
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .effector import tcp
+from .manipulator import mount
 from .mobile import _vec
 
 PINION = 0.016
+NOSE_END = 0.114 + 0.017 / 2
 ANGLE_LIMIT = 0.95
 DARK = ".18 .235 .3 1"
 TEAL = ".055 .44 .48 1"
@@ -69,12 +72,17 @@ class Stewart:
         stop = 0.16 * reach
         if s["motor"] == "lx16":
             stop = min(stop, 2 * pi / 3 * PINION / s["ratio"])
+        tool = (
+            NOSE_END * reach + tcp(s["effector"])
+            if s.get("effector")
+            else 0.145 * reach
+        )
         return cls(
             mount,
             sockets,
             home,
             joints,
-            0.145 * reach * Y,
+            tool * Y,
             length,
             basis,
             stop,
@@ -332,7 +340,7 @@ def _strut(s, p, j, g, t, base, actuator, contact):
     return rod
 
 
-def _flange(body, p, g, t, s):
+def _flange(body, p, g, t, s, tools, equality):
     # The body origin is the centre of the first ball joint, so export
     # requires no virtual chassis-to-plate translation.
     plate = node(body, "body", name=p + "flange", quat=_quat(g.basis[0].T))
@@ -355,6 +363,11 @@ def _flange(body, p, g, t, s):
         ("nose", 0.114, 0.33 * g.flange, 0.017, BRASS),
         ("tool_probe", 0.134, 0.13 * g.flange, 0.022, STEEL),
     ):
+        if name == "nose" and s["effector"]:
+            name = "wrist_adapter"
+            radius = s["effector"]["flange"] / 2
+        if name == "tool_probe" and s["effector"]:
+            continue
         _disk(
             plate,
             p + name,
@@ -382,6 +395,9 @@ def _flange(body, p, g, t, s):
             ALLOY,
             mat,
         )
+    if s["effector"]:
+        mount(s, plate, tools, equality, p, c + Y * NOSE_END * g.scale)
+        return plate
     node(plate, "site", name=p + "tool", pos=_vec(*(c + g.tool)), size=".001")
     if s["task"] == "reach" and s["payload"]:
         _visual(
@@ -396,7 +412,7 @@ def _flange(body, p, g, t, s):
     return plate
 
 
-def build(body, actuator, equality, contact, world, s):
+def build(body, actuator, equality, contact, world, s, tools):
     count = s["arms"]
     s["_stewart"] = []
     for i in range(count):
@@ -413,7 +429,7 @@ def build(body, actuator, equality, contact, world, s):
             )
         _base(body, p, g, s, t)
         rods = [_strut(s, p, j, g, t, body, actuator, contact) for j in range(6)]
-        plate = _flange(rods[0], p, g, t, s)
+        plate = _flange(rods[0], p, g, t, s, tools, equality)
         for j, rod in enumerate(rods[1:], start=2):
             node(
                 equality,
@@ -443,7 +459,7 @@ def build(body, actuator, equality, contact, world, s):
 def drive(s, model, data):
     t = min(1.0, max(0.0, data.time / (s["duration"] * 0.72)))
     u = t * t * (3 - 2 * t)
-    first = model.nu - 6 * s["arms"]
+    first = s["driveMotors"]
     for i, (_, command) in enumerate(s["_stewart"]):
         axes = slice(first + 6 * i, first + 6 * i + 6)
         demand = u * command

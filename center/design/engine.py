@@ -197,7 +197,10 @@ def simulate(s, m, record=False, commands=None):
     bad = False
     count = round(s["duration"] * 100)
     contacts = Footfalls(m, base, s["legs"], count) if s["base"] == "walker" else None
-    effort = np.zeros((count, m.nu))
+    # Tool actuators remain idle during positioning. Exclude them from the
+    # selected chassis/arm motor model, including its speed and torque limits.
+    main_drives = m.nu - s["toolMotors"]
+    effort = np.zeros((count, main_drives))
     velocity = np.zeros_like(effort)
     power = component(s, "power")
     cables = power["Wh"] == 0
@@ -261,8 +264,8 @@ def simulate(s, m, record=False, commands=None):
         farthest = max(farthest, math.hypot(*xy))
         travel += math.hypot(*(xy - prior))
         prior[:] = xy
-        effort[i] = d.actuator_force
-        velocity[i] = d.actuator_velocity
+        effort[i] = d.actuator_force[:main_drives]
+        velocity[i] = d.actuator_velocity[:main_drives]
         if i % 4 == 3 or i == count - 1:
             scene.sample(d)
             for dist, (a, b) in zip(d.contact.dist, d.contact.geom):

@@ -36,6 +36,8 @@ The brief field recognizes counts and mechanism names. Write arms as `[count] se
 | Stewart parallel arm | 6 per arm | Six driven struts constrain one platform. The commanded task scores tool positioning. |
 | Serial, parallel or SCARA gripper | 3 per arm | Two positioning inputs and a grasp drive support pick and carry tasks. |
 
+Open [End Effectors](effectors.md) to size and test a tool separately. Mount a copy on the spatial serial or Stewart arms. Each powered tool adds one motor to the total. **Edit tool** opens the mounted copy and **Detach** returns to the instrument tip.
+
 **Reach** uses tool distance along +Y and height above the deck. Spatial arm presets start with a 40 g payload and **Spread ± XYZ** of 0.25 in. The nominal trial uses the center target. Seeded trials vary each coordinate within that half-width. A finite set of successful reaches gives evidence at the sampled points. Set spread to zero for a single target or a three-drive gripper.
 
 **Pick and place** transfers a load between 55% and 90% of nominal reach. **Two-arm carry** shows the grippers engaging a shared object, lifting, moving and releasing it onto supports. Inspect simultaneous grasp and support in the replay. The **Walking manipulator** preset combines a six-legged base with two grippers.
