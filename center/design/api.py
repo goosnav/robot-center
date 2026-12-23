@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import Response
 
 from ..jobs import read, write
+from .analysis import AnalysisRequest, analyze
 from .engine import preview, trial
 from .spec import CATALOG, DEFAULTS, validate
 
@@ -35,6 +36,10 @@ def install(app):
     @api.post("/designs/preview")
     def show(body: dict):
         return preview(body)
+
+    @api.post("/designs/analysis")
+    def analysis(body: AnalysisRequest):
+        return analyze(body)
 
     @api.post("/designs/simulate")
     def simulate(body: dict, seed: int = Query(default=0, ge=0, le=2**32 - 1)):

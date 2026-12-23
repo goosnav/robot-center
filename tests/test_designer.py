@@ -164,6 +164,9 @@ def test_artifacts_reopen_and_repeat(spec, tmp_path):
         assert z.testzip() is None
         z.extractall(tmp_path)
         view = json.loads(z.read("replay.json"))
+        sheet = z.read("kinematics.txt").decode()
+        assert "Forward kinematics" in sheet and "Inverse kinematics" in sheet
+        assert "kinematics.txt" in z.read("SHA256SUMS").decode()
         tree = mj.MjModel.from_xml_string(z.read("robot.urdf"))
         scene = mj.MjModel.from_xml_string(z.read("scene.xml"))
         assert tree.njnt == len(view["joints"])

@@ -357,7 +357,7 @@ export function exportPanel(m?: Design) {
   return `<div class="section">
  <button id="d-bundle" class="primary">${icon("download")} Download package (.zip)</button>
  <button id="d-json">Save editable concept (.json)</button>
- <p>Rough STEP assembly, SVG drawing, URDF with constraints, MuJoCo scene and controller, replay, parts, dimensions, pivots and engineering report.</p>
+ <p>Rough STEP assembly, SVG drawing, URDF with constraints, MuJoCo scene and controller, replay, parts, dimensions, pivots, worked kinematics and engineering report.</p>
  <p class="muted">Concept geometry. Verify fits and loads before fabrication.</p></div>
  <h3 class="fw-heading">Estimated parts · ${money(m.report.cost)}</h3><div class="section">
  <table class="d-bom"><thead><tr><th>Part</th><th>Qty</th><th>kg</th><th>USD</th></tr></thead><tbody>${m.report.bom.map((row, i) => `${m.report.bom[i - 1]?.assembly === row.assembly ? "" : `<tr><th colspan="4">${html(row.assembly)}</th></tr>`}<tr><td>${html(row.name)}</td><td>${row.qty}</td><td>${num(row.kg, 3)}</td><td>${num(row.cost, 2)}</td></tr>`).join("")}</tbody></table>

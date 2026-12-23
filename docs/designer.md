@@ -20,6 +20,21 @@ Use **Design** on the home screen or launch with `./robot-center --design`. On a
 - Travel checks progress, heading, lateral drift and falls. Turning requires at least 0.25 radians of positive heading change and the selected displacement. Jump requires a rise, at least 0.03 seconds of flight and ground contact at the end.
 - Reach measures tool radius. Pick and place transfers a load from 55% to 90% of nominal reach. Carry uses a clockwise 0.36 radian arc with the load on the left. The default object is 0.08 kg. The test checks actual contacts, simultaneous grasp while moving, destination support and release. An optional maximum error further tightens placement tolerance.
 
+## Analyze the mechanism
+
+Choose **Two-arm carry** and open **Analysis**. Set the first shoulder to 25°. The orange point marks the tool center. The blue outline shows the workspace allowed by joint travel. **Isolate** hides the rest of the assembly. Change the reach in Design and reopen Analysis to see the revised lengths in the equations. To analyze a search result, first open it for editing in Compare.
+
+- **Forward kinematics** maps joint coordinates to a position. Coordinates start at the chassis center with +X forward, +Y left and +Z up. This arm holds X fixed and moves in YZ. The gripper has a separate contact drive. The serial and parallelogram arms maintain a horizontal slide through different wrist constraints. The geared SCARA has a coupled elbow and a vertical slide.
+- **Inverse kinematics** solves for the joint inputs. Select a position on the plot, or enter all three coordinates and choose **Solve target**. Try changing only X on the arm. The ring marks the target in 3D, the dot marks the achieved point, and the miss distance includes the fixed-axis error. **Use current** copies the achieved position back into the target fields. For two possible SCARA poses, move the shoulder toward the branch you want before solving. A position within 0.001 mm counts as reached in this geometry calculation.
+- **Jacobian** gives the local change in the endpoint per unit change in each input. The table uses the units on the controls. The analytic equations use radians for angular differentiation. A singular pose loses an independent direction of motion to first order.
+- **Equations** shows the relationship, the numbers from this pose and a short explanation. On a phone, tap **Equations** below the model. **Save .txt** saves this worked example. A saved design keeps the geometry and controller settings. The analysis pose is temporary.
+
+On **Six-legged turn**, select a leg, move its drive and watch the other legs sharing that shaft. **Play gait** and the time slider integrate all the unloaded drive commands at 100 Hz. The equations include mounting phase, steering and speed limits. Jumping uses its launch delay and braking law. For synthesized linkages the sheet traces each new pin back to its parent bars. Inverse positioning refines local minima around the sampled foot cycle on the chosen assembly branch. On a powered telescoping leg, the plotted curve holds the current lift fixed and the inverse solve can adjust both inputs.
+
+On wheels or tracks, select **Differential drive**. Set the left and right output rates or request speed and yaw. The plot predicts one second of ideal rolling. Saturated inverse commands preserve curvature by slowing both drives. Track scrub and slip change the actual path.
+
+Analysis holds the chassis at its starting pose. It evaluates each mechanism separately, without checking collision, balance or payload support. **Simulate** starts a full physics trial from the concept's initial conditions, including the programmed task and any learned corrections. Analysis never commands hardware.
+
 ## Search and comparison
 
 Explore runs one study at a time. Select 5 minutes, 1 hour, 8 hours or a custom budget of 1–86,400 seconds. Four local processes are the default. The scheduler reserves time for validation and can finish early. A batch already underway can run past a short budget. Pause and cancellation wait for the current worker batch. Resume returns to a saved generation. **Add selected budget** continues a completed study. Stop the station before moving its data directory.
@@ -53,9 +68,20 @@ Edit a candidate as a new concept before exporting it. The package records a nom
 | File | Use |
 |---|---|
 | `design.json`, `requirements.json` | Reopen the resolved design or its original choices. |
+| `kinematics.txt` | Reference inputs and worked equations for every arm, leg and differential drive on the resolved design. |
 | `assembly.step`, `dimensions.svg`, `dimensions.csv`, `pivots.csv` | Named concept solids in the initial pose, orthographic views, local solid dimensions and world-space joint axes. The chassis is an envelope. Electronics inside it intentionally overlap that envelope. |
 | `robot.urdf`, `constraints.json` | Joint tree, mimic relationships, drive metadata and supplemental loop constraints. |
 | `scene.xml`, `controller.json`, `replay.json`, `replay.py` | Complete MuJoCo world, sampled commands, recorded poses and standalone playback. Run `python replay.py --check` in the extracted folder with matching MuJoCo and NumPy. On Mac use `mjpython replay.py` for a window. |
 | `parts.csv`, `report.json`, `SHA256SUMS` | Estimated assembly costs, inputs, calculated limits and archive checksums. |
 
 For programmatic use, `GET /api/designs` returns defaults, component choices and the local library. Send a version 1 spec as JSON to `POST /api/designs/preview`, `/simulate`, `/save` or `/export` under that prefix. Simulation accepts an optional integer seed. Create a local study via `POST /api/studies` with spec, seed, seconds, workers, discovery and learning. Read `GET /api/studies/{id}` and send JSON to its pause, resume, extend or cancel actions. The generated model has no hardware lease or physical bus mapping. The existing HM and FB commissioning paths remain separate.
+
+### Kinematics API
+
+Send a JSON object containing `spec` to `POST /api/designs/analysis`. The response lists the available `parts` and returns the selected mechanism, controls, endpoint, trace, Jacobian, worked equations and a single MuJoCo frame with the same geometry order as preview. Use `part` to select `arm1`, `leg2` or `drive`. Display numbers count from one. Model joint IDs retain the original zero-based arm prefixes.
+
+For forward positioning, pass `inputs` in the returned control order and SI units. For inverse positioning, pass `target` as three chassis coordinates in metres. Optional inputs guide branch selection. For a leg, `time` in seconds replaces both. For a differential base the input rates are rad/s and the target and returned point are [forward m/s, yaw rad/s, 0]. Angular and linear misses stay separate. The display preference changes worksheet units only.
+
+```json
+{"spec":{"base":"fixed","arms":1,"motors":3,"armType":"parallel","task":"pick"},"part":"arm1","inputs":[0.2,0.01]}
+```

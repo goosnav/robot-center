@@ -14,6 +14,7 @@ import numpy as np
 from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
 
+from .analysis import reference
 from .engine import compile_design, simulate
 from .graph import fingerprint, graph
 from .spec import CATALOG, component, validate
@@ -215,6 +216,7 @@ def bundle(spec):
     rows.append(["Total", "", "", r["mass"], r["cost"]])
     data = {
         "design.json": view["spec"],
+        "kinematics.txt": reference(s, m),
         "requirements.json": validate(spec),
         "robot.urdf": urdf,
         "constraints.json": constraints,
@@ -235,6 +237,7 @@ def bundle(spec):
         "README.md": f"""# Robot Center concept
 
 Open design.json in Design to edit this resolved concept. requirements.json retains the search choices.
+kinematics.txt contains worked equations for each mechanism at reference inputs in the chassis frame.
 The drawing, pivot and solid tables and STEP use {s["units"]}. Poses use metres and quaternions in w x y z order.
 The origin is at ground level under the chassis. +X points forward and +Z points up.
 The URDF contains the joint tree. constraints.json describes closure and transmission edges.

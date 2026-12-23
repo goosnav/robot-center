@@ -52,8 +52,50 @@ export async function designJourney(desktop, mobile) {
   await tab("Requirements");
   await p.selectOption("#d-preset", "Two-arm carry");
   await ready();
+  await tab("Analysis");
+  const solved = () => p.waitForSelector('#k-panel[aria-busy="false"] #k-plot svg');
+  await solved();
+  assert.equal(await p.inputValue("#k-part"), "arm1");
+  assert.match(await p.innerText("#k-rows"), /Forward kinematics/);
+  const startPoint = await p.innerText("#k-point");
+  await p.fill("#k-value-0", "25");
+  await p.press("#k-value-0", "Enter");
+  await solved();
+  const moved = await p.innerText("#k-point");
+  assert.notEqual(moved, startPoint);
+  assert.match(await p.innerText("#k-rows"), /25.00°/);
+  await click("#k-solve");
+  await solved();
+  assert.match(await p.innerText("#k-error"), /reached/);
+  assert(Math.abs(25 - Number(await p.inputValue("#k-value-0"))) < 0.001);
+  await p.fill("#k-target-2", "15");
+  await click("#k-solve");
+  await solved();
+  assert.match(await p.innerText("#k-error"), /Outside reach/);
+  await p.selectOption("#d-units", "mm");
+  await solved();
+  assert.equal(await p.inputValue("#k-target-2"), "381");
+  await p.selectOption("#k-part", "arm2");
+  await solved();
+  assert(Number(await p.inputValue("#k-target-0")) > 0);
+  await click("#k-isolate");
+  await click("#k-plot svg");
+  await solved();
+  assert.match(await p.innerText("#k-error"), /reached/);
+  const [work] = await Promise.all([p.waitForEvent("download"), click("#k-download")]);
+  const worksheet = await readFile(await work.path(), "utf8");
+  assert.match(worksheet, /Arm 2/);
+  assert.match(worksheet, /Inverse kinematics/);
+  assert.match(worksheet, / mm/);
+  await p.selectOption("#k-part", "drive");
+  await solved();
+  await p.fill("#k-target-0", "9000");
+  await click("#k-solve");
+  await solved();
+  assert.match(await p.innerText("#k-error"), /Rate limited/);
   await click("#d-test");
   await p.waitForSelector("#d-replay");
+  assert.equal(await p.locator("#k-sheet").count(), 0);
   assert.match(await p.innerText("#d-readout"), /Completed/);
   assert.match(await p.innerText("#d-summary"), /Shared grasp/);
   await click("#d-play");
@@ -64,7 +106,26 @@ export async function designJourney(desktop, mobile) {
   await click("#sheet [data-open='0']");
   await ready();
   assert.equal(await p.inputValue("#d-maxLength"), "12.25");
+  await tab("Design");
+  await p.selectOption("#d-isolate", "leg2_");
+  await tab("Analysis");
+  await solved();
+  assert.equal(await p.inputValue("#k-part"), "leg2");
+  const initial = await p.innerText("#k-point");
+  await click("#k-play");
+  await p.waitForFunction(() => Number(document.querySelector("#k-time")?.value) > 0.1);
+  await click("#k-play");
+  await solved();
+  assert.notEqual(await p.innerText("#k-point"), initial);
+  assert.match(await p.innerText("#k-rows"), /Synchronized drive/);
+  await p.press("#k-slider-0", "Home");
+  await solved();
+  assert.equal(Number(await p.inputValue("#k-value-0")), -180);
+  await click("#k-solve");
+  await solved();
+  assert.match(await p.innerText("#k-error"), /reached/);
   await tab("Export");
+  await ready();
   const [json] = await Promise.all([p.waitForEvent("download"), click("#d-json")]);
   const spec = JSON.parse(await readFile(await json.path(), "utf8"));
   assert.deepEqual(spec.locks, ["length"]);
@@ -80,6 +141,7 @@ export async function designJourney(desktop, mobile) {
   assert.equal(bytes.subarray(0, 2).toString(), "PK");
   for (const name of [
     "assembly.step",
+    "kinematics.txt",
     "controller.json",
     "constraints.json",
     "scene.xml",
@@ -123,8 +185,11 @@ export async function designJourney(desktop, mobile) {
   await mobile.selectOption("#d-preset", "Two-arm carry");
   await mobile.tap("#d-test");
   await mobile.waitForSelector("#d-replay");
-  await mobile.selectOption("#d-tabs", "Export");
-  assert(await mobile.locator("#d-bundle").isVisible());
+  await mobile.selectOption("#d-tabs", "Analysis");
+  await mobile.waitForSelector("#k-go");
+  await mobile.tap("#k-go");
+  await mobile.selectOption("#k-jump", { label: "Inverse kinematics" });
+  assert.match(await mobile.innerText("#k-rows"), /Inverse kinematics/);
   for (const width of [390, 320]) {
     await mobile.setViewportSize({ width, height: 730 });
     assert(
@@ -136,9 +201,12 @@ export async function designJourney(desktop, mobile) {
       ),
     );
   }
+  await mobile.selectOption("#d-tabs", "Export");
+  await mobile.waitForSelector("#d-bundle");
+  assert(await mobile.locator("#d-bundle").isVisible());
   await mobile.selectOption("#workspaces", "home");
   assert(await mobile.locator("#edition").isVisible());
   console.log(
-    "Design · imperial round trip, direct edits, carry, STEP bundle, search and comparison passed",
+    "Design · imperial round trip, direct edits, FK/IK, gait, carry, STEP bundle, search and comparison passed",
   );
 }

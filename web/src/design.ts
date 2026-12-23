@@ -33,6 +33,7 @@ import {
   type Tab,
   type Candidate,
 } from "./design-model";
+import { Kinematics } from "./design-analysis";
 import { DesignScene, layers } from "./design-scene";
 import {
   candidateLabel,
@@ -68,6 +69,7 @@ const showAngle = (v: number, slide: boolean, s: Spec) =>
 
 export class Designer {
   private scene!: DesignScene;
+  private analysis?: Kinematics;
   private tab: Tab = "Requirements";
   private lib?: Library;
   private spec!: Spec;
@@ -199,6 +201,7 @@ export class Designer {
     this.result = undefined;
     this.lib = undefined;
     this.app.view.onDesignDisplay = undefined;
+    this.endAnalysis();
     this.scene.close();
     $("panel").onchange = $("panel").onclick = null;
     for (const id of ["d-actions", "d-nav", "d-layer", "d-readout", "d-replay"]) $(id).remove();
@@ -267,8 +270,19 @@ export class Designer {
     this.edit((d) => Object.assign(d, structuredClone(s)));
     $("panel").scrollTop = 0;
   }
+  private endAnalysis() {
+    this.analysis?.close();
+    this.analysis = undefined;
+    show("d-layer", true);
+  }
   private switch(tab: Tab) {
+    if (tab === "Analysis" && this.analysis) return;
+    this.endAnalysis();
     const prior = this.tab;
+    const mechanism =
+      prior === "Design" && this.result && tab === "Analysis"
+        ? this.scene.selectedMechanism()
+        : undefined;
     const watched = !!this.watching;
     this.watching = "";
     this.tab = tab;
@@ -276,8 +290,14 @@ export class Designer {
     $("panel").scrollTop = 0;
     this.scene.edit = tab === "Design";
     if (tab === "Compare" && this.study?.candidates.length) this.compare();
-    else if (watched || prior === "Compare" || (tab === "Design" && this.result?.result))
-      this.refresh(false);
+    else if (
+      tab === "Analysis" ||
+      prior === "Analysis" ||
+      watched ||
+      prior === "Compare" ||
+      (tab === "Design" && this.result?.result)
+    )
+      this.refresh(false, mechanism);
     else if (tab === "Design" || tab === "Requirements") this.layer("Dimensions");
     else this.scene.draw();
   }
@@ -297,21 +317,41 @@ export class Designer {
     this.spec = s;
     this.refresh(renew);
   }
-  private refresh(renew: boolean) {
+  private refresh(renew: boolean, part?: string) {
+    if (this.tab !== "Analysis") this.endAnalysis();
     this.watching = "";
     this.persist();
     this.play(false);
     this.result = undefined;
     this.scene.edit = this.tab === "Design";
     if (renew) this.render();
-    this.layer("Dimensions");
+    this.layer(this.tab === "Analysis" ? "None" : "Dimensions");
     show("d-replay", false);
     show("follow", false);
+    if (this.tab === "Analysis") {
+      const saved = this.analysis?.snapshot(this.spec);
+      this.endAnalysis();
+      show("d-layer", false);
+      this.analysis = new Kinematics(
+        this.scene,
+        this.spec,
+        (msg) => this.app.status(msg),
+        (err) => this.fail(err),
+        saved ?? { part },
+      );
+    }
     if (this.tab === "Compare" && this.study?.candidates.length) this.compare();
     else this.fetchModels([this.spec], false);
   }
   private run() {
     if (!this.lib) return;
+    if (this.tab === "Analysis") {
+      this.endAnalysis();
+      this.tab = "Design";
+      this.scene.edit = true;
+      this.render();
+      $("panel").scrollTop = 0;
+    }
     this.watching = "";
     if (input("d-watch")) input("d-watch").checked = false;
     this.play(false);
@@ -357,7 +397,10 @@ export class Designer {
             ? "Drag a handle to edit · Select a part to inspect"
             : "Concept · " + readable(m.spec.base) + " · " + m.report.motors + " motors",
       );
-      if (simulate) {
+      if (this.analysis) {
+        this.layer("None");
+        this.analysis.start();
+      } else if (simulate) {
         show("d-replay", true);
         show("follow", models.length === 1);
         input("d-time").max = String(Math.max(...models.map((m) => m.frames.at(-1)!.time)));
@@ -369,6 +412,7 @@ export class Designer {
       if (id !== this.requestId) return;
       this.result = undefined;
       set("d-readout", "No current result · Check the requirements");
+      this.analysis?.invalid();
       this.fail(e);
     } finally {
       if (id === this.requestId) button("d-test").disabled = false;
@@ -437,17 +481,19 @@ export class Designer {
     show("d-test", tab !== "Compare");
     set("deskname", tab === "Design" ? "Geometry" : tab);
     const body =
-      tab === "Requirements"
-        ? requirements(s, this.lib!.catalog)
-        : tab === "Design"
-          ? dimensions(s)
-          : tab === "Explore"
-            ? explore(this.budget, this.spec)
-            : tab === "Compare"
-              ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
-              : '<div id="d-package"></div>';
+      tab === "Analysis"
+        ? '<div id="k-panel"></div>'
+        : tab === "Requirements"
+          ? requirements(s, this.lib!.catalog)
+          : tab === "Design"
+            ? dimensions(s)
+            : tab === "Explore"
+              ? explore(this.budget, this.spec)
+              : tab === "Compare"
+                ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
+                : '<div id="d-package"></div>';
     $("panel").innerHTML =
-      body + (!["Explore", "Compare"].includes(tab) ? '<div id="d-summary"></div>' : "");
+      body + (!["Explore", "Compare", "Analysis"].includes(tab) ? '<div id="d-summary"></div>' : "");
     if (tab === "Compare" || tab === "Explore") {
       this.studyList();
       this.studyData();
@@ -495,6 +541,7 @@ export class Designer {
     if (input("d-isolate")) input("d-isolate").value = this.scene.isolate;
   }
   private change(el: HTMLInputElement) {
+    if (this.tab === "Analysis") return;
     const { spec, mode, bound, gene } = el.dataset;
     const key = spec as Parameter;
     if (el.type === "number" && !el.checkValidity()) {

@@ -1,6 +1,6 @@
 import { num, type Pose, type World } from "./model";
 
-export const tabs = ["Requirements", "Design", "Explore", "Compare", "Export"] as const;
+export const tabs = ["Requirements", "Design", "Analysis", "Explore", "Compare", "Export"] as const;
 export type Tab = (typeof tabs)[number];
 export const components = {
   material: "Structure",
@@ -228,6 +228,8 @@ export const scale = (k: Parameter, s: Spec) =>
   lengths.includes(k) ? lengthUnit(s) : k === "phase" ? degrees : 1;
 export const readable = (id: string) =>
   id
+    .replace(/^arm(\d+)_/, (_, i) => "arm " + (Number(i) + 1) + "_")
+    .replace(/^leg(\d+)_/, "leg $1_")
     .replaceAll("_", " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/^./, (c) => c.toUpperCase());
@@ -237,3 +239,33 @@ export const elapsed = (s: number) =>
   [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
+
+export type PoseQuery = { part?: string; inputs?: number[]; target?: number[]; time?: number };
+export type Solution = {
+  frame: Frame;
+  part: string;
+  parts: Record<string, string>;
+  endpoint: string;
+  controls: {
+    label: string;
+    symbol: string;
+    unit: "rad" | "m" | "rad/s";
+    min: number;
+    max: number;
+    value: number;
+  }[];
+  point: number[];
+  axes: [number, number];
+  trace: number[][];
+  chain: number[][];
+  target: number[] | null;
+  error?: number[];
+  distance?: number;
+  reached?: boolean;
+  time: number | null;
+  equations: { title: string; formula: string; values: string; note: string }[];
+  singular: boolean;
+  jacobian: number[][];
+  notes: string[];
+  worksheet: string;
+};

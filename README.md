@@ -29,8 +29,9 @@ Choose **Design** from either robot, open **Robot Designer.command** on macOS, o
 
 1. Choose **Two-motor walker** in Requirements. Specify the space, load and materials available. Leave Linkage on Auto to compare arrangements.
 2. Select **Simulate** to watch a physical trial. Use **Design** to drag dimensions or lock a parameter.
-3. Start a local search in **Explore**. Use **Compare** to replay two results under the same test condition. Edit a finalist to keep developing it.
-4. **Export** a rough STEP assembly, drawings, URDF, MuJoCo scene, replay, calculations and parts estimate. For a mobile manipulation example, try **Two-arm carry**.
+3. In **Analysis**, move a joint or click a target in the plot. Inspect the forward and inverse equations, local sensitivity and limits for that mechanism. On a walker, select **Play gait** to see the drives together.
+4. Start a local search in **Explore**. Use **Compare** to replay two results under the same test condition. Edit a finalist to keep developing it.
+5. **Export** a rough STEP assembly, drawings, URDF, MuJoCo scene, replay, calculations and parts estimate. For a mobile manipulation example, try **Two-arm carry**.
 
 [Designer guide and engineering assumptions](docs/designer.md)
 

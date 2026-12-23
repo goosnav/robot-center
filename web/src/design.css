@@ -366,3 +366,191 @@
   padding-block: 4px;
   border-top: 1px solid var(--line);
 }
+/* The solved pose, numeric controls and worked equation share one view. */
+#k-panel :is(output, small),
+.k-values,
+#k-jacobian {
+  font-variant-numeric: tabular-nums;
+}
+#k-panel small {
+  font-size: inherit;
+}
+#k-part {
+  flex: 1;
+  min-width: 0;
+}
+.k-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 98px;
+  gap: 4px 9px;
+  align-items: center;
+}
+.k-control small {
+  text-align: right;
+  white-space: nowrap;
+}
+.k-control input,
+#k-time {
+  min-width: 0;
+  width: 100%;
+}
+#k-panel .primary:enabled {
+  color: white;
+  background: var(--accent);
+}
+#k-panel output:empty {
+  display: none;
+}
+#k-time {
+  flex: 1;
+}
+#k-clock {
+  min-width: 52px;
+  text-align: right;
+}
+#k-point {
+  white-space: pre-wrap;
+  color: var(--deep);
+}
+#k-plot {
+  border: 1px solid var(--line);
+  background: white;
+}
+#k-plot svg {
+  display: block;
+  width: 100%;
+  max-height: 212px;
+  font-size: 11px;
+  fill: #365568;
+}
+#k-plot small {
+  display: block;
+  text-align: center;
+  padding: 3px;
+}
+#k-jacobian p,
+#k-notes p + p {
+  margin-top: 6px;
+}
+#k-sheet {
+  border-top: 1px solid var(--line);
+  background: white;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: clamp(152px, 26dvh, 300px);
+  min-height: 0;
+}
+#k-sheet[hidden] {
+  display: none;
+}
+#k-sheet .toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+}
+#k-jump {
+  max-width: 64%;
+  min-width: 0;
+}
+#k-rows {
+  position: relative;
+  overflow: auto;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+#k-rows article {
+  display: grid;
+  gap: 5px 12px;
+  grid-template-columns: minmax(88px, 16%) minmax(0, 1fr);
+  padding: 8px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+#k-rows h4 {
+  font-weight: 500;
+  margin: 0;
+  color: var(--deep);
+}
+.k-formula {
+  font:
+    17px/1.3 "Cambria Math",
+    "Times New Roman",
+    serif;
+  white-space: pre-wrap;
+}
+.k-values {
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  color: #07558b;
+  margin: 3px 0;
+  white-space: pre-wrap;
+}
+[data-layout="mobile"] #k-sheet {
+  height: auto;
+}
+[data-layout="mobile"] #k-sheet .toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+[data-layout="mobile"] #k-jump {
+  flex: 1;
+}
+[data-layout="mobile"] #k-rows {
+  overflow: visible;
+}
+[data-layout="mobile"] #k-rows article {
+  grid-template-columns: 1fr;
+  scroll-margin-top: 55px;
+}
+[data-layout="mobile"] #k-panel :is(.actions, .k-control) {
+  row-gap: 5px;
+}
+[data-layout="mobile"] #k-panel :is(select, button, input[type="number"]) {
+  min-height: 38px;
+}
+@media (max-width: 1000px) {
+  #k-rows article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 560px) {
+  #k-sheet {
+    height: 110px;
+  }
+}
+
+#k-go {
+  display: none;
+}
+#k-isolate[aria-pressed="true"] {
+  background: var(--pale);
+  text-decoration: underline;
+}
+[data-layout="mobile"] #k-go {
+  display: block;
+  flex: none;
+  margin-left: 3px;
+}
+[data-layout="mobile"] #k-endpoint,
+[data-layout="mobile"] #k-rows article:not(.k-selected) {
+  display: none;
+}
+[data-layout="mobile"] #k-coords {
+  flex: 1;
+}
+[data-layout="mobile"] #k-sheet {
+  border-bottom: 1px solid var(--line);
+}
+[data-layout="mobile"] #k-sheet .spacer {
+  display: none;
+}
+[data-layout="mobile"] #k-jump {
+  max-width: none;
+}

@@ -8,6 +8,7 @@ import {
   type Design,
   type Geom,
   type Frame,
+  type Solution,
   type Parameter,
 } from "./design-model";
 
@@ -148,6 +149,7 @@ export class DesignScene {
   assemblies: Assembly[] = [];
   layer: Layer = "Dimensions";
   time = 0;
+  solution?: Solution;
   edit = false;
   isolate = "";
   private handles: Tool[] = [];
@@ -287,6 +289,11 @@ export class DesignScene {
     this.time = t;
     for (const a of this.assemblies) {
       a.draw(t, this.layer, this.v.wire, this.isolate);
+      if (this.solution) {
+        a.model.geoms.forEach((g, i) => {
+          if (g.body === "world" || g.body === "payload") a.parts[i].visible = false;
+        });
+      }
       if (this.assemblies.length > 1) {
         // Track each base independently so quicker designs stay in view.
         const k = a.model.geoms.findIndex((g) => g.name === "chassis");
@@ -316,6 +323,26 @@ export class DesignScene {
     }
     this.v.renderer.shadowMap.needsUpdate = true;
     this.v.renderPending = true;
+  }
+  selectedMechanism() {
+    const a = this.assemblies[0];
+    const name = this.isolate || a?.model.geoms[a.selected]?.name || "";
+    const id = name.match(/^(leg|arm)([0-9]+)_/);
+    if (id) return id[1] === "arm" ? "arm" + (Number(id[2]) + 1) : "leg" + id[2];
+    if (/^(left|right)_/.test(name)) return "drive";
+  }
+  pose(solution: Solution, isolate: boolean, fit: boolean) {
+    this.solution = solution;
+    const a = this.assemblies[0];
+    const part = solution.part;
+    this.isolate =
+      isolate && part !== "drive"
+        ? (part.startsWith("arm") ? "arm" + (Number(part.slice(3)) - 1) : part) + "_"
+        : "";
+    a.model.frames = [solution.frame];
+    a.selected = -1;
+    this.draw(0);
+    if (fit) this.frameParts();
   }
   frameParts() {
     const box = new T.Box3();
@@ -486,6 +513,33 @@ export class DesignScene {
       if (base < 0) return;
       const pose = f.poses[base];
       const rotation = (p: number[]) => new T.Quaternion(p[4], p[5], p[6], p[3]);
+      if (this.solution) {
+        const { part, trace, chain, target, point } = this.solution;
+        const drive = part === "drive";
+        const local = (p: number[]) =>
+          project([p[0] + pose[0], p[1] + pose[1], p[2] + (drive ? 0.001 : pose[2])]);
+        const path = (pts: number[][], color: string, width: number) =>
+          `<polyline points="${pts
+            .map((p) => {
+              const a = local(p);
+              return a.x + "," + a.y;
+            })
+            .join(" ")}" stroke="${color}" stroke-width="${width}" fill="none"/>`;
+        out.push(path(trace, "#ffffffb0", 4), path(trace, passive, 1.8));
+        if (chain.length) {
+          out.push(path(chain, "#fff9", 4), path(chain, ink, 1.5));
+          for (const p of chain.slice(0, -1)) out.push(marker(local(p), 3.5, ink));
+        }
+        const p = local(drive ? trace.at(-1)! : point);
+        out.push(marker(p, 6, driven));
+        if (target && !drive) {
+          const t = local(target);
+          out.push(
+            line(p, t, driven),
+            `<circle cx="${t.x}" cy="${t.y}" r="9" stroke="${driven}" stroke-width="2" fill="none"/>`,
+          );
+        }
+      }
       if (this.layer === "Workspace") {
         // Sweep end-effectors in the moving base frame, then map them into the current pose.
         const q = rotation(pose),
@@ -616,7 +670,11 @@ export class DesignScene {
               .join(" × ") +
             " " +
             s.units
-        : (labels[this.layer] ?? ""),
+        : this.solution
+          ? this.solution.parts[this.solution.part] +
+            " · " +
+            (this.solution.part === "drive" ? "1 s path" : this.solution.endpoint)
+          : (labels[this.layer] ?? ""),
     );
     if (input("d-tick")) set("d-tick", num(f.time, 2) + " s");
     set("d-watts", num(f.watts) + " W");
