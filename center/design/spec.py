@@ -237,6 +237,8 @@ DEFAULTS = {
     "effector": None,
     "legMotors": 0,
     "armShape": 0.5,
+    "legGenome": {},
+    "armGenome": [],
     "reachZ": 0.09,
     "targetSpread": 0.0,
     "motors": 2,
@@ -346,8 +348,9 @@ CHOICES = dict(
         "serial",
         "parallel",
         "novel",
+        "morph",
     ],
-    armType=["auto", "serial", "scara", "parallel"],
+    armType=["auto", "serial", "scara", "parallel", "morph"],
     task=["walk", "run", "travel", "turn", "jump", "carry", "reach", "pick"],
     units=["in", "mm"],
     **{k: ["auto", *items] for k, items in CATALOG.items()},
@@ -377,6 +380,14 @@ def validate(raw):
         if not s[key].is_integer():
             raise ValueError("Use whole counts")
         s[key] = int(s[key])
+    if s["armGenome"] != []:
+        from . import morph_arm
+
+        s["armGenome"] = morph_arm.validate(s["armGenome"], None)
+    if s["legGenome"] != {}:
+        from . import morph_leg
+
+        s["legGenome"] = morph_leg.validate(s["legGenome"], None)
     if s["effector"] is not None:
         s["effector"] = effector.validate(s["effector"])
     if s["armMotors"] in (1, 2):
@@ -385,6 +396,7 @@ def validate(raw):
         s["legs"] = 6
     if "motors" not in raw and (
         s["linkage"] in JOINT_DRIVES
+        or s["linkage"] == "morph"
         or s["legMotors"]
         or s["armMotors"]
         or s["effector"]
@@ -480,6 +492,20 @@ def public(s):
 def resolve(raw):
     s = validate(raw)
     assign(s)
+    if s["base"] == "walker" and s["linkage"] == "morph":
+        from . import morph_leg
+
+        s["legGenome"] = morph_leg.validate(
+            s["legGenome"], max(1, s["driveMotors"] // s["legs"])
+        )
+    else:
+        s["legGenome"] = {}
+    if s["arms"] and s["armType"] == "morph":
+        from . import morph_arm
+
+        s["armGenome"] = morph_arm.validate(s["armGenome"], s["armMotors"])
+    else:
+        s["armGenome"] = []
     for k, d in CATALOG.items():
         if s[k] == "auto":
             s[k] = next(iter(d))

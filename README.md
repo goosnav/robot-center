@@ -27,11 +27,13 @@ The **Original CAD** view loads HM-V1 or FB-V12. Choose **Print revision** for H
 
 Select **Robot Designer** on the Center home screen, double-click **Robot Designer.command** on macOS or run `./robot-center --design`. The [standalone editor](http://127.0.0.1:8750/designer) starts in inches. It shares Center’s Fieldwork appearance and works without a hardware connection.
 
+**Open → Evolved designs** contains six local search winners. Select a task to load its controls, then **Simulate**. On arms, **Workspace** shows sampled tool positions in 3D and lets you solve for targets in three projections. Use **Geometry** to edit motor placement, link lengths, passive joints and springs.
+
 ![Radial spider with an 18-motor budget and editable limits](docs/designer.jpg)
 
 1. Enter `6 motor arm` to compare serial and parallel designs. Specify `serial 5 motor arm`, `parallel 6 motor arm` or `6 legged spider with 3 motors per leg` to fix the mechanism. Use the illustrated catalog for other starting designs.
 2. Set a total motor count or range, payload, operating envelope and components. **Geometry** lets you fix dimensions or leave them open to search. **Analysis** shows forward and inverse kinematics for individual arms and legs.
-3. In **Evolve**, check the compatible allocations and start a local study. Use **Compare** to replay the finalists against the same conditions. Choose **Edit A** or **Edit B** to work with a result.
+3. In **Evolve**, choose **From scratch** to start every eligible limb with a random joint chain, or **Evolve + compare** to include the selected mechanisms. Pick task tests and a local time budget. **Compare** replays the same task and condition for two finalists. Choose **Edit A** or **Edit B** to work with a result.
 4. **Simulate** runs MuJoCo. In **Gait**, use **Next flight** to inspect a running stride. For contact-based manipulation choose **Two-arm carry**. Four- to six-motor positioning arms accept a replaceable tool.
 5. Open **BOM** to download the estimated bill of materials and grouped dimensions. **Export** includes STEP, drawings, URDF with loop constraints, MuJoCo, a replay and the calculation report.
 

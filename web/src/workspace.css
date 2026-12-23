@@ -1,0 +1,46 @@
+/* Leave space for joints with limits such as −111.727° to 111.727°. */
+#k-panel:has(#k-workspace) .k-control {
+  grid-template-columns: minmax(0, 1fr) 120px;
+}
+#w-ranges table {
+  margin-bottom: 7px;
+}
+#w-cloud[aria-pressed="true"] {
+  background: var(--pale);
+  text-decoration: underline;
+}
+#k-workspace #k-plot svg {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+#w-key.legend {
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 0;
+  padding: 0;
+}
+#w-key span:last-child {
+  margin-left: 0;
+}
+#w-key span::before {
+  display: inline-block;
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border: 1px solid #36556855;
+}
+#w-key .w-ok::before {
+  background: #087868;
+  border-radius: 50%;
+}
+#w-key .w-open::before {
+  background: #eff2f3;
+}
+#w-key .w-out::before {
+  background: #ffe3dc;
+}
+#w-cursor {
+  color: var(--deep);
+  white-space: pre-wrap;
+}

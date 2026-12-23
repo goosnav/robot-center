@@ -284,7 +284,7 @@ def bundle(spec):
     from .step import assembly
 
     s, xml, m = compile_design(spec)
-    commands = {"commands": [], "substeps": 5, "timestep": m.opt.timestep}
+    commands = {"commands": [], "timestep": m.opt.timestep}
     view = simulate(s, m, True, commands)
     urdf, constraints = robot(s, m, xml)
     commands["channels"] = channels(m, constraints)

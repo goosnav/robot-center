@@ -15,6 +15,10 @@ def arm_choices(s, count):
         if mounted:
             return []
         return [("serial" if s["armType"] == "auto" else s["armType"], 0)]
+    if s["armType"] == "morph":
+        if s["task"] in ("pick", "carry"):
+            return []
+        return [("morph", n) for n in (3, 4, 5, 6) if s["armMotors"] in (0, n)]
     families = ARM_DRIVES if s["armType"] == "auto" else [s["armType"]]
     result = []
     for family in families:
@@ -41,6 +45,10 @@ def leg_choices(s, base, family, legs):
     per = s["legMotors"]
     if base != "walker":
         return [] if per else [0 if base == "fixed" else 2]
+    if family == "morph":
+        if per:
+            return [legs * per]
+        return [legs * 2, legs, legs * 3] + ([2] if legs > 2 else [])
     if family == "spider" and legs < 4:
         return []
     if family in JOINT_DRIVES:

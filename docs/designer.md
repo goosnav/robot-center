@@ -69,21 +69,61 @@ Open **Analysis** and select an arm, leg or differential base. **Isolate** hides
 
 Analysis holds the chassis fixed. Use **Simulate** for contacts, tracking error, balance and payload support. The analysis pose is temporary and never commands hardware.
 
+### Arm workspace
+
+Choose **Workspace** beside Fit or select an arm in **Analysis**. Switch between the front, side and top projections. Green samples carry the joint settings that produced each point. Selecting a dot restores the hidden coordinate and solves the target. Selecting a gap keeps the current depth. Gray indicates an unsampled region. Only areas excluded by geometric bounds are marked out of reach. Expand **Sampled ranges** for individual axis spans. The three extreme coordinates can belong to different poses.
+
+The 3D cloud and projection share the same forward-kinematics samples. Stewart platforms use level tool poses. Check collisions, approach paths, deflection, payload and joint effort separately in simulation. Kinematic reach alone cannot certify a move.
+
+![Generated arm with sampled workspace and forward kinematics](designer-workspace.jpg)
+
 ## Evolve and compare
 
-Select **Evolve** and a time budget from 1 to 86,400 seconds. **Vary linkage** opens the leg family and **Compare arm types within budget** opens the arm family. A fixed motor count still applies. For example, six motors on a fixed, single-arm reach task allow both a serial chain and a parallel platform. Choose automatic components to include alternatives or select a material, motor, board and power source explicitly.
+Start with **Open → Evolved designs** for a completed search. Select a task to load the winning hardware and that task's control settings. **Simulate** uses nominal conditions. **Geometry** lets you edit the result and **BOM** lists its estimated parts. A live study also offers individual held-out replays in **Compare**.
 
-A study alternates discrete proposals with CMA-ES refinement of dimensions and drive settings. The MAP-Elites archive retains alternatives across mechanism layouts, proportions and task progress. The optional **Reinforcement learning** control tunes six control coefficients with paired perturbations. A mobile base uses body feedback. A stationary arm can tune residual joint commands using actuator feedback.
+For a new study, choose **Evolve**. Enter an exact motor budget or range. Expand **Limb counts & families** to set leg and arm counts. Per-limb allocations in Robot type still apply. Only the positioning and locomotion drives are available to the generator after any mounted tool motors have been counted.
 
-**New graphs only** generates planar walking linkages from a crank and pairs of passive links. Genes control pivot parents, anchor positions, assembly branches and output attachment. A full cycle checks reach and singularities. Graph matching excludes duplicates of built-in reference families. This search covers a bounded class of linkages.
+| Search | Initial population |
+|---|---|
+| Evolve + compare | New mechanisms and compatible selected families. Use the family buttons to broaden the comparison. |
+| From scratch | Randomize the initial joints, transmissions and unlocked dimensions. No reference limb is inserted. |
+| Generated + starting design | Include one editable or reference chain among generated proposals. |
+| Selected mechanisms | Refine dimensions and controls within the requested families. |
+| Crank graphs only | Search passive link pairs, pivot parents, anchors, assembly branches and output points. Cycle checks reject singular proposals and graph matching excludes built-in planar duplicates. |
 
-Screening uses nominal and perturbed conditions. Up to eight finalists face five separate seeds that vary friction, mass, torque, payload and any requested target spread. Tracks use articulated belts for validation. In **Compare**, replay the same seeded case for two candidates, inspect lineage and open a result for editing.
+### What can change
 
-Hard violations disqualify a design. Feasible candidates rank by the lower endpoint of a 95% Wilson interval for task success, then total electrical Wh divided by completed tasks, then mass and cost. Five successes in five trials give a lower endpoint around 57%. Check additional seeds, terrain and sensitivity ranges before choosing hardware.
+- **Legs** have two main spans. Either can split around a compliant pitch, roll, twist or slide. Hip roll, knee bend, foot branches, spring rates, damping and pulley ratios can change. Choose one to three drives per leg or two side shafts across several pairs. A knee can carry a motor directly, use an elastic cable driven near the chassis, combine hip and drum travel through a differential, or follow the hip passively. In a single-drive leg the simulation determines actual stance and lift.
+- **Positioning arms** have three to six motors per arm. Evolution changes axis order, rotary and linear joints, normalized link lengths, home angles, spring return, remote drive placement and up to two passive followers coupled to earlier hinges. Pick and carry retain their dedicated gripper controller. Remote arm drives assume an ideal transmission with motor mass on the deck.
+- **Geometry** lets you edit generated joints, link splits, followers and springs after a search. Link weights on an arm redistribute its specified reach. **Compare** shows estimated motor mass beyond the hip or arm root across generated limbs. Moving mass influences dynamics. The ranking applies no bonus for a particular drive location.
+- Generated mechanisms use bounded, repeated limb structures. The search does not synthesize arbitrary spatial loops, dissimilar legs on a single chassis, or physical slack and routing for individual ropes. Generated knee transmissions model an antagonistic pair with signed deflection, damping and elastic energy. Check bearings, cable routing, friction, pulley size, preload and fatigue on hardware. Generated legs use a 1 ms integration step and 100 Hz motor commands. Straight-line control on independently driven knees uses ideal heading feedback.
+
+The search breeds descendants of successful mechanisms and admits unrelated proposals. Tournament selection samples individual skills. Mutation and crossover alter the topology and controller, and CMA-ES refines continuous dimensions. An archive preserves alternatives by joint graph, link proportions and progress. **Retained joint layouts** counts distinct graph fingerprints in the current archive. **Reinforcement learning** optionally tunes a six-coefficient feedback policy with paired perturbations. It runs locally.
+
+### Evaluate the same hardware across tasks
+
+Walkers default to walk, turn, run and jump. Keep one box checked for a single objective. The jump target starts at 0.25 in for a walking brief. Running requires at least two airborne phases ending in forward steps. Jumping requires ground contact before flight, 30 ms airborne, the requested rise and a landing. Turning requires 0.25 rad of heading change and the travel target. Wheeled and tracked bases test travel and turning. Reach tests include the requested target, a target 0.394 in farther away and one 0.394 in higher. Target spread adds the same sampled offset across competing designs for each condition.
+
+Each case reuses the same geometry, mass distribution, gearing and motor count. Task-specific timing can evolve within user locks and ranges. A structural rejection skips simulation. A run exceeding a modeled limit fails that trial. Finalists also repeat the nominal case with their validation hardware. Ranking uses the weakest task pass rate across all six cases, then total completion, nominal passes, the mean per-task 95% Wilson lower endpoint on the five varied conditions and progress on incomplete tasks. Lower electrical Wh per completed task, mass and cost break ties. Energy includes failed attempts. The lower endpoints are descriptive, since tasks share conditions and the finalists are selected using the results.
+
+Screening uses nominal and perturbed conditions. Up to eight finalists face five separate seeds varying friction, mass, torque, payload and requested target spread. Tracks use articulated belts for validation. In **Compare**, choose a task and Replay condition, inspect trial outcomes and lineage, then use **Edit A** or **Edit B** to keep that profile. A recommendation requires all selected trials to pass. Results are local search outcomes, with no guarantee of global optimality or physical performance.
 
 The station runs one local study at a time with one to eight workers. A batch can overrun a short time budget. Pause and cancel wait for the current batch. Resume continues from a saved generation. **Add selected budget** extends a completed study. A seed reproduces the candidate sequence for the same completed generations. Machine speed affects how many generations fit a time budget.
 
 ### Reproduce the evaluation
+
+Run `.venv/bin/python -m tools.check_joint_search` to reproduce the [six generated-limb studies](../evidence/joint-search.json). Each used seed 351709, eight designs per generation and five varied validation conditions plus a separate nominal check per task. The two-motor study ran for 24 generations. The others ran for 12. The script also rebuilds the winning designs with frame recording and checks 110 varied trial outcomes and energy values plus 22 nominal results. The six winners passed all 22 nominal tests. The table shows only the five varied conditions for each task. These flat-floor trials use the default terrain and a 0.25 in jump target. The arm carries 40 g with ±0.25 in target spread.
+
+| Winning design | Walk | Turn | Run | Jump | Target / farther / higher |
+|---|---|---|---|---|---|
+| Two motors, four legs | 5/5 | 5/5 | 3/5 | 4/5 | — |
+| Eight motors, four legs | 5/5 | 5/5 | 5/5 | 5/5 | — |
+| Twelve motors, four legs | 5/5 | 5/5 | 5/5 | 5/5 | — |
+| Five-motor arm | — | — | — | — | 5/5 · 5/5 · 5/5 |
+| From scratch, eight motors and four legs | 5/5 | 5/5 | 5/5 | 5/5 | — |
+| From scratch, five-motor arm | — | — | — | — | 5/5 · 5/5 · 5/5 |
+
+The two-motor search retained the starting chain. Its controller missed the required flight landings in two runs and missed the jump gate once. The two fully randomized searches both selected descendants produced by crossover or mutation. Their results apply to these simulated loads and conditions.
 
 - [Motor-constrained design searches](../evidence/designer-briefs.json) compare the first proposal and winner on shared validation seeds, including lineage and nominal BOM reconciliation. Run `.venv/bin/python -m tools.check_design_briefs` from the repository root.
 - [Direct and five-bar gait trials](../evidence/designer-gaits.csv) cover flat ground, a 3° incline and a 0.118 in threshold. Run `.venv/bin/python -m tools.check_designer_gaits`. These rows describe the tested starting designs under the recorded simulation conditions.
@@ -131,10 +171,11 @@ Send the following body to `POST /api/designs/layouts` to enumerate possible six
 {"spec":{"base":"fixed","arms":1,"motors":6,"armType":"auto","task":"reach","width":0.145,"targetSpread":0.00635},"discovery":"families"}
 ```
 
-Each response group includes `base`, `linkage`, `armType`, allocation `count` and compatible `motors` totals. Discovery accepts `families`, `both` or `novel`. Set `motors`, `legs`, `armMotors` or `legMotors` to zero for automatic allocation. Use `ranges` for inclusive bounds on motors, legs or arms during evolution.
+Each response group includes `base`, `linkage`, `armType`, allocation `count` and compatible `motors` totals. Discovery accepts `discover` (default), `scratch`, `invent`, `families`, `both` (legacy) or `novel`. Set `motors`, `legs`, `armMotors` or `legMotors` to zero for automatic allocation. Use `ranges` for inclusive bounds on motors, legs or arms during evolution.
 
 - Send a spec directly to `POST /api/designs/preview`, `/api/designs/simulate`, `/api/designs/save` or `/api/designs/export`. Simulation accepts an optional integer `seed` query parameter.
-- Send `spec`, `seed`, `seconds`, `workers`, `discovery` and `learning` to `POST /api/studies`. Read `GET /api/studies/{id}` and use pause, resume, extend or cancel actions.
+- Send `spec`, `seed`, `seconds`, `workers`, `discovery` and `learning` to `POST /api/studies`. Optional `tasks` is an array such as `["walk","turn","run","jump"]`. Set `jumpHeight` in metres. Replay with the candidate spec overlaid by the selected `profiles[].settings` and the recorded seed. Read `GET /api/studies/{id}` and use pause, resume, extend or cancel actions.
+- Send `spec` and `part` (`arm1` or `arm2`) to `POST /api/designs/workspace` for sampled XYZ coordinates, joint inputs and outer bounds.
 - Send `spec` and `part` to `POST /api/designs/analysis`. Select `arm1`, `leg2` or `drive`. Pass `inputs` in returned control order for forward positioning, `target` as three chassis coordinates for inverse positioning, or `time` in seconds for a leg trajectory. For a differential drive, inputs are shaft rates in rad/s and the target is [forward m/s, yaw rad/s, 0].
 
 The designer has no physical bus mapping. HM and FB commissioning remain separate.

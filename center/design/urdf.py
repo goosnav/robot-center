@@ -173,6 +173,15 @@ def robot(s, m, xml):
         for k in ("actuator", "equality", "contact")
     }
     constraints.update(version=1, base=s["base"], baseHeight=s["z"], units="SI")
+    if tree.findall("tendon/*"):
+        constraints["tendons"] = [
+            {
+                "type": t.tag,
+                **t.attrib,
+                "path": [{"type": part.tag, **part.attrib} for part in t],
+            }
+            for t in tree.findall("tendon/*")
+        ]
     # MJCF connect specifies an anchor on body 1 and infers its mate at
     # compile time. Export the pair so a tree importer can restore each loop
     # without reproducing MuJoCo's reference-frame calculations.

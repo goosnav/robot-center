@@ -1,0 +1,1922 @@
+{
+  "engine": "1.3-mujoco-4.2.0",
+  "seed": 351709,
+  "workers": 4,
+  "studies": [
+    {
+      "generations": 24,
+      "mode": "invent",
+      "input": {
+        "gait": "trot",
+        "phase": 0,
+        "amplitude": 1,
+        "ratio": 1,
+        "height": 0.06,
+        "upper": 0.075,
+        "lower": 0.082,
+        "length": 0.21,
+        "width": 0.118,
+        "frequency": 1.8,
+        "duty": 0.66,
+        "stride": 0.048,
+        "lift": 0.016,
+        "name": "2 motors \u00b7 generated legs",
+        "base": "walker",
+        "linkage": "rrr",
+        "legs": 4,
+        "motors": 2,
+        "task": "walk"
+      },
+      "tested": 192,
+      "retainedGraphs": 17,
+      "screening": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "validation": "8 designs \u00b7 5 unseen conditions per task. Best 17/20 passes. Nominal 4/4. Run \u00b7 Need two airborne phases ending in forward steps",
+      "winner": {
+        "id": "1.1",
+        "topology": "e42aa308485de18e3520a574",
+        "lineage": [],
+        "spec": {
+          "version": 1,
+          "name": "2 motors \u00b7 generated legs",
+          "units": "in",
+          "base": "walker",
+          "legs": 4,
+          "arms": 0,
+          "armMotors": 0,
+          "effector": null,
+          "legMotors": 0,
+          "armShape": 0.5,
+          "legGenome": {
+            "upperJoint": "solid",
+            "lowerJoint": "solid",
+            "foot": "pad",
+            "hipAxis": "fixed",
+            "bend": "front",
+            "route": "cable",
+            "upperSplit": 0.45,
+            "lowerSplit": 0.55,
+            "flex": 14.0,
+            "slide": 3400.0,
+            "bendAngle": 1.12,
+            "coupling": 0.73,
+            "drumRatio": 1.0,
+            "cableStiffness": 26.0,
+            "damping": 0.33
+          },
+          "armGenome": [],
+          "reachZ": 0.09,
+          "targetSpread": 0.0,
+          "motors": 2,
+          "linkage": "morph",
+          "armType": "serial",
+          "task": "walk",
+          "material": "pla",
+          "motor": "lx16",
+          "kit": "compact",
+          "sbc": "potato",
+          "power": "2s",
+          "payload": 0.0,
+          "distance": 0.12,
+          "duration": 4.0,
+          "friction": 0.9,
+          "slope": 0.0,
+          "obstacle": 0.0,
+          "world": null,
+          "maxLength": 0.3556,
+          "maxWidth": 0.3048,
+          "maxHeight": 0.3048,
+          "maxMass": 0.0,
+          "maxCost": 0.0,
+          "minRuntime": 0.0,
+          "minSpeed": 0.0,
+          "minClearance": 0.0,
+          "maxError": 0.0,
+          "minMargin": 0.0,
+          "length": 0.21000000000000002,
+          "width": 0.118,
+          "height": 0.06,
+          "upper": 0.075,
+          "lower": 0.082,
+          "crank": 0.022,
+          "radius": 0.039,
+          "reach": 0.19,
+          "frequency": 2.484,
+          "gait": "trot",
+          "duty": 0.66,
+          "stride": 0.02976,
+          "lift": 0.016,
+          "amplitude": 1.0,
+          "phase": 0.0,
+          "ratio": 1.0,
+          "genes": [
+            0,
+            1,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "locks": [],
+          "ranges": {},
+          "overrides": {},
+          "belt": false,
+          "policy": [],
+          "cable": 3.0
+        },
+        "profiles": [
+          {
+            "task": "walk",
+            "settings": {
+              "task": "walk",
+              "distance": 0.12
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "turn",
+            "settings": {
+              "task": "turn",
+              "distance": 0.12,
+              "frequency": 4.74,
+              "stride": 0.0208,
+              "phase": -0.025
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "run",
+            "settings": {
+              "task": "run",
+              "distance": 0.12,
+              "frequency": 3.0,
+              "stride": 0.0377,
+              "phase": -0.013
+            },
+            "passed": 3,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Need two airborne phases ending in forward steps",
+            "progress": 0.875
+          },
+          {
+            "task": "jump",
+            "settings": {
+              "task": "jump",
+              "distance": 0.00635
+            },
+            "passed": 4,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Jump height or landing missed",
+            "progress": 0.9653430818884529
+          }
+        ],
+        "wh": 0.010873562397007033,
+        "mass": 0.47860375177402337,
+        "cost": 147.56884225024032,
+        "limbs": [
+          {
+            "kind": "Leg",
+            "count": 4,
+            "joints": [
+              {
+                "name": "hip",
+                "axis": "Y hinge",
+                "drive": "Side shaft",
+                "length": 0.075,
+                "spring": 0.0,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "knee",
+                "axis": "Y hinge",
+                "drive": "Hip tendon",
+                "length": 0.082,
+                "spring": 3.36,
+                "passive": true,
+                "remote": true
+              }
+            ],
+            "distalKg": 0.0
+          }
+        ]
+      },
+      "alternatives": [
+        {
+          "id": "8.7",
+          "topology": "7a59dd1ca8bef8babc72afed",
+          "success": 0.9,
+          "wh": 0.01797714745859142,
+          "mass": 0.4417815260148197,
+          "cost": 166.28603681673968
+        },
+        {
+          "id": "21.2",
+          "topology": "58737887d388c317922f8726",
+          "success": 0.8,
+          "wh": 0.013251728641418565,
+          "mass": 0.48132025950500656,
+          "cost": 183.40577374918178
+        },
+        {
+          "id": "14.5",
+          "topology": "464f67625aeeec147eabd8f9",
+          "success": 0.85,
+          "wh": 0.009810975214822375,
+          "mass": 0.5003791723187847,
+          "cost": 158.06552216006799
+        },
+        {
+          "id": "23.2",
+          "topology": "dc5fd97f0ff24c30fc84f1eb",
+          "success": 0.8,
+          "wh": 0.01424171690862232,
+          "mass": 0.4968533469297667,
+          "cost": 173.965670785051
+        },
+        {
+          "id": "7.1",
+          "topology": "423c9dba27f7705bec9a9ec6",
+          "success": 0.8,
+          "wh": 0.011405147514556842,
+          "mass": 0.47996200563951485,
+          "cost": 157.48730799971105
+        },
+        {
+          "id": "15.2",
+          "topology": "2cf1b18b206314ccec7283fe",
+          "success": 0.5,
+          "wh": 0.018184704889992694,
+          "mass": 0.48770304071419535,
+          "cost": 167.586534113026
+        },
+        {
+          "id": "9.5",
+          "topology": "3cc7833b9e2191e80f0d0b6a",
+          "success": 0.55,
+          "wh": 0.033330934551027765,
+          "mass": 0.4589766312061737,
+          "cost": 166.77300219575883
+        }
+      ]
+    },
+    {
+      "generations": 12,
+      "mode": "invent",
+      "input": {
+        "gait": "trot",
+        "phase": 0,
+        "amplitude": 1,
+        "ratio": 1,
+        "height": 0.06,
+        "upper": 0.075,
+        "lower": 0.082,
+        "length": 0.21,
+        "width": 0.118,
+        "frequency": 1.8,
+        "duty": 0.66,
+        "stride": 0.048,
+        "lift": 0.016,
+        "name": "8 motors \u00b7 generated legs",
+        "base": "walker",
+        "linkage": "rrr",
+        "legs": 4,
+        "motors": 8,
+        "task": "walk"
+      },
+      "tested": 96,
+      "retainedGraphs": 24,
+      "screening": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "validation": "8 designs \u00b7 5 unseen conditions per task. Best 20/20 passes. Nominal 4/4.",
+      "winner": {
+        "id": "4.1",
+        "topology": "8c4a55df629a13b295eacd3d",
+        "lineage": [],
+        "spec": {
+          "version": 1,
+          "name": "8 motors \u00b7 generated legs",
+          "units": "in",
+          "base": "walker",
+          "legs": 4,
+          "arms": 0,
+          "armMotors": 0,
+          "effector": null,
+          "legMotors": 0,
+          "armShape": 0.5,
+          "legGenome": {
+            "upperJoint": "twist",
+            "lowerJoint": "twist",
+            "foot": "pad",
+            "hipAxis": "roll",
+            "bend": "in",
+            "route": "differential",
+            "upperSplit": 0.44672608434035344,
+            "lowerSplit": 0.6152610240154031,
+            "flex": 2.2882822729580647,
+            "slide": 3687.8262643430526,
+            "bendAngle": 1.16356403928749,
+            "coupling": 1.0308798426292984,
+            "drumRatio": 0.7295374566691738,
+            "cableStiffness": 33.093383686056285,
+            "damping": 0.05711451778736965
+          },
+          "armGenome": [],
+          "reachZ": 0.09,
+          "targetSpread": 0.0,
+          "motors": 8,
+          "linkage": "morph",
+          "armType": "serial",
+          "task": "walk",
+          "material": "pla",
+          "motor": "lx16",
+          "kit": "compact",
+          "sbc": "potato",
+          "power": "2s",
+          "payload": 0.0,
+          "distance": 0.12,
+          "duration": 4.0,
+          "friction": 0.9,
+          "slope": 0.0,
+          "obstacle": 0.0,
+          "world": null,
+          "maxLength": 0.3556,
+          "maxWidth": 0.3048,
+          "maxHeight": 0.3048,
+          "maxMass": 0.0,
+          "maxCost": 0.0,
+          "minRuntime": 0.0,
+          "minSpeed": 0.0,
+          "minClearance": 0.0,
+          "maxError": 0.0,
+          "minMargin": 0.0,
+          "length": 0.21000000000000002,
+          "width": 0.118,
+          "height": 0.06,
+          "upper": 0.075,
+          "lower": 0.082,
+          "crank": 0.022,
+          "radius": 0.039,
+          "reach": 0.19,
+          "frequency": 1.8,
+          "gait": "trot",
+          "duty": 0.66,
+          "stride": 0.048,
+          "lift": 0.016,
+          "amplitude": 1.0,
+          "phase": 0.0,
+          "ratio": 1.0,
+          "genes": [
+            0,
+            1,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "locks": [],
+          "ranges": {},
+          "overrides": {},
+          "belt": false,
+          "policy": [],
+          "cable": 3.0
+        },
+        "profiles": [
+          {
+            "task": "walk",
+            "settings": {
+              "task": "walk",
+              "distance": 0.12
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "turn",
+            "settings": {
+              "task": "turn",
+              "distance": 0.12
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "run",
+            "settings": {
+              "task": "run",
+              "distance": 0.12,
+              "frequency": 4.36,
+              "stride": 0.034,
+              "lift": 0.01,
+              "duty": 0.46,
+              "amplitude": 1.0
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "jump",
+            "settings": {
+              "task": "jump",
+              "distance": 0.00635
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          }
+        ],
+        "wh": 0.01419833515718508,
+        "mass": 0.8610095697567695,
+        "cost": 299.55345501551176,
+        "limbs": [
+          {
+            "kind": "Leg",
+            "count": 4,
+            "joints": [
+              {
+                "name": "roll",
+                "axis": "X hinge",
+                "drive": "Spring",
+                "length": 0.023625,
+                "spring": 2.2882822729580647,
+                "passive": true,
+                "remote": false
+              },
+              {
+                "name": "hip",
+                "axis": "Y hinge",
+                "drive": "Joint servo",
+                "length": 0.033504456325526503,
+                "spring": 0.0,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "upper_flex",
+                "axis": "Z hinge",
+                "drive": "Spring",
+                "length": 0.041495543674473494,
+                "spring": 2.2882822729580647,
+                "passive": true,
+                "remote": false
+              },
+              {
+                "name": "knee",
+                "axis": "Y hinge",
+                "drive": "Hip differential",
+                "length": 0.05045140396926305,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "lower_flex",
+                "axis": "Z hinge",
+                "drive": "Spring",
+                "length": 0.03154859603073695,
+                "spring": 2.2882822729580647,
+                "passive": true,
+                "remote": false
+              }
+            ],
+            "distalKg": 0.0
+          }
+        ]
+      },
+      "alternatives": [
+        {
+          "id": "11.1",
+          "topology": "d06168e60472d7b12433821b",
+          "success": 1.0,
+          "wh": 0.014205678951322015,
+          "mass": 0.821799576798923,
+          "cost": 304.5630280149455
+        },
+        {
+          "id": "10.6",
+          "topology": "2de399f391dfd268624e76fa",
+          "success": 1.0,
+          "wh": 0.014317363084387972,
+          "mass": 0.8716461341331831,
+          "cost": 289.9746825186517
+        },
+        {
+          "id": "12.6",
+          "topology": "2d5fcd889865bc9fd2ce137f",
+          "success": 1.0,
+          "wh": 0.014425180226043135,
+          "mass": 0.881739214671867,
+          "cost": 300.1405185595073
+        },
+        {
+          "id": "10.4",
+          "topology": "35edb95db65f62d29e7f9b00",
+          "success": 1.0,
+          "wh": 0.014471300671145295,
+          "mass": 0.8552804777957446,
+          "cost": 335.1512071311755
+        },
+        {
+          "id": "1.1",
+          "topology": "f9627f52d091c11183a33fc6",
+          "success": 1.0,
+          "wh": 0.014571019228751435,
+          "mass": 0.8591756597045289,
+          "cost": 295.7415186828323
+        },
+        {
+          "id": "8.4",
+          "topology": "17a1b246fa138d9ab55a4fc7",
+          "success": 1.0,
+          "wh": 0.014723072657214184,
+          "mass": 0.8568524912453055,
+          "cost": 305.55572655206703
+        },
+        {
+          "id": "12.7",
+          "topology": "4868a1117385c6e4e68997db",
+          "success": 0.85,
+          "wh": 0.01680349149414514,
+          "mass": 0.8479307168176513,
+          "cost": 289.3030619002759
+        }
+      ]
+    },
+    {
+      "generations": 12,
+      "mode": "invent",
+      "input": {
+        "gait": "trot",
+        "phase": 0,
+        "amplitude": 1,
+        "ratio": 1,
+        "height": 0.06,
+        "upper": 0.075,
+        "lower": 0.082,
+        "length": 0.21,
+        "width": 0.118,
+        "frequency": 1.8,
+        "duty": 0.66,
+        "stride": 0.048,
+        "lift": 0.016,
+        "name": "12 motors \u00b7 generated legs",
+        "base": "walker",
+        "linkage": "rrr",
+        "legs": 4,
+        "motors": 12,
+        "task": "walk"
+      },
+      "tested": 96,
+      "retainedGraphs": 21,
+      "screening": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "validation": "8 designs \u00b7 5 unseen conditions per task. Best 20/20 passes. Nominal 4/4.",
+      "winner": {
+        "id": "4.1",
+        "topology": "3b06300e088b683786f70d4e",
+        "lineage": [],
+        "spec": {
+          "version": 1,
+          "name": "12 motors \u00b7 generated legs",
+          "units": "in",
+          "base": "walker",
+          "legs": 4,
+          "arms": 0,
+          "armMotors": 0,
+          "effector": null,
+          "legMotors": 0,
+          "armShape": 0.5,
+          "legGenome": {
+            "upperJoint": "twist",
+            "lowerJoint": "twist",
+            "foot": "pad",
+            "hipAxis": "roll",
+            "bend": "in",
+            "route": "differential",
+            "upperSplit": 0.44672608434035344,
+            "lowerSplit": 0.6152610240154031,
+            "flex": 2.2882822729580647,
+            "slide": 3687.8262643430526,
+            "bendAngle": 1.16356403928749,
+            "coupling": 1.0308798426292984,
+            "drumRatio": 0.7295374566691738,
+            "cableStiffness": 33.093383686056285,
+            "damping": 0.05711451778736965
+          },
+          "armGenome": [],
+          "reachZ": 0.09,
+          "targetSpread": 0.0,
+          "motors": 12,
+          "linkage": "morph",
+          "armType": "serial",
+          "task": "walk",
+          "material": "pla",
+          "motor": "lx16",
+          "kit": "compact",
+          "sbc": "potato",
+          "power": "2s",
+          "payload": 0.0,
+          "distance": 0.12,
+          "duration": 4.0,
+          "friction": 0.9,
+          "slope": 0.0,
+          "obstacle": 0.0,
+          "world": null,
+          "maxLength": 0.3556,
+          "maxWidth": 0.3048,
+          "maxHeight": 0.3048,
+          "maxMass": 0.0,
+          "maxCost": 0.0,
+          "minRuntime": 0.0,
+          "minSpeed": 0.0,
+          "minClearance": 0.0,
+          "maxError": 0.0,
+          "minMargin": 0.0,
+          "length": 0.21000000000000002,
+          "width": 0.118,
+          "height": 0.06,
+          "upper": 0.075,
+          "lower": 0.082,
+          "crank": 0.022,
+          "radius": 0.039,
+          "reach": 0.19,
+          "frequency": 1.8,
+          "gait": "trot",
+          "duty": 0.66,
+          "stride": 0.048,
+          "lift": 0.016,
+          "amplitude": 1.0,
+          "phase": 0.0,
+          "ratio": 1.0,
+          "genes": [
+            0,
+            1,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "locks": [],
+          "ranges": {},
+          "overrides": {},
+          "belt": false,
+          "policy": [],
+          "cable": 3.0
+        },
+        "profiles": [
+          {
+            "task": "walk",
+            "settings": {
+              "task": "walk",
+              "distance": 0.12
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "turn",
+            "settings": {
+              "task": "turn",
+              "distance": 0.12
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "run",
+            "settings": {
+              "task": "run",
+              "distance": 0.12,
+              "frequency": 4.36,
+              "stride": 0.034,
+              "lift": 0.01,
+              "duty": 0.46,
+              "amplitude": 1.0
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "jump",
+            "settings": {
+              "task": "jump",
+              "distance": 0.00635
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          }
+        ],
+        "wh": 0.01846238392546635,
+        "mass": 1.1207517719608195,
+        "cost": 376.9992741819304,
+        "limbs": [
+          {
+            "kind": "Leg",
+            "count": 4,
+            "joints": [
+              {
+                "name": "roll",
+                "axis": "X hinge",
+                "drive": "Joint servo",
+                "length": 0.025875,
+                "spring": 0.0,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "hip",
+                "axis": "Y hinge",
+                "drive": "Joint servo",
+                "length": 0.033504456325526503,
+                "spring": 0.0,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "upper_flex",
+                "axis": "Z hinge",
+                "drive": "Spring",
+                "length": 0.041495543674473494,
+                "spring": 2.2882822729580647,
+                "passive": true,
+                "remote": false
+              },
+              {
+                "name": "knee",
+                "axis": "Y hinge",
+                "drive": "Hip differential",
+                "length": 0.05045140396926305,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "lower_flex",
+                "axis": "Z hinge",
+                "drive": "Spring",
+                "length": 0.03154859603073695,
+                "spring": 2.2882822729580647,
+                "passive": true,
+                "remote": false
+              }
+            ],
+            "distalKg": 0.0
+          }
+        ]
+      },
+      "alternatives": [
+        {
+          "id": "1.1",
+          "topology": "fc87f510a682b33401897a38",
+          "success": 1.0,
+          "wh": 0.019125796893604857,
+          "mass": 1.1183424010931367,
+          "cost": 383.0510407989576
+        },
+        {
+          "id": "6.4",
+          "topology": "9d1bf68166435ea985eca7a3",
+          "success": 1.0,
+          "wh": 0.019225124938595017,
+          "mass": 1.1340860302397644,
+          "cost": 377.37690037639015
+        },
+        {
+          "id": "3.6",
+          "topology": "583eb3c3a373035248d1110b",
+          "success": 1.0,
+          "wh": 0.0193672549749852,
+          "mass": 1.1594884795675056,
+          "cost": 374.97629774135174
+        },
+        {
+          "id": "8.5",
+          "topology": "cbe7685a338a325fe2aa4d2d",
+          "success": 1.0,
+          "wh": 0.019400637979374455,
+          "mass": 1.1180760237998841,
+          "cost": 376.92349699401274
+        },
+        {
+          "id": "12.2",
+          "topology": "fc483f8721d90854544ecf63",
+          "success": 1.0,
+          "wh": 0.019531877788269356,
+          "mass": 1.1344833908197838,
+          "cost": 387.26815362801625
+        },
+        {
+          "id": "12.7",
+          "topology": "771e8fa542f050131ef36093",
+          "success": 0.9,
+          "wh": 0.02140339050802222,
+          "mass": 1.0989100411960613,
+          "cost": 392.38071636667246
+        },
+        {
+          "id": "10.5",
+          "topology": "6bc91863fa7854440264aba6",
+          "success": 0.85,
+          "wh": 0.022846697211445416,
+          "mass": 1.1078909695464692,
+          "cost": 392.635056257556
+        }
+      ]
+    },
+    {
+      "generations": 12,
+      "mode": "invent",
+      "input": {
+        "name": "5 motors \u00b7 generated arm",
+        "task": "reach",
+        "motors": 5,
+        "arms": 1,
+        "base": "fixed",
+        "payload": 0.04,
+        "targetSpread": 0.00635,
+        "length": 0.19,
+        "width": 0.145,
+        "height": 0.06
+      },
+      "tested": 96,
+      "retainedGraphs": 32,
+      "screening": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "validation": "8 designs \u00b7 5 unseen conditions per task. Best 15/15 passes. Nominal 3/3.",
+      "winner": {
+        "id": "10.6",
+        "topology": "94dab075eb9b65ab38bca28d",
+        "lineage": [
+          "6.2",
+          "7.6"
+        ],
+        "spec": {
+          "version": 1,
+          "name": "5 motors \u00b7 generated arm",
+          "units": "in",
+          "base": "fixed",
+          "legs": 2,
+          "arms": 1,
+          "armMotors": 5,
+          "effector": null,
+          "legMotors": 0,
+          "armShape": 0.5,
+          "legGenome": {},
+          "armGenome": [
+            {
+              "axis": "Z",
+              "weight": 1.04155,
+              "home": -0.38207,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "X",
+              "weight": 1.25074,
+              "home": 0.52613,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "P",
+              "weight": 1.46874,
+              "home": 0.0,
+              "remote": false,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "X",
+              "weight": 0.5467,
+              "home": -1.47759,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "Y",
+              "weight": 1.14392,
+              "home": 0.0,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "Z",
+              "weight": 0.93979,
+              "home": 0.0,
+              "remote": false,
+              "source": 4,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "Y",
+              "weight": 1.096,
+              "home": 0.0,
+              "remote": false,
+              "source": 4,
+              "gain": -1.0,
+              "spring": 0.10263
+            }
+          ],
+          "reachZ": 0.09,
+          "targetSpread": 0.00635,
+          "motors": 5,
+          "linkage": "parallel",
+          "armType": "morph",
+          "task": "reach",
+          "material": "pla",
+          "motor": "lx16",
+          "kit": "compact",
+          "sbc": "potato",
+          "power": "2s",
+          "payload": 0.04,
+          "distance": 0.12,
+          "duration": 4.0,
+          "friction": 0.9,
+          "slope": 0.0,
+          "obstacle": 0.0,
+          "world": null,
+          "maxLength": 0.3556,
+          "maxWidth": 0.3048,
+          "maxHeight": 0.3048,
+          "maxMass": 0.0,
+          "maxCost": 0.0,
+          "minRuntime": 0.0,
+          "minSpeed": 0.0,
+          "minClearance": 0.0,
+          "maxError": 0.0,
+          "minMargin": 0.0,
+          "length": 0.20029627993405463,
+          "width": 0.15189327106015357,
+          "height": 0.0546631719319786,
+          "upper": 0.065,
+          "lower": 0.078,
+          "crank": 0.022,
+          "radius": 0.039,
+          "reach": 0.16786209129012697,
+          "frequency": 0.9,
+          "gait": "auto",
+          "duty": 0.64,
+          "stride": 0.046,
+          "lift": 0.016,
+          "amplitude": 0.8,
+          "phase": 0.0,
+          "ratio": 1.0924231082967117,
+          "genes": [
+            0,
+            1,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "locks": [],
+          "ranges": {},
+          "overrides": {},
+          "belt": false,
+          "policy": [],
+          "cable": 3.0
+        },
+        "profiles": [
+          {
+            "task": "reach",
+            "settings": {
+              "task": "reach",
+              "distance": 0.12,
+              "reachZ": 0.09
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 0.9999977671826206
+          },
+          {
+            "task": "far",
+            "settings": {
+              "task": "reach",
+              "distance": 0.13,
+              "reachZ": 0.09
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 0.9997736254129732
+          },
+          {
+            "task": "high",
+            "settings": {
+              "task": "reach",
+              "distance": 0.12,
+              "reachZ": 0.09999999999999999
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 0.9999979168256533
+          }
+        ],
+        "wh": 0.009395103768304915,
+        "mass": 0.6470249590186465,
+        "cost": 223.08475483940808,
+        "limbs": [
+          {
+            "kind": "Arm",
+            "count": 1,
+            "joints": [
+              {
+                "name": "Joint 1",
+                "axis": "Yaw Z",
+                "drive": "Remote",
+                "length": 0.023350672751064682,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 2",
+                "axis": "Pitch X",
+                "drive": "Remote",
+                "length": 0.02804053615924981,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 3",
+                "axis": "Slide Y",
+                "drive": "Direct",
+                "length": 0.032927912338724726,
+                "spring": 0.0,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "Joint 4",
+                "axis": "Pitch X",
+                "drive": "Remote",
+                "length": 0.012256553015224483,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 5",
+                "axis": "Roll Y",
+                "drive": "Remote",
+                "length": 0.0256457218313071,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 6",
+                "axis": "Yaw Z",
+                "drive": "Coupled to joint 5 \u00d7 1",
+                "length": 0.02106929935646208,
+                "spring": 0.0,
+                "passive": true,
+                "remote": false
+              },
+              {
+                "name": "Joint 7",
+                "axis": "Roll Y",
+                "drive": "Coupled to joint 5 \u00d7 -1",
+                "length": 0.024571395838094083,
+                "spring": 0.10263,
+                "passive": true,
+                "remote": false
+              }
+            ],
+            "distalKg": 0.054
+          }
+        ]
+      },
+      "alternatives": [
+        {
+          "id": "10.2",
+          "topology": "34e937df6443b6ee4a2ea377",
+          "success": 1.0,
+          "wh": 0.009396023630369928,
+          "mass": 0.6465348677854752,
+          "cost": 205.63087545568465
+        },
+        {
+          "id": "12.4",
+          "topology": "2bcca30a38e0d16fd39e6a35",
+          "success": 1.0,
+          "wh": 0.009397520679115676,
+          "mass": 0.5842222946490317,
+          "cost": 215.58618338446058
+        },
+        {
+          "id": "7.7",
+          "topology": "7bf6519013fbe44776cfaf2c",
+          "success": 1.0,
+          "wh": 0.0093999493415203,
+          "mass": 0.6524854719234555,
+          "cost": 224.01939656487227
+        },
+        {
+          "id": "11.2",
+          "topology": "087840f062204b212c54ec4d",
+          "success": 1.0,
+          "wh": 0.009400762808006585,
+          "mass": 0.5866739436891923,
+          "cost": 219.87561408527793
+        },
+        {
+          "id": "9.5",
+          "topology": "44ad53961a1a91a14e536f9b",
+          "success": 1.0,
+          "wh": 0.009401597995924426,
+          "mass": 0.6444382402752726,
+          "cost": 213.29149896459572
+        },
+        {
+          "id": "12.7",
+          "topology": "3a500595282ea7a4d43a96c6",
+          "success": 1.0,
+          "wh": 0.009401643157407021,
+          "mass": 0.6442593051432303,
+          "cost": 212.81643152165628
+        },
+        {
+          "id": "8.4",
+          "topology": "525fb503e7e8b0d007b1c5e4",
+          "success": 1.0,
+          "wh": 0.009401821511421582,
+          "mass": 0.6138754616989516,
+          "cost": 217.92596107531432
+        }
+      ]
+    },
+    {
+      "generations": 12,
+      "mode": "scratch",
+      "input": {
+        "gait": "trot",
+        "phase": 0,
+        "amplitude": 1,
+        "ratio": 1,
+        "height": 0.06,
+        "upper": 0.075,
+        "lower": 0.082,
+        "length": 0.21,
+        "width": 0.118,
+        "frequency": 1.8,
+        "duty": 0.66,
+        "stride": 0.048,
+        "lift": 0.016,
+        "name": "8 motors \u00b7 generated legs \u00b7 from scratch",
+        "base": "walker",
+        "linkage": "rrr",
+        "legs": 4,
+        "motors": 8,
+        "task": "walk"
+      },
+      "tested": 96,
+      "retainedGraphs": 20,
+      "screening": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "validation": "8 designs \u00b7 5 unseen conditions per task. Best 20/20 passes. Nominal 4/4.",
+      "winner": {
+        "id": "9.8",
+        "topology": "3775d1f092b096243f7c297c",
+        "lineage": [
+          "1.8",
+          "5.3",
+          "6.8"
+        ],
+        "spec": {
+          "version": 1,
+          "name": "8 motors \u00b7 generated legs \u00b7 from scratch",
+          "units": "in",
+          "base": "walker",
+          "legs": 4,
+          "arms": 0,
+          "armMotors": 0,
+          "effector": null,
+          "legMotors": 0,
+          "armShape": 0.5,
+          "legGenome": {
+            "upperJoint": "solid",
+            "lowerJoint": "solid",
+            "foot": "pad",
+            "hipAxis": "roll",
+            "bend": "in",
+            "route": "cable",
+            "upperSplit": 0.3173648981272156,
+            "lowerSplit": 0.40409506520094535,
+            "flex": 30.0,
+            "slide": 2763.1328499970778,
+            "bendAngle": 1.119651786162283,
+            "coupling": 0.5165705046154395,
+            "drumRatio": 0.8003238372724597,
+            "cableStiffness": 32.843389323497696,
+            "damping": 0.3238575018143437
+          },
+          "armGenome": [],
+          "reachZ": 0.09,
+          "targetSpread": 0.0,
+          "motors": 8,
+          "linkage": "morph",
+          "armType": "serial",
+          "task": "walk",
+          "material": "pla",
+          "motor": "lx16",
+          "kit": "compact",
+          "sbc": "potato",
+          "power": "2s",
+          "payload": 0.0,
+          "distance": 0.12,
+          "duration": 4.0,
+          "friction": 0.9,
+          "slope": 0.0,
+          "obstacle": 0.0,
+          "world": null,
+          "maxLength": 0.3556,
+          "maxWidth": 0.3048,
+          "maxHeight": 0.3048,
+          "maxMass": 0.0,
+          "maxCost": 0.0,
+          "minRuntime": 0.0,
+          "minSpeed": 0.0,
+          "minClearance": 0.0,
+          "maxError": 0.0,
+          "minMargin": 0.0,
+          "length": 0.20747483044347598,
+          "width": 0.1135477851932292,
+          "height": 0.056496328040579,
+          "upper": 0.060785184139203835,
+          "lower": 0.082465412747946,
+          "crank": 0.022,
+          "radius": 0.039,
+          "reach": 0.19,
+          "frequency": 1.639260794751306,
+          "gait": "trot",
+          "duty": 0.7938723632813174,
+          "stride": 0.042026998860796264,
+          "lift": 0.01563362251074054,
+          "amplitude": 1.1352141037691312,
+          "phase": -0.06551170233414244,
+          "ratio": 1.0366007745771397,
+          "genes": [
+            0,
+            1,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "locks": [],
+          "ranges": {},
+          "overrides": {},
+          "belt": false,
+          "policy": [],
+          "cable": 3.0
+        },
+        "profiles": [
+          {
+            "task": "walk",
+            "settings": {
+              "task": "walk",
+              "distance": 0.12,
+              "frequency": 1.7385108461331014,
+              "lift": 0.01534743476479671
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "turn",
+            "settings": {
+              "task": "turn",
+              "distance": 0.12
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "run",
+            "settings": {
+              "task": "run",
+              "distance": 0.12,
+              "frequency": 3.5373296774004603,
+              "stride": 0.03266106561497577,
+              "lift": 0.009771014069212837,
+              "duty": 0.553304980468797,
+              "amplitude": 1.1352141037691312
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          },
+          {
+            "task": "jump",
+            "settings": {
+              "task": "jump",
+              "distance": 0.00635
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 1.0
+          }
+        ],
+        "wh": 0.013943991577214437,
+        "mass": 0.8462101224586991,
+        "cost": 279.3743346680304,
+        "limbs": [
+          {
+            "kind": "Leg",
+            "count": 4,
+            "joints": [
+              {
+                "name": "roll",
+                "axis": "X hinge",
+                "drive": "Spring",
+                "length": 0.023625,
+                "spring": 30.0,
+                "passive": true,
+                "remote": false
+              },
+              {
+                "name": "hip",
+                "axis": "Y hinge",
+                "drive": "Joint servo",
+                "length": 0.060785184139203835,
+                "spring": 0.0,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "knee",
+                "axis": "Y hinge",
+                "drive": "Paired cable",
+                "length": 0.082465412747946,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              }
+            ],
+            "distalKg": 0.0
+          }
+        ]
+      },
+      "alternatives": [
+        {
+          "id": "9.4",
+          "topology": "1c7d80c41051f28c191cec38",
+          "success": 1.0,
+          "wh": 0.014092357442099334,
+          "mass": 0.8424473454097295,
+          "cost": 289.14777282200356
+        },
+        {
+          "id": "11.1",
+          "topology": "8c4a55df629a13b295eacd3d",
+          "success": 1.0,
+          "wh": 0.01412591179743811,
+          "mass": 0.85995633167125,
+          "cost": 299.52362731292976
+        },
+        {
+          "id": "6.8",
+          "topology": "deae0aca43c2e1302e5f2088",
+          "success": 1.0,
+          "wh": 0.014273379717895301,
+          "mass": 0.8605230152656367,
+          "cost": 247.01967579232283
+        },
+        {
+          "id": "3.7",
+          "topology": "46468eb704aee8908ad7c1a4",
+          "success": 1.0,
+          "wh": 0.014354718844536258,
+          "mass": 0.8564200704600705,
+          "cost": 279.66348039542925
+        },
+        {
+          "id": "8.3",
+          "topology": "f908e10b9c6bd618802628c1",
+          "success": 1.0,
+          "wh": 0.014430973032807465,
+          "mass": 0.8545069084972765,
+          "cost": 299.3692996486428
+        },
+        {
+          "id": "12.4",
+          "topology": "9c85e92097255732a035d2bd",
+          "success": 0.95,
+          "wh": 0.015001211540675135,
+          "mass": 0.8604577029122102,
+          "cost": 279.7778261464738
+        },
+        {
+          "id": "5.3",
+          "topology": "5f1c41487bad18a4914cb7b0",
+          "success": 0.9,
+          "wh": 0.015899417485061483,
+          "mass": 0.8765782311144211,
+          "cost": 270.3543595051604
+        }
+      ]
+    },
+    {
+      "generations": 12,
+      "mode": "scratch",
+      "input": {
+        "name": "5 motors \u00b7 generated arm \u00b7 from scratch",
+        "task": "reach",
+        "motors": 5,
+        "arms": 1,
+        "base": "fixed",
+        "payload": 0.04,
+        "targetSpread": 0.00635,
+        "length": 0.19,
+        "width": 0.145,
+        "height": 0.06
+      },
+      "tested": 96,
+      "retainedGraphs": 32,
+      "screening": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "validation": "8 designs \u00b7 5 unseen conditions per task. Best 15/15 passes. Nominal 3/3.",
+      "winner": {
+        "id": "12.4",
+        "topology": "2c7a809a99e2275b57d53a08",
+        "lineage": [
+          "1.6",
+          "2.1",
+          "4.7",
+          "8.4",
+          "9.4"
+        ],
+        "spec": {
+          "version": 1,
+          "name": "5 motors \u00b7 generated arm \u00b7 from scratch",
+          "units": "in",
+          "base": "fixed",
+          "legs": 2,
+          "arms": 1,
+          "armMotors": 5,
+          "effector": null,
+          "legMotors": 0,
+          "armShape": 0.5,
+          "legGenome": {},
+          "armGenome": [
+            {
+              "axis": "Z",
+              "weight": 0.66274,
+              "home": 0.0,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "X",
+              "weight": 1.40658,
+              "home": 0.98002,
+              "remote": false,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.05554
+            },
+            {
+              "axis": "X",
+              "weight": 1.04931,
+              "home": -0.03784,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "Z",
+              "weight": 0.61659,
+              "home": -0.38637,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "X",
+              "weight": 1.40706,
+              "home": -1.39876,
+              "remote": true,
+              "source": -1,
+              "gain": 1.0,
+              "spring": 0.0
+            },
+            {
+              "axis": "Z",
+              "weight": 0.8603,
+              "home": 0.0,
+              "remote": false,
+              "source": 3,
+              "gain": 0.5,
+              "spring": 0.0
+            }
+          ],
+          "reachZ": 0.09,
+          "targetSpread": 0.00635,
+          "motors": 5,
+          "linkage": "parallel",
+          "armType": "morph",
+          "task": "reach",
+          "material": "pla",
+          "motor": "lx16",
+          "kit": "compact",
+          "sbc": "potato",
+          "power": "2s",
+          "payload": 0.04,
+          "distance": 0.12,
+          "duration": 4.0,
+          "friction": 0.9,
+          "slope": 0.0,
+          "obstacle": 0.0,
+          "world": null,
+          "maxLength": 0.3556,
+          "maxWidth": 0.3048,
+          "maxHeight": 0.3048,
+          "maxMass": 0.0,
+          "maxCost": 0.0,
+          "minRuntime": 0.0,
+          "minSpeed": 0.0,
+          "minClearance": 0.0,
+          "maxError": 0.0,
+          "minMargin": 0.0,
+          "length": 0.16693384531267766,
+          "width": 0.0899,
+          "height": 0.06842002293976607,
+          "upper": 0.065,
+          "lower": 0.078,
+          "crank": 0.022,
+          "radius": 0.039,
+          "reach": 0.14731175545357367,
+          "frequency": 0.9,
+          "gait": "auto",
+          "duty": 0.64,
+          "stride": 0.046,
+          "lift": 0.016,
+          "amplitude": 0.8,
+          "phase": 0.0,
+          "ratio": 1.36728769213394,
+          "genes": [
+            0,
+            1,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "locks": [],
+          "ranges": {},
+          "overrides": {},
+          "belt": false,
+          "policy": [],
+          "cable": 3.0
+        },
+        "profiles": [
+          {
+            "task": "reach",
+            "settings": {
+              "task": "reach",
+              "distance": 0.12,
+              "reachZ": 0.09
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 0.9999991320193097
+          },
+          {
+            "task": "far",
+            "settings": {
+              "task": "reach",
+              "distance": 0.13,
+              "reachZ": 0.09
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 0.9999994696560628
+          },
+          {
+            "task": "high",
+            "settings": {
+              "task": "reach",
+              "distance": 0.12,
+              "reachZ": 0.09999999999999999
+            },
+            "passed": 5,
+            "nominal": true,
+            "nominalReason": "Completed",
+            "trials": 5,
+            "reason": "Completed",
+            "progress": 0.9999992062087038
+          }
+        ],
+        "wh": 0.009385532241530244,
+        "mass": 0.5949612176455242,
+        "cost": 213.39030968372126,
+        "limbs": [
+          {
+            "kind": "Arm",
+            "count": 1,
+            "joints": [
+              {
+                "name": "Joint 1",
+                "axis": "Yaw Z",
+                "drive": "Remote",
+                "length": 0.016264571702384874,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 2",
+                "axis": "Pitch X",
+                "drive": "Direct",
+                "length": 0.03451945146685052,
+                "spring": 0.05554,
+                "passive": false,
+                "remote": false
+              },
+              {
+                "name": "Joint 3",
+                "axis": "Pitch X",
+                "drive": "Remote",
+                "length": 0.02575154318892699,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 4",
+                "axis": "Yaw Z",
+                "drive": "Remote",
+                "length": 0.01513198579529452,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 5",
+                "axis": "Pitch X",
+                "drive": "Remote",
+                "length": 0.03453123134194052,
+                "spring": 0.0,
+                "passive": false,
+                "remote": true
+              },
+              {
+                "name": "Joint 6",
+                "axis": "Yaw Z",
+                "drive": "Coupled to joint 4 \u00d7 0.5",
+                "length": 0.02111297195817622,
+                "spring": 0.0,
+                "passive": true,
+                "remote": false
+              }
+            ],
+            "distalKg": 0.054
+          }
+        ]
+      },
+      "alternatives": [
+        {
+          "id": "7.3",
+          "topology": "95cfcbcc3f766c421b729c93",
+          "success": 1.0,
+          "wh": 0.00939082669788645,
+          "mass": 0.6443593806431014,
+          "cost": 212.31926565981263
+        },
+        {
+          "id": "9.4",
+          "topology": "50a02c2183b581a39a9e680c",
+          "success": 1.0,
+          "wh": 0.0094091237937644,
+          "mass": 0.581460660977843,
+          "cost": 208.0079739188925
+        },
+        {
+          "id": "10.6",
+          "topology": "8c730c98c9d7448ab9c3bec3",
+          "success": 1.0,
+          "wh": 0.00941485526652508,
+          "mass": 0.5929690994658701,
+          "cost": 215.08389289687344
+        },
+        {
+          "id": "8.4",
+          "topology": "b822e2a8379471e6e057ffb7",
+          "success": 1.0,
+          "wh": 0.009416202057832702,
+          "mass": 0.5813761227495244,
+          "cost": 203.78557979626652
+        },
+        {
+          "id": "12.5",
+          "topology": "b8089f3e576e75333dc3c846",
+          "success": 1.0,
+          "wh": 0.009425212255804965,
+          "mass": 0.6115370718413129,
+          "cost": 210.60973787454597
+        },
+        {
+          "id": "12.8",
+          "topology": "c42f9b0afb3ebfbf66816cf8",
+          "success": 1.0,
+          "wh": 0.009426893428375173,
+          "mass": 0.599348310747098,
+          "cost": 212.01455216035782
+        },
+        {
+          "id": "9.5",
+          "topology": "5c27a2fc11bb623e60d2eb40",
+          "success": 0.9333333333333333,
+          "wh": 0.010099604200492916,
+          "mass": 0.6013519857973543,
+          "cost": 206.10129623778107
+        }
+      ]
+    }
+  ]
+}

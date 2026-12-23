@@ -263,6 +263,10 @@ def _arm(s, base, act, eq, prefix, sign, y, z):
 
 
 def spatial(s):
+    if s["arms"] and s["armType"] == "morph":
+        from . import morph_arm
+
+        return morph_arm
     if s["armMotors"] <= 3:
         return None
     if s["armType"] == "parallel":

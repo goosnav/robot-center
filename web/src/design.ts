@@ -17,6 +17,7 @@ import {
 import { dialog, closeDialog, nameDialog } from "./shell";
 import {
   degrees,
+  lengthUnit,
   dim,
   money,
   pct,
@@ -33,6 +34,8 @@ import {
   type Tab,
   type Candidate,
 } from "./design-model";
+import { mechanism, profile, testsFor, taskName } from "./design-discovery";
+import { changeJoint, jointControls } from "./design-joints";
 import { parseBrief } from "./design-brief";
 import { downloadParts, partsPanel } from "./design-bom";
 import { Kinematics } from "./design-analysis";
@@ -101,6 +104,15 @@ export class Designer {
   private study?: Study;
   private pair: string[] = [];
   private condition = 0;
+  private replayTask = "";
+  private tests: Record<string, string[]> = {};
+  private jump?: number;
+  private get taskList() {
+    return this.tests[this.spec.task + this.spec.base] ?? testsFor(this.spec);
+  }
+  private get jumpHeight() {
+    return this.jump ?? (this.spec.task === "jump" ? this.spec.distance : 0.00635);
+  }
   private undo: Spec[] = [];
   private world!: World;
   private playback = 0;
@@ -110,11 +122,11 @@ export class Designer {
   private poll = 0;
   private requestId = 0;
   private watching = "";
-  private budget: Budget = read("budget", {
+  private budget: Budget = read("budget-v2", {
     seconds: 30,
     seed: 42,
     workers: 4,
-    discovery: "both",
+    discovery: "discover",
     learning: false,
   });
   constructor(private app: Pick<App, "view" | "status" | "world" | "error">) {}
@@ -153,6 +165,10 @@ export class Designer {
     <button id="d-evolve" class="primary" title="Set a search budget and evolve designs">${icon("train")} Evolve</button>
     <button id="d-test"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg> Simulate</button></nav>`,
     );
+    $("center").insertAdjacentHTML(
+      "afterend",
+      `<button id="d-workspace" title="Inspect arm reach" hidden>Workspace</button>`,
+    );
     $("wire").insertAdjacentHTML(
       "afterend",
       `<select id="d-layer" aria-label="Overlay">${layers.map((label) => `<option value="${label}">${label === "None" ? "No overlay" : label}</option>`).join("")}</select>`,
@@ -182,6 +198,7 @@ export class Designer {
     $("d-tabs").onchange = () => this.switch(input("d-tabs").value as Tab);
     $("d-evolve").onclick = () => this.switch("Explore");
     $("d-test").onclick = () => this.run();
+    $("d-workspace").onclick = () => this.switch("Analysis", "arm1");
     $("d-layer").onchange = () => this.layer(input("d-layer").value as (typeof layers)[number]);
     $("d-play").onclick = () => this.play(!this.playback);
     $("d-rate").onchange = () => {
@@ -266,11 +283,30 @@ export class Designer {
   async open() {
     if (!this.lib) return;
     const list = this.lib.designs;
+    const examples = this.lib.examples ?? [];
+    const evolved = examples
+      .map(
+        (c, i) =>
+          `<div class="d-reference"><strong>${html(c.spec.name)}</strong><div class="actions">${c.profiles.map((p, j) => `<button data-example="${i}" data-profile="${j}" title="Open this design with the tested controls">${html(taskName(p.task))} · ${p.passed}/${p.trials}${p.nominal === false ? " · nominal failed" : ""}</button>`).join("")}</div></div>`,
+      )
+      .join("");
     dialog(
       "Open concept",
       `<div class="actions"><button id="d-new">New concept</button><button id="d-import">${icon("folder-open")} Import JSON…</button><input type="file" id="d-file" accept=".json,application/json" hidden></div>
+     ${evolved ? `<h3>Evolved designs</h3><p>Choose a task to open its tested controls. Counts show passes in five varied conditions. Simulate starts in the nominal condition.</p><div id="d-examples" class="d-scroll">${evolved}</div>` : ""}
      <h3>Saved on this computer</h3><div class="d-scroll">${list.length ? list.map(({ name, spec }, i) => `<button class="item" data-open="${i}"><span>${html(name)}</span><span>${html(spec.base)} · ${html(spec.task)}</span></button>`).join("") : "<p>No saved concepts.</p>"}</div><p class="warning" id="d-import-error"></p>`,
     );
+    $("sheet")
+      .querySelectorAll<HTMLButtonElement>("[data-example]")
+      .forEach(
+        (el) =>
+          (el.onclick = () => {
+            const example = examples[Number(el.dataset.example)];
+            const test = example.profiles[Number(el.dataset.profile)];
+            closeDialog();
+            this.replace({ ...example.spec, ...test.settings, units: this.spec.units });
+          }),
+      );
     $("d-new").onclick = () => {
       closeDialog();
       this.preset(firstConcept);
@@ -307,6 +343,7 @@ export class Designer {
     this.replace({ ...this.lib!.defaults, units: this.spec.units, name, ...this.presets[name] });
   }
   private replace(s: Spec) {
+    this.jump = undefined;
     this.tab = "Requirements";
     this.edit((d) => Object.assign(d, structuredClone(this.lib!.defaults), structuredClone(s)));
     $("panel").scrollTop = 0;
@@ -316,17 +353,19 @@ export class Designer {
     this.analysis = undefined;
     show("d-layer", true);
   }
-  private switch(tab: Tab) {
+  private switch(tab: Tab, requested?: string) {
     if (tab === "Analysis" && this.analysis) return;
     this.endAnalysis();
     const prior = this.tab;
     const mechanism =
-      prior === "Design" && this.result && tab === "Analysis"
+      requested ??
+      (prior === "Design" && this.result && tab === "Analysis"
         ? this.scene.selectedMechanism()
-        : undefined;
+        : undefined);
     const watched = !!this.watching;
     this.watching = "";
     this.tab = tab;
+    show("d-workspace", false);
     this.render();
     $("panel").scrollTop = 0;
     this.scene.edit = tab === "Design";
@@ -356,7 +395,7 @@ export class Designer {
     const s = structuredClone(this.spec);
     fn(s);
     this.spec = s;
-    this.refresh(renew);
+    this.refresh(renew || this.tab === "Explore");
   }
   private refresh(renew: boolean, part?: string) {
     if (this.tab !== "Analysis") this.endAnalysis();
@@ -364,6 +403,7 @@ export class Designer {
     this.persist();
     this.play(false);
     this.result = undefined;
+    show("d-workspace", false);
     this.scene.edit = this.tab === "Design";
     if (renew) this.render();
     this.layer(this.tab === "Design" ? "Dimensions" : "None");
@@ -576,11 +616,11 @@ export class Designer {
         : tab === "Requirements"
           ? requirements(s, this.lib!.catalog, this.presets)
           : tab === "Design"
-            ? dimensions(s)
+            ? dimensions(s) + `<div id="d-joint-edit">${jointControls(s)}</div>`
             : tab === "Gait"
               ? motion(s) + `<div id="d-measured"></div>`
               : tab === "Explore"
-                ? explore(this.budget, this.spec)
+                ? explore(this.budget, this.spec, this.taskList, this.jumpHeight)
                 : tab === "Compare"
                   ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
                   : tab === "BOM"
@@ -602,7 +642,9 @@ export class Designer {
     return {
       spec: this.spec,
       ...this.budget,
-      ...(this.spec.base === "fixed" ? { discovery: "families" } : {}),
+      discovery: input("d-discovery")?.value || this.budget.discovery,
+      tasks: this.taskList,
+      jumpHeight: this.jumpHeight,
     };
   }
   private async layouts() {
@@ -611,6 +653,20 @@ export class Designer {
     box.className = "";
     box.textContent = "Checking motor allocations…";
     const options = this.searchOptions;
+    set(
+      "d-method",
+      (
+        {
+          discover: "Grow new joint chains alongside the selected mechanisms.",
+          scratch:
+            "Randomize every starting limb. Evolve joints, springs, cable drives and link lengths.",
+          invent:
+            "Evolve new mechanisms with one starting chain from the editor or a reference design.",
+          families: "Keep the selected mechanisms. Refine dimensions and controls.",
+          novel: "Generate closed linkages around a driven crank.",
+        } as Record<string, string>
+      )[options.discovery],
+    );
     try {
       const groups = await request<
         { base: string; linkage: string; armType: string; motors: number[]; count: number }[]
@@ -620,7 +676,7 @@ export class Designer {
       const names = groups.map((g) =>
         [
           g.linkage ? legTypes[g.linkage] : readable(g.base),
-          g.armType ? readable(g.armType) + " arm" : "",
+          g.armType ? (g.armType === "morph" ? "Generated" : readable(g.armType)) + " arm" : "",
         ]
           .filter(Boolean)
           .join(" + "),
@@ -638,6 +694,13 @@ export class Designer {
     const s = m.spec,
       r = m.report;
     const result = m.result;
+    show("d-workspace", !!s.arms && !this.watching && !["Analysis", "Compare"].includes(this.tab));
+    const editor = $("d-joint-edit");
+    if (editor) {
+      const expanded = [...editor.querySelectorAll("details[open]")].map((d) => d.id).filter(Boolean);
+      editor.innerHTML = jointControls(s);
+      for (const id of expanded) $(id)?.setAttribute("open", "");
+    }
     if ($("d-plan")) $("d-plan").innerHTML = schedule(m);
     if (this.scene.assemblies.length === 1) {
       contacts(m, (t) => {
@@ -665,7 +728,8 @@ export class Designer {
     ${result.gripPeak != null ? fact("Peak grip", num(result.gripPeak, 2) + " N") : ""}
     </div>`
       : "";
-    if ($("d-summary")) $("d-summary").innerHTML = details + summary(m);
+    if ($("d-summary"))
+      $("d-summary").innerHTML = details + mechanism(m.report.limbs, m.spec) + summary(m);
     if ($("d-joints")) $("d-joints").innerHTML = jointInfo(m);
     if ($("d-package")) $("d-package").innerHTML = exportPanel(m);
     if ($("d-bom")) $("d-bom").innerHTML = partsPanel(m);
@@ -692,8 +756,8 @@ export class Designer {
     const reading = this.scene.assemblies
       .map(({ model: m }, i) => {
         const r = m.report,
-          ok = m.result?.success;
-        return `<span class="${m.result && !ok ? "warning" : ""}">${this.scene.assemblies.length > 1 ? (i ? "B · " : "A · ") : ""}${html(m.result ? "MuJoCo · " + m.result.reason : "Estimate")}</span>
+          ok = m.result?.success && !m.report.violations.length;
+        return `<span class="${m.result && !ok ? "warning" : ""}">${this.scene.assemblies.length > 1 ? (i ? "B · " : "A · ") : ""}${html(m.result ? "MuJoCo · " + (m.result.success && m.report.violations.length ? "Limit exceeded" : m.result.reason) : "Estimate")}</span>
         <span>${num(r.mass, 2)} kg</span><span>${num(r.watts, 1)} W</span><span>${money(r.cost)}</span>${r.violations.length ? `<span class="warning">${r.violations.length} limit${r.violations.length === 1 ? "" : "s"} exceeded</span>` : ""}`;
       })
       .join("");
@@ -717,6 +781,17 @@ export class Designer {
       el.value = el.defaultValue;
       return;
     }
+    if (el.dataset.jointGene) {
+      const resolved = this.result?.spec;
+      return this.edit((s) => {
+        if (resolved) {
+          s.legGenome = structuredClone(resolved.legGenome);
+          s.armGenome = structuredClone(resolved.armGenome);
+          if (s.armGenome.length) s.armMotors = resolved.armMotors;
+        }
+        changeJoint(el, s);
+      });
+    }
     if (el.id === "d-preset") {
       if (el.value) this.preset(el.value);
     } else if (mode) {
@@ -739,10 +814,11 @@ export class Designer {
           if (bound !== undefined) s.ranges[key][Number(bound)] = val;
           else {
             s[key] = val;
+            if (key === "armMotors") s.armGenome = [];
             if (
               key === "legMotors" &&
               val &&
-              s.linkage !== "auto" &&
+              !["auto", "morph"].includes(s.linkage) &&
               ({ rrr: 3, spider: 3, fivebar: 2 } as Record<string, number>)[s.linkage] !== val
             )
               s.linkage = "auto";
@@ -769,6 +845,9 @@ export class Designer {
     else if (el.id === "d-isolate") {
       this.scene.isolate = el.value;
       this.layer(el.value ? "Joints" : "Dimensions");
+    } else if (el.id === "d-task-replay") {
+      this.replayTask = el.value;
+      this.compare();
     } else if (el.id === "d-condition") {
       this.condition = Number(el.value);
       this.compare();
@@ -783,6 +862,27 @@ export class Designer {
       if (el.checked) this.watch();
       else this.refresh(false);
     } else if (this.tab === "Explore") {
+      if (el.dataset.trial) {
+        const tasks = Array.from(
+          document.querySelectorAll<HTMLInputElement>("[data-trial]:checked"),
+          (x) => x.dataset.trial!,
+        );
+        if (!tasks.length) {
+          el.checked = true;
+          return;
+        }
+        this.tests[this.spec.task + this.spec.base] = tasks;
+        if ($("d-jump-row")) show("d-jump-row", tasks.includes("jump"));
+        return;
+      }
+      if (el.id === "d-jump") {
+        if (!el.reportValidity() || !el.value) {
+          el.value = String(this.jumpHeight / lengthUnit(this.spec));
+          return;
+        }
+        this.jump = +el.value * lengthUnit(this.spec);
+        return;
+      }
       if (el.id === "d-budget") {
         const custom = el.value === "custom";
         show("d-seconds-row", custom);
@@ -796,7 +896,7 @@ export class Designer {
         discovery: input("d-discovery").value,
         learning: input("d-learn").checked,
       };
-      storage("design-budget", JSON.stringify(this.budget));
+      storage("design-budget-v2", JSON.stringify(this.budget));
       if (el.id === "d-discovery") void this.layouts();
     }
   }
@@ -883,8 +983,10 @@ export class Designer {
       );
     if (el.id === "d-parts" || el.id === "d-stock") {
       if (this.result) downloadParts(this.result, shortName(this.spec.name), el.id === "d-stock");
-    } else if (el.id === "d-vary-arm") this.edit((s) => (s.armType = "auto"));
-    else if (component) this.component(component as Category);
+    } else if (el.id === "d-vary-arm") {
+      this.budget.discovery = "families";
+      this.edit((s) => (s.armType = "auto"));
+    } else if (component) this.component(component as Category);
     else if (joint !== undefined && this.result) {
       const j = this.result.joints[+joint];
       this.layer("Joints");
@@ -893,8 +995,10 @@ export class Designer {
     else if (el.id === "d-retry") location.reload();
     else if (el.id === "d-world") this.edit((s) => (s.world = structuredClone(this.world)));
     else if (el.id === "d-clear-world") this.edit((s) => (s.world = null));
-    else if (el.id === "d-vary") this.edit((s) => (s.linkage = "auto"));
-    else if (el.id === "d-clear-policy") this.edit((s) => (s.policy = []));
+    else if (el.id === "d-vary") {
+      this.budget.discovery = "discover";
+      this.edit((s) => (s.linkage = "auto"));
+    } else if (el.id === "d-clear-policy") this.edit((s) => (s.policy = []));
     else if (el.id === "d-json") download(this.spec, shortName(this.spec.name) + ".json");
     else if (el.id === "d-bundle") {
       el.disabled = true;
@@ -956,6 +1060,7 @@ export class Designer {
       if (c)
         this.replace({
           ...c.spec,
+          ...(this.tab === "Compare" ? profile(c, this.replayTask)?.settings : {}),
           units: this.spec.units,
           name: c.spec.name + " · " + c.id.slice(0, 5),
         });
@@ -1075,6 +1180,9 @@ export class Designer {
     const trialOptions = Object.fromEntries(
       seeds.map((seed, i) => [seed, "Trial " + (i + 1) + " · " + seed]),
     );
+    const tasks = Array.from(new Set(pair.flatMap((c) => c.profiles?.map((p) => p.task) ?? [])));
+    if (!tasks.includes(this.replayTask)) this.replayTask = tasks[0] ?? "";
+    const taskOptions = Object.fromEntries(tasks.map((t) => [t, taskName(t)]));
     $("d-pair").innerHTML =
       pair
         .map(
@@ -1082,6 +1190,9 @@ export class Designer {
             `<label class="d-field">${i ? "B" : "A"}<select data-channel="${i}">${options(opts, c.id)}</select></label>`,
         )
         .join("") +
+      (tasks.length > 1
+        ? `<label class="d-field">Task<select id="d-task-replay">${options(taskOptions, this.replayTask)}</select></label>`
+        : "") +
       (seeds.length
         ? `<label class="d-field" id="d-conditions">Replay<select id="d-condition">${options({ "0": "Nominal", ...trialOptions }, this.condition)}</select></label>`
         : "") +
@@ -1091,7 +1202,8 @@ export class Designer {
       '<div class="warning" id="d-limits"></div>' +
       (this.study!.compatible !== false &&
       this.study!.status === "complete" &&
-      choices[0].success > 0 &&
+      choices[0].success === 1 &&
+      !choices[0].profiles?.some((p) => p.nominal === false) &&
       !choices[0].violations.length
         ? "<p>Recommended · #1</p>"
         : "") +
@@ -1107,7 +1219,12 @@ export class Designer {
     }
     this.play(false);
     this.fetchModels(
-      pair.map((c) => ({ ...c.spec, units: this.spec.units })),
+      pair.map((c) => ({
+        ...c.spec,
+        ...profile(c, this.replayTask)?.settings,
+        units: this.spec.units,
+        name: c.id + " · " + labelFor(c.spec),
+      })),
       true,
       this.condition,
     );

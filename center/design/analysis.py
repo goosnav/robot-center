@@ -25,7 +25,9 @@ class AnalysisRequest(BaseModel):
 
 def mechanisms(s):
     arm = "SCARA" if s["armType"] == "scara" else s["armType"].capitalize()
-    if s["armMotors"] > 3:
+    if s["armType"] == "morph":
+        arm = f"Generated chain · {s['armMotors']} drives"
+    elif s["armMotors"] > 3:
         arm = (
             "Stewart platform" if s["armType"] == "parallel" else "Spatial serial"
         ) + f" · {s['armMotors']} drives"
@@ -33,6 +35,7 @@ def mechanisms(s):
     if s["base"] == "walker":
         family = {
             "spider": "Radial spider",
+            "morph": "Generated chain",
             "rrr": "Direct R–R–R",
             "fivebar": "Parallel five-bar",
             "fourbar": "Four-bar",
@@ -109,7 +112,9 @@ def solve(s, m, key=None, inputs=None, target=None, time=None):
         pose = drive_math.solve(s, m, d, 0, **kwargs)
     elif key.startswith("arm"):
         endpoint = "Tool center"
-        if s["armMotors"] <= 3:
+        if s["armType"] == "morph":
+            from . import morph_arm as arm_solver
+        elif s["armMotors"] <= 3:
             arm_solver = arm_math
         elif s["armType"] == "parallel":
             from . import parallel_math as arm_solver
@@ -118,7 +123,9 @@ def solve(s, m, key=None, inputs=None, target=None, time=None):
         pose = arm_solver.solve(s, m, d, int(key[3:]) - 1, **kwargs)
     else:
         endpoint = "Sole center"
-        if s["linkage"] == "spider":
+        if s["linkage"] == "morph":
+            from . import morph_leg_math as solver
+        elif s["linkage"] == "spider":
             from . import spider_math as solver
         elif s["linkage"] == "rrr":
             from . import direct_math as solver

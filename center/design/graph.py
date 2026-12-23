@@ -1,5 +1,6 @@
 """A labelled incidence graph. Dimensions and generated object names are not labels."""
 
+import itertools
 from functools import lru_cache
 
 import networkx as nx
@@ -19,6 +20,11 @@ def graph(m):
 
     actuated = set(m.actuator_trnid[:, 0])
     joints = {}
+    pulleys = {
+        m.geom(i).name.removesuffix("_pulley")
+        for i in range(m.ngeom)
+        if m.geom(i).name.endswith("_pulley")
+    }
     for i in range(1, m.nbody):
         if m.body(i).name == "payload":
             continue
@@ -29,7 +35,18 @@ def graph(m):
             kind = ("drive" if j in actuated else "passive") + (
                 " slide" if m.jnt_type[j] == 2 else " hinge"
             )
+            axis = m.jnt_axis[j]
+            kind += " " + "xyz"[int(abs(axis).argmax())]
+            if m.jnt_stiffness[j]:
+                kind += " spring"
+            if m.joint(j).name in pulleys:
+                kind += " remote"
             joints[j] = link(m.body_parentid[i], i, kind)
+    for i in range(m.ntendon):
+        start = m.tendon_adr[i]
+        route = m.wrap_objid[start : start + m.tendon_num[i]]
+        for a, b in itertools.pairwise(route):
+            link(joints[a], joints[b], "tendon")
     for t, i, j in zip(m.eq_type, m.eq_obj1id, m.eq_obj2id):
         if t == 0:
             link(i, j, "closure")

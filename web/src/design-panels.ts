@@ -1,3 +1,4 @@
+import { taskPanel, taskName, breakdown, mechanism } from "./design-discovery";
 import { caps, html, icon, num } from "./model";
 import {
   components,
@@ -257,7 +258,7 @@ export function requirements(s: Spec, catalog: Catalog, presets: Record<string, 
    <button id="d-explore" class="primary">${icon("train")} Evolve within budget…</button></div>
    <h3 class="fw-heading">Architecture</h3><div class="section">
    ${legs ? pick(s, "linkage", "Mechanism", legTypes) : ""}
-   ${s.arms || s.ranges.arms ? pick(s, "armType", "Arm type", { auto: "Auto", serial: "Serial", scara: "SCARA", parallel: "Parallel" }) : ""}
+   ${s.arms || s.ranges.arms ? pick(s, "armType", "Arm type", { auto: "Auto", serial: "Serial", scara: "SCARA", parallel: "Parallel", morph: "Generated joints" }) : ""}
    ${mission(s)}
    ${s.base === "tracks" ? `<label class="actions"><input type="checkbox" data-spec="belt" ${s.belt ? "checked" : ""}>Articulated belts</label>` : ""}
    <label class="d-field">Preset<select id="d-preset">${options({ "": "Load a preset…", ...Object.fromEntries(Object.keys(presets).map((v) => [v, v])) }, "")}</select></label>
@@ -301,8 +302,8 @@ export function dimensions(s: Spec) {
   ${
     walker || wheeled || s.arms
       ? `<h3 class="fw-heading">Mechanism</h3><div class="section">
-   ${walker ? parameter(s, "upper", "Upper link") + parameter(s, "lower", "Lower link") + (s.linkage === "rrr" ? "" : parameter(s, "crank", s.linkage === "fivebar" ? "Half-spacing" : s.linkage === "spider" ? "Coxa" : "Crank")) : ""}
-   ${wheeled ? parameter(s, "radius", "Wheel radius") : ""}${s.arms ? parameter(s, "reach", "Reach") + (s.armMotors !== 3 && s.armType !== "scara" && s.task === "reach" ? parameter(s, "armShape", s.armType === "parallel" ? "Anchor scale" : "Link split") : "") : ""}
+   ${walker ? parameter(s, "upper", "Upper link") + parameter(s, "lower", "Lower link") + (["rrr", "morph"].includes(s.linkage) ? "" : parameter(s, "crank", s.linkage === "fivebar" ? "Half-spacing" : s.linkage === "spider" ? "Coxa" : "Crank")) : ""}
+   ${wheeled ? parameter(s, "radius", "Wheel radius") : ""}${s.arms ? parameter(s, "reach", "Reach") + (s.armMotors !== 3 && !["scara", "morph"].includes(s.armType) && s.task === "reach" ? parameter(s, "armShape", s.armType === "parallel" ? "Anchor scale" : "Link split") : "") : ""}
    ${s.linkage === "novel" && walker ? `<details><summary>Linkage genes</summary><div class="d-genes">${s.genes.map((v, i) => `<input type="number" min="0" max="7" step="1" data-gene="${i}" value="${v}" aria-label="Gene ${i + 1}">`).join("")}</div></details>` : ""}
   </div>`
       : ""
@@ -312,6 +313,13 @@ export function dimensions(s: Spec) {
 export function motion(s: Spec) {
   const legs = ["walker", "auto"].includes(s.base);
   const feet = articulated(s);
+  const passive =
+    s.linkage === "morph" &&
+    (s.legMotors === 1 ||
+      (!s.legMotors &&
+        s.motors > 0 &&
+        s.motors - s.arms * (s.armMotors + (s.effector && s.effector.kind !== "vacuum" ? 1 : 0)) <=
+          s.legs));
   const jumping = s.task === "jump";
   const running = s.task === "run";
   const test = ["walk", "run"].includes(s.task);
@@ -319,17 +327,17 @@ export function motion(s: Spec) {
     ${mission(s)}
     ${test ? `<p>Each foot must lift, advance and plant at least twice. ${running ? "Running also needs two flights of at least 20 ms with forward landings." : "Support can transfer through a single foot or a flight phase."}</p>` : ""}
     ${feet && !jumping ? pick(s, "gait", "Timing", { auto: "Automatic", trot: s.legs === 2 ? "Alternating" : s.legs === 6 && s.linkage === "spider" ? "Alternating tripods" : "Diagonal trot", pace: "Pace", bound: "Bound", ripple: "Ripple" }) : ""}
-    ${feet && !jumping ? '<div id="d-plan"></div>' : ""}
+    ${feet && !jumping && !passive ? '<div id="d-plan"></div>' : ""}
     </div>
     <h3 class="fw-heading">${feet ? "Foot trajectory" : "Drive settings"}</h3><div class="section">
     ${!legs || (feet && jumping) ? "" : parameter(s, "frequency", "Frequency", "Hz")}
-    ${feet && !jumping ? parameter(s, "duty", "Stance", "0–1") + parameter(s, "stride", "Stride") : ""}
-    ${feet ? parameter(s, "lift", jumping ? "Squat" : "Foot lift") : ""}
+    ${feet && !jumping ? (passive ? "" : parameter(s, "duty", "Stance", "0–1")) + parameter(s, "stride", passive ? "Hip stroke" : "Stride") : ""}
+    ${feet && (!passive || jumping) ? parameter(s, "lift", jumping ? "Squat" : "Foot lift") : ""}
     ${legs && !jumping ? parameter(s, "phase", "Right offset", "°") : ""}
-    ${!legs || (feet && ((jumping && s.linkage === "rrr") || (!jumping && !running && s.linkage === "fivebar"))) ? "" : parameter(s, "amplitude", feet ? (s.linkage === "rrr" ? "Stride gain" : "Push gain") : "Amplitude")}
+    ${!legs || (feet && ((jumping && ["rrr", "morph"].includes(s.linkage)) || (!jumping && !running && s.linkage === "fivebar"))) ? "" : parameter(s, "amplitude", feet ? (["rrr", "morph"].includes(s.linkage) ? "Stride gain" : "Push gain") : "Amplitude")}
     ${parameter(s, "ratio", "Reduction", "×")}
     ${s.policy.length ? '<button id="d-clear-policy">Clear learned policy</button>' : ""}
-    ${feet && !jumping ? `<p class="muted">Planned stance lasts ${num(s.duty / s.frequency, 3)} s per cycle. Switching Walk and Run loads tuned values for unlocked controls.</p>` : legs && !feet ? "<p class='muted'>The linkage fixes the foot path. Use Analysis to trace one cycle.</p>" : ""}
+    ${passive && !jumping ? `<p class="muted">The hip drives the swing. Knee compliance and contact determine lift and stance. Simulate to measure both.</p>` : feet && !jumping ? `<p class="muted">Planned stance lasts ${num(s.duty / s.frequency, 3)} s per cycle. ${s.linkage === "morph" ? "Generated joints retain their current settings. Open a tested task from Compare for its evolved controls." : "Switching Walk and Run loads tuned values for unlocked controls."}</p>` : legs && !feet ? "<p class='muted'>The linkage fixes the foot path. Use Analysis to trace one cycle.</p>" : ""}
     </div><h3 class="fw-heading">Trial</h3><div class="section d-grid">
     ${field(s, "duration", "Time", "s")}${s.task === "pick" ? "" : field(s, "distance", jumping ? "Rise" : s.task === "reach" ? "Tool distance" : "Distance")}
     ${s.base !== "fixed" ? field(s, "slope", "Slope", "°") + field(s, "obstacle", "Threshold") + (s.world ? "" : field(s, "friction", "Friction")) : ""}
@@ -460,18 +468,34 @@ export function exportPanel(m?: Design) {
  <table class="d-bom"><thead><tr><th>Part</th><th>Qty</th><th>kg</th><th>USD</th></tr></thead><tbody>${m.report.bom.map((row, i) => `${m.report.bom[i - 1]?.assembly === row.assembly ? "" : `<tr><th colspan="4">${html(row.assembly)}</th></tr>`}<tr><td>${html(row.name)}</td><td>${row.qty}</td><td>${num(row.kg, 3)}</td><td>${num(row.cost, 2)}</td></tr>`).join("")}</tbody></table>
  </div>`;
 }
-export function explore(b: Budget, s: Spec) {
+export function explore(b: Budget, s: Spec, tasks: string[], jump: number) {
+  const legs = ["auto", "walker"].includes(s.base);
+  const canGenerate = legs || ((s.arms || s.ranges.arms) && !["pick", "carry"].includes(s.task));
+  const modes = {
+    ...(canGenerate
+      ? {
+          discover: "Evolve + compare",
+          scratch: "From scratch",
+          invent: "Generated + starting design",
+        }
+      : {}),
+    families: "Selected mechanisms",
+    ...(legs ? { novel: "Crank graphs only" } : {}),
+  };
   return `<div class="section">
  <h3 class="fw-heading">${html(s.name)}</h3>
+ <label class="d-field">Search<select id="d-discovery">${options(modes, b.discovery)}</select></label>
+ <p id="d-method" class="muted"></p>
  ${parameter(s, "motors", "Total motors")}
- <div id="d-layouts"></div>
- <p>${s.ranges.motors ? s.ranges.motors.join("–") + " motors" : s.motors ? s.motors + " motors" : "Automatic motor count"} · ${html(readable(s.task))}${s.arms ? " · " + html(readable(s.armType)) + " arm" : ""}</p>
- <p>Vary unlocked dimensions and drive settings. Rank by success, energy per task, mass and cost. Finalists face five unseen conditions.</p>
- <label class="d-field">Budget<select id="d-budget">${options({ 30: "Quick · 30 s", 300: "Explore · 5 min", 3600: "Optimize · 1 hour", 28800: "Deep search · 8 hours", custom: "Custom…" }, [30, 300, 3600, 28800].includes(b.seconds) ? b.seconds : "custom")}</select></label>
- <label class="d-field" id="d-seconds-row" ${[30, 300, 3600, 28800].includes(b.seconds) ? "hidden" : ""}>Time · seconds<input id="d-seconds" type="number" min="1" max="86400" value="${b.seconds}"></label>
- <label class="d-field" ${s.base === "fixed" ? "hidden" : ""}>Mechanisms<select id="d-discovery">${options({ both: "Known and new", families: "Known families", novel: "New graphs only" }, b.discovery)}</select></label>
- ${(s.base === "auto" || s.base === "walker") && s.linkage !== "auto" ? `<p class="muted">Walking linkage fixed to ${html(s.linkage)} unless searching new graphs only. <button id="d-vary">Vary linkage</button></p>` : ""}
+ <details ${s.arms ? "open" : ""}><summary>Limb counts &amp; families</summary>
+ ${legs ? parameter(s, "legs", "Legs") : ""}${parameter(s, "arms", "Arms")}
+ ${legs && s.linkage !== "auto" ? `<button id="d-vary">Compare all leg types</button>` : ""}
  ${s.arms && s.armType !== "auto" ? `<button id="d-vary-arm">Compare arm types within budget</button>` : ""}
+ </details>
+ <div id="d-layouts"></div>
+ ${taskPanel(s, tasks, jump)}
+  <label class="d-field">Budget<select id="d-budget">${options({ 30: "Quick · 30 s", 300: "Explore · 5 min", 3600: "Optimize · 1 hour", 28800: "Deep search · 8 hours", custom: "Custom…" }, [30, 300, 3600, 28800].includes(b.seconds) ? b.seconds : "custom")}</select></label>
+ <label class="d-field" id="d-seconds-row" ${[30, 300, 3600, 28800].includes(b.seconds) ? "hidden" : ""}>Time · seconds<input id="d-seconds" type="number" min="1" max="86400" value="${b.seconds}"></label>
  <div class="d-grid"><label class="d-field">Seed<input type="number" id="d-seed" min="0" max="2147483647" value="${b.seed}"></label><label class="d-field">Local workers<input type="number" id="d-workers" min="1" max="8" value="${b.workers}"></label></div>
  <label class="actions"><input id="d-learn" type="checkbox" ${b.learning ? "checked" : ""}>Reinforcement learning</label>
  <label class="actions"><input id="d-watch" type="checkbox">Watch leading design</label>
@@ -509,6 +533,8 @@ export function progress(s: Study) {
   );
   return `${changedEngine(s)}${fact(caps(s.status), elapsed(s.elapsed) + " / " + elapsed(s.seconds))}<progress max="${s.seconds}" value="${Math.min(s.seconds, s.elapsed)}"></progress>
  ${fact("Generation", s.generation)}${fact("Tested", s.tested)}
+ ${s.generated ? fact("Generated designs", s.generated) + fact("Retained joint layouts", s.retainedGraphs ?? 0) : ""}
+ ${s.tasks?.length ? fact("Tasks", s.tasks.map(taskName).join(" · ")) : ""}
  ${s.message ? `<p class="${s.status === "failed" ? "warning" : "muted"}">${html(s.message)}</p>` : ""}
  ${s.history.length ? `<svg viewBox="0 0 294 54" width="100%" role="img" aria-label="Best completion fraction by generation"><path d="M0 2 H292 M0 26 H292 M0 50 H292" stroke="#c6c9c6"/><polyline points="${points.join(" ")}" fill="none" stroke="#126353" stroke-width="2"/><circle cx="290" cy="${50 - s.history.at(-1)! * 48}" r="3" fill="#126353"/></svg>${fact("Best completion", pct(s.history.at(-1)!))}` : ""}
  ${energy.length ? fact("Screening · Wh / task", num(energy[0], 6) + " → " + num(energy.at(-1)!, 6)) : ""}
@@ -516,14 +542,14 @@ export function progress(s: Study) {
  <div class="actions">${actions.map((a) => `<button data-study-action="${a}">${a === "extend" ? "Add selected budget" : caps(a)}</button>`).join("")}</div>`;
 }
 export function candidateLabel(c: Candidate, i: number) {
-  return `#${i + 1} · ${c.spec.base === "walker" ? c.spec.legs + " legs / " + c.spec.linkage : c.spec.arms ? c.spec.armType + " × " + c.spec.arms : c.spec.base} · ${c.spec.motors} motors · ${pct(c.success)}`;
+  return `#${i + 1} · ${c.spec.base === "walker" ? c.spec.legs + " legs / " + (c.spec.linkage === "morph" ? "generated" : c.spec.linkage) : c.spec.arms ? (c.spec.armType === "morph" ? "generated arm" : c.spec.armType) + " × " + c.spec.arms : c.spec.base} · ${c.spec.motors} motors · ${pct(c.success)}`;
 }
 export function candidates(s?: Study) {
   if (!s?.candidates.length) return "";
   return `<h3 class="fw-heading">Alternatives</h3><div class="section">
  <button id="d-compare">Compare finalists</button>
- ${s.compatible !== false && s.status === "complete" && s.candidates[0].success > 0 && !s.candidates[0].violations.length ? "<p>Recommended · #1</p>" : ""}
- ${s.candidates.map((c, i) => `<button class="item" data-candidate="${html(c.id)}"><span>${html(candidateLabel(c, i))}</span><span>${num(c.mass, 2)} kg</span></button>`).join("")}
+ ${s.compatible !== false && s.status === "complete" && s.candidates[0].success === 1 && !s.candidates[0].profiles?.some((p) => p.nominal === false) && !s.candidates[0].violations.length ? "<p>Recommended · #1</p>" : ""}
+ ${s.candidates.map((c, i) => `<button class="item" data-candidate="${html(c.id)}"><span>${html(candidateLabel(c, i))}</span><span>${num(c.mass, 2)} kg</span></button>${breakdown(c)}`).join("")}
  </div>`;
 }
 function evidence(c: Candidate, s: Spec) {
@@ -533,9 +559,10 @@ function evidence(c: Candidate, s: Spec) {
   ${(c.outcomes ?? [])
     .map(
       (o) => `<div class="d-outcome">
-  ${fact("Seed " + o.seed, o.success ? "Success" : o.reason)}
+  ${fact((o.task ? taskName(o.task) + " · " : "") + "Seed " + o.seed, o.success ? "Success" : o.reason)}
   ${o.conditions?.targetOffset ? fact("Target shift · XYZ", o.conditions.targetOffset.map((v) => dim(v, s)).join(" / ") + " " + s.units) : ""}
   ${o.error != null ? fact("Tip error / energy", num(o.error / lengthUnit(s), 4) + " " + s.units + " / " + num(o.wh, 6) + " Wh") : fact("Forward / energy", dim(o.distance, s) + " " + s.units + " / " + num(o.wh, 4) + " Wh")}
+  ${o.task === "jump" && o.jump !== undefined ? fact("Jump height", dim(o.jump, s) + " " + s.units) : ""}
   ${o.steps !== undefined ? fact("Steps / flights", o.steps + " / " + o.flights) : ""}
   ${fact("Heading / tilt", num((o.heading * 180) / Math.PI, 1) + "° / " + num((o.tilt * 180) / Math.PI, 1) + "°")}</div>`,
     )
@@ -547,24 +574,42 @@ export function comparison(pair: Candidate[], s: Spec, validation: boolean) {
     `<tr><td>${label}</td>${pair.map((c) => `<td>${html(get(c))}</td>`).join("")}</tr>`;
   return `<table class="d-bom"><thead><tr><th>${validation ? "Held-out trials" : "Screening"}</th><th>A</th>${pair[1] ? "<th>B</th>" : ""}</tr></thead><tbody>
  ${cell("Success", (c) => (c.trials ? Math.round(c.success * c.trials) + "/" + c.trials : "Rejected"))}
- ${cell("Lower bound", (c) => pct(c.score))}
+ ${Array.from(new Set(pair.flatMap((c) => c.profiles?.map((p) => p.task) ?? [])))
+   .map((key) =>
+     cell(html(taskName(key)), (c) => {
+       const p = c.profiles?.find((t) => t.task === key);
+       return p ? p.passed + "/" + p.trials : "—";
+     }),
+   )
+   .join("")}
+ ${pair.some((c) => c.profiles?.some((p) => p.nominal !== undefined)) ? cell("Nominal", (c) => (c.profiles?.length ? c.profiles.filter((p) => p.nominal).length + "/" + c.profiles.length : "—")) : ""}
+ ${cell(pair[0].profiles?.length ? "Mean lower bound" : "Lower bound", (c) => pct(c.score))}
  ${cell("Wh / task", (c) => num(c.wh, 6))}
  ${cell("Mass · kg", (c) => num(c.mass, 3))}
  ${cell("Cost", (c) => money(c.cost))}
  ${cell("Motors", (c) => String(c.spec.motors))}
- ${pair.some((c) => c.spec.arms) ? cell("Arm", (c) => (c.spec.arms ? readable(c.spec.armType) + " × " + (c.spec.armMotors || 3) : "—")) + cell("Reach · " + s.units, (c) => (c.spec.arms ? dim(c.spec.reach, s) : "—")) + cell("Link split / anchor", (c) => (c.spec.armMotors > 3 ? num(c.spec.armShape, 3) : "—")) : ""}
+ ${pair.some((c) => c.spec.arms) ? cell("Arm", (c) => (c.spec.arms ? readable(c.spec.armType) + " × " + (c.spec.armMotors || 3) : "—")) + cell("Reach · " + s.units, (c) => (c.spec.arms ? dim(c.spec.reach, s) : "—")) + cell("Link split / anchor", (c) => (c.spec.armMotors > 3 && c.spec.armType !== "morph" ? num(c.spec.armShape, 3) : "—")) : ""}
+ ${pair.some((c) => c.limbs?.length) ? cell("Distal motors · g", (c) => (c.limbs?.length ? num(1000 * c.limbs.reduce((v, l) => v + l.distalKg, 0), 1) : "—")) : ""}
  ${cell("Reduction", (c) => num(c.spec.ratio, 3) + "×")}
  ${cell("Material", (c) => readable(c.spec.material))}
  ${cell("Chassis · " + s.units, (c) => [c.spec.length, c.spec.width, c.spec.height].map((v) => dim(v, s)).join(" × "))}
- ${pair.some((c) => c.spec.base === "walker") ? cell("Links · " + s.units, (c) => (c.spec.base === "walker" ? [c.spec.upper, c.spec.lower, c.spec.crank].map((v) => dim(v, s)).join(" / ") : "—")) : ""}
+ ${pair.some((c) => c.spec.base === "walker") ? cell("Links · " + s.units, (c) => (c.spec.base === "walker" ? [c.spec.upper, c.spec.lower, ...(["rrr", "morph"].includes(c.spec.linkage) ? [] : [c.spec.crank])].map((v) => dim(v, s)).join(" / ") : "—")) : ""}
  ${cell("Design ID", (c) => c.id)}
  ${cell("Topology", (c) => c.topology.slice(0, 9))}
- ${cell("Parent", (c) => c.parent || "Seed")}
+ ${cell("Parent", (c) => (c.mate ? c.parent + " × " + c.mate : c.parent || "Seed"))}
  </tbody></table>
  ${pair
    .map(
      (c, i) =>
-       `<div class="section"><p><strong>${i ? "B" : "A"}</strong> · ${html(c.reason)}</p>${evidence(c, s)}${c.violations
+       `<div class="section"><p><strong>${i ? "B" : "A"}</strong> · ${html(c.reason)}</p>${(
+         c.profiles ?? []
+       )
+         .filter((p) => p.nominal === false)
+         .map(
+           (p) =>
+             `<p class="warning">Nominal ${html(taskName(p.task))} · ${html(p.nominalReason ?? "Failed")}</p>`,
+         )
+         .join("")}${evidence(c, s)}${mechanism(c.limbs, s, i ? "B · " : "A · ")}${c.violations
          .filter((v) => v !== c.reason)
          .map((v) => `<p class="warning">${html(v)}</p>`)
          .join(

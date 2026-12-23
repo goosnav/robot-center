@@ -2,6 +2,7 @@ import type { Spec, Starts } from "./design-model";
 import { html } from "./model";
 
 export const legTypes: Record<string, string> = {
+  morph: "Generated legs",
   rrr: "Direct R–R–R",
   fivebar: "Parallel five-bar",
   spider: "Radial spider",
@@ -15,7 +16,7 @@ export const legTypes: Record<string, string> = {
   auto: "Automatic",
 };
 export const articulated = (s: Spec) =>
-  s.base === "walker" && ["rrr", "spider", "fivebar"].includes(s.linkage);
+  s.base === "walker" && ["rrr", "spider", "fivebar", "morph"].includes(s.linkage);
 export function tuned(starts: Starts, linkage: string, task: string, legs: number): Partial<Spec> {
   return {
     base: "walker",
@@ -23,7 +24,7 @@ export function tuned(starts: Starts, linkage: string, task: string, legs: numbe
     legs,
     motors: 0,
     task,
-    ...starts[linkage][task][legs === 2 ? "2" : "4"],
+    ...starts[linkage === "morph" ? "rrr" : linkage][task][legs === 2 ? "2" : "4"],
   };
 }
 export const firstConcept = "Direct quadruped";
@@ -32,6 +33,7 @@ export function chooseTask(s: Spec, task: string, starts: Starts) {
   if (task === "jump" && s.distance === 0.12) s.distance = 0.01;
   if (s.task === "jump" && s.distance === 0.01) s.distance = 0.12;
   s.task = task;
+  if (s.linkage === "morph") return;
   if (!articulated(s) || !["walk", "run"].includes(task)) return;
   const tuning = tuned(starts, s.linkage, task, s.legs);
   for (const k of ["frequency", "duty", "stride", "lift", "amplitude", "ratio"] as const) {
@@ -40,13 +42,15 @@ export function chooseTask(s: Spec, task: string, starts: Starts) {
 }
 export const labelFor = (s: Spec) =>
   s.base === "fixed"
-    ? s.armType === "parallel" && s.armMotors === 6
-      ? "Stewart platform"
-      : s.armType === "serial" && s.armMotors > 3
-        ? "Serial arm"
-        : s.arms === 2
-          ? "Dual arms"
-          : "Stationary arm"
+    ? s.armType === "morph"
+      ? "Generated arm"
+      : s.armType === "parallel" && s.armMotors === 6
+        ? "Stewart platform"
+        : s.armType === "serial" && s.armMotors > 3
+          ? "Serial arm"
+          : s.arms === 2
+            ? "Dual arms"
+            : "Stationary arm"
     : s.base === "walker"
       ? (legTypes[s.linkage] ?? "Walker")
       : s.base === "tracks"

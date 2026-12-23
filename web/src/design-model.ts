@@ -31,6 +31,16 @@ export interface Spec extends Record<Category, string> {
   arms: number;
   motors: number;
   legMotors: number;
+  armGenome: {
+    axis: string;
+    weight: number;
+    source: number;
+    home: number;
+    gain: number;
+    spring: number;
+    remote: boolean;
+  }[];
+  legGenome: Record<string, string | number>;
   armMotors: number;
   armShape: number;
   reachZ: number;
@@ -111,7 +121,22 @@ export type Joint = {
   type: "slide" | "hinge";
   limits: number[] | null;
 };
+export type Limb = {
+  kind: string;
+  count: number;
+  distalKg: number;
+  joints: {
+    name: string;
+    axis: string;
+    drive: string;
+    length: number;
+    spring: number;
+    remote: boolean;
+    passive: boolean;
+  }[];
+};
 export type Report = {
+  limbs?: Limb[];
   layout?: {
     fits: boolean;
     clearance: number;
@@ -184,8 +209,21 @@ export type Design = {
 };
 export type Snapshot = { id: string; name: string; spec: Spec };
 export type Candidate = {
+  limbs?: Limb[];
+  profiles?: {
+    task: string;
+    settings: Partial<Spec>;
+    passed: number;
+    nominal?: boolean;
+    nominalReason?: string;
+    trials: number;
+    reason: string;
+  }[];
+  mate?: string;
   lineage?: string[];
   outcomes?: {
+    task?: string;
+    jump?: number;
     heading: number;
     tilt: number;
     steps?: number;
@@ -212,6 +250,7 @@ export type Candidate = {
   score: number;
 };
 export type Study = {
+  tasks?: string[];
   engineVersion?: string;
   compatible?: boolean;
   spec: Spec;
@@ -224,6 +263,8 @@ export type Study = {
   workers: number;
   generation: number;
   tested: number;
+  generated?: number;
+  retainedGraphs?: number;
   message: string;
   history: number[];
   energyHistory?: (number | null)[];
@@ -231,6 +272,7 @@ export type Study = {
 };
 export type Starts = Record<string, Record<string, Record<string, Partial<Spec>>>>;
 export type Library = {
+  examples?: { spec: Spec; profiles: NonNullable<Candidate["profiles"]> }[];
   starts: Starts;
   defaults: Spec;
   catalog: Catalog;

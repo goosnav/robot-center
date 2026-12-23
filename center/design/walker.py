@@ -48,6 +48,10 @@ def _phase(s, i):
 
 
 def articulated(s):
+    if s["linkage"] == "morph":
+        from . import morph_leg
+
+        return morph_leg
     if s["linkage"] == "spider":
         from . import spider
 

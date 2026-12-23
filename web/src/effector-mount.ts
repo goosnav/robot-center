@@ -19,7 +19,7 @@ export async function mount({ spec: e, report: r }: Preview) {
   const compatible =
     robot &&
     robot.arms &&
-    robot.armMotors !== 3 &&
+    (robot.armMotors !== 3 || robot.armType === "morph") &&
     robot.armType !== "scara" &&
     !["pick", "carry"].includes(robot.task);
   dialog(
@@ -30,7 +30,7 @@ export async function mount({ spec: e, report: r }: Preview) {
   ${compatible ? `<option value="current">${html(robot.name)} · current</option>` : ""}
   <option value="serial">New 5-axis serial arm</option>
   <option value="parallel">New 6-axis parallel arm</option></select></label>
-  ${robot && !compatible ? "<p>This draft needs a 4–6 axis serial or 6-axis parallel positioning arm to accept a tool.</p>" : ""}
+  ${robot && !compatible ? "<p>This draft needs a generated, 4–6 axis serial or 6-axis parallel positioning arm to accept a tool.</p>" : ""}
   <div id="e-budget" aria-live="polite"></div>
   <label class="actions" id="e-load-row"><input type="checkbox" id="e-load" checked>Use ${num(e.mass * 1000, 1)} g per arm for the reach test</label>
   <p>The robot positions the tool ${drives(e) ? "with open jaws" : "with vacuum off"}. Test the grasp separately here.</p>

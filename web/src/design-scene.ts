@@ -1,4 +1,5 @@
 import { solid } from "./solid";
+import { ReachCloud } from "./design-workspace";
 import * as T from "three";
 import { $, clamp, html, input, num, set } from "./model";
 import { Viewport, applyPose, clearGroup } from "./viewport";
@@ -67,6 +68,7 @@ function caption(p: XY, value: string, color = ink) {
 class Assembly {
   group = new T.Group();
   origin = new T.Vector3();
+  clouds = new Map<string, ReachCloud>();
   parts: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   frame: Frame;
   bounds = new T.Box3();
@@ -119,6 +121,7 @@ export class DesignScene {
   layer: Layer = "Dimensions";
   time = 0;
   solution?: Solution;
+  private showCloud = true;
   edit = false;
   isolate = "";
   private handles: Tool[] = [];
@@ -217,6 +220,7 @@ export class DesignScene {
   }
   private reset() {
     for (const a of this.assemblies) {
+      for (const cloud of a.clouds.values()) cloud.dispose();
       this.v.scene.remove(a.group);
       clearGroup(a.group);
     }
@@ -262,10 +266,43 @@ export class DesignScene {
     if (fit) this.v.fit();
     this.draw(0);
   }
+  toggleWorkspace(show: boolean) {
+    this.showCloud = show;
+    if (this.solution) this.draw();
+  }
+  private workspace(a: Assembly) {
+    // The chassis pose keeps each workspace attached during replay and comparison.
+    const m = a.model;
+    const base = m.geoms.findIndex((g) => g.name === "chassis");
+    if (base < 0) return false;
+    let changed = false;
+    for (let i = 1; i <= m.spec.arms; i++) {
+      const part = "arm" + i;
+      const enabled = this.solution
+        ? this.showCloud && this.solution.part === part
+        : this.layer === "Workspace";
+      let cloud = a.clouds.get(part);
+      if (!cloud && !enabled) continue;
+      if (!cloud) {
+        cloud = new ReachCloud(m.spec, part, () => {
+          this.draw();
+        });
+        a.clouds.set(part, cloud);
+        a.group.add(cloud);
+      }
+      const visible = enabled && !!cloud.geometry.getAttribute("position");
+      if (cloud.visible !== visible) changed = true;
+      cloud.visible = visible;
+      if (visible) applyPose(cloud, a.frame.poses[base]);
+    }
+    return changed;
+  }
   draw(t = this.time) {
     this.time = t;
+    let cloudChanged = false;
     for (const a of this.assemblies) {
       a.draw(t, this.layer, this.v.wire, this.isolate);
+      if (a.model.spec.arms && this.workspace(a)) cloudChanged = true;
       if (this.solution) {
         a.model.geoms.forEach((g, i) => {
           if (g.body === "world" || g.body === "payload") a.parts[i].visible = false;
@@ -282,6 +319,7 @@ export class DesignScene {
     const a = this.assemblies[0];
     if (!a) return;
     const { frame: f, model: m } = a;
+    if (cloudChanged) this.frameParts();
     const base = m.geoms.findIndex((g) => g.name === "chassis");
     if (base >= 0) {
       // Keep the moving feet inside the directional light's shadow volume.
@@ -329,6 +367,7 @@ export class DesignScene {
     const box = new T.Box3();
     for (const a of this.assemblies) {
       a.group.updateMatrixWorld(true);
+      for (const cloud of a.clouds.values()) if (cloud.visible) box.expandByObject(cloud);
       a.parts.forEach((p, i) => {
         if (p.visible && a.model.geoms[i].body !== "world") box.expandByObject(p);
       });
@@ -400,7 +439,7 @@ export class DesignScene {
       const axis = p.clone().sub(vec(f.joints[j("leg2_hip")]));
       if (s.linkage !== "spider") axis.y = 0;
       axis.normalize();
-      if (s.linkage === "rrr" || s.linkage === "spider")
+      if (s.linkage === "rrr" || s.linkage === "spider" || s.linkage === "morph")
         add("upper", "Upper", p, axis.x, axis.y, axis.z);
       else add("crank", "Crank", p, axis.x, 0, axis.z);
     }
@@ -547,11 +586,11 @@ export class DesignScene {
         }
       }
       if (this.layer === "Workspace") {
-        // Sweep end-effectors in the moving base frame, then map them into the current pose.
+        // Sweep feet in the moving base frame, then map them into the current pose.
         const q = rotation(pose),
           center = vec(pose);
         m.geoms.forEach((g, k) => {
-          if (!/sole|grip_pad/.test(g.name) || !a.parts[k].visible) return;
+          if (!/sole/.test(g.name) || !a.parts[k].visible) return;
           const trace = m.frames.map((frame) => {
             const b = frame.poses[base];
             return vec(frame.poses[k])
@@ -646,9 +685,15 @@ export class DesignScene {
         : "Simulate a legged concept to inspect its contacts",
       Joints: "Orange · powered    Blue · passive",
       Clearance: "Chassis to floor",
-      Workspace: m.result
-        ? "Sampled foot and tool travel in the chassis frame"
-        : "Simulate to trace the working area",
+      Workspace: s.arms
+        ? Array.from(a.clouds.values()).some((c) => c.failed)
+          ? "Tool workspace unavailable"
+          : "Green · Tool positions at sampled joint settings" +
+            (s.armType === "parallel" && s.armMotors === 6 ? " · Level platform" : "") +
+            " · No contact checks"
+        : m.result
+          ? "Sampled foot travel in the chassis frame"
+          : "Simulate to trace the working area",
       Power: m.result ? "Estimated electrical input over time" : "Estimated steady input",
       Torque: "Drive torque · " + num(f.watts) + " W input",
       Balance:
@@ -682,7 +727,11 @@ export class DesignScene {
         : this.solution
           ? this.solution.parts[this.solution.part] +
             " · " +
-            (this.solution.part === "drive" ? "1 s path" : this.solution.endpoint)
+            (this.solution.part === "drive" ? "1 s path" : this.solution.endpoint) +
+            (a.clouds.get(this.solution.part)?.visible
+              ? " · Green samples" +
+                (s.armType === "parallel" && s.armMotors === 6 ? " at level" : "")
+              : "")
           : (labels[this.layer] ?? ""),
     );
     if (input("d-tick")) set("d-tick", num(f.time, 2) + " s");

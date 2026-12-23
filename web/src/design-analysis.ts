@@ -2,6 +2,7 @@ import { $, button, html, input, num, request, set } from "./model";
 import { degrees, lengthUnit, type Spec, type Solution, type PoseQuery } from "./design-model";
 import { options } from "./design-panels";
 import type { DesignScene } from "./design-scene";
+import { WorkspaceMap, mapControls } from "./design-workspace";
 
 type Control = Solution["controls"][number];
 const factor = (c: Control, s: Spec) =>
@@ -25,6 +26,7 @@ function controls(a: Solution, s: Spec) {
   ${drive(a) ? "" : '<button id="k-isolate" aria-pressed="false">Isolate</button>'}
   <button id="k-reset">Reset</button></div>
   <p class="muted">Chassis frame · +X forward, +Y left, +Z up</p></div>
+  ${a.part.startsWith("arm") ? mapControls : ""}
   <h3 class="fw-heading">Forward kinematics · ${a.controls.length} DOF</h3>
   <div class="section">
   ${a.controls
@@ -53,8 +55,12 @@ function controls(a: Solution, s: Spec) {
   <div class="actions"><button type="submit" class="primary" id="k-solve">Solve target</button>
   <button type="button" id="k-use">Use current</button></div>
   <output id="k-error" role="status"></output>
-  <div id="k-plot"></div>
-  <p class="muted">${drive(a) ? "Axle midpoint over one second" : (leg(a) ? (["rrr", "spider", "fivebar"].includes(s.linkage) ? "Reference foot path · X/Z" : "Foot path at current lift") : "Reachable tool positions") + " · Select a point to solve"}</p>
+  ${
+    a.part.startsWith("arm")
+      ? ""
+      : `<div id="k-plot"></div>
+  <p class="muted">${drive(a) ? "Axle midpoint over one second" : (["rrr", "spider", "fivebar", "morph"].includes(s.linkage) ? "Reference foot path · X/Z" : "Foot path at current lift") + " · Select a point to solve"}</p>`
+  }
   </form>
   <h3 class="fw-heading">Sensitivity · Jacobian</h3>
   <div class="section"><div id="k-jacobian"></div><div id="k-notes"></div></div>`;
@@ -89,7 +95,7 @@ function plot(a: Solution, s: Spec, select: (p: number[]) => void) {
   <text x="44" y="152">${label(cx - 130 / k)}</text>
   <text x="174" y="152" text-anchor="middle">+${"XYZ"[u]} (${s.units})</text>
   <text x="304" y="152" text-anchor="end">${label(cx + 130 / k)}</text>
-  <polyline points="${path.map((p) => num(x(p), 2) + "," + num(y(p), 2)).join(" ")}" fill="${a.part.startsWith("arm") ? "#05679d19" : "none"}" stroke="#05679d" stroke-width="1.7"/>
+  <polyline points="${path.map((p) => num(x(p), 2) + "," + num(y(p), 2)).join(" ")}" fill="none" stroke="#05679d" stroke-width="1.7"/>
   ${drive(a) ? `<circle cx="${x(path[0])}" cy="${y(path[0])}" r="4" fill="#365568"/>` : ""}
   ${t && inside ? `<path d="M${x(t)} ${y(t)}L${x(dot)} ${y(dot)}" stroke="#b73e09" stroke-dasharray="3 2"/><circle cx="${x(t)}" cy="${y(t)}" r="8" fill="none" stroke="#b73e09" stroke-width="2"/>` : ""}
   <circle cx="${x(dot)}" cy="${y(dot)}" r="5" fill="#b73e09" stroke="white" stroke-width="1.5"/>
@@ -131,6 +137,7 @@ function equations(a: Solution) {
  * parameter, change a stored trial or send a hardware control request. */
 export class Kinematics {
   private pose?: Solution;
+  private workspace?: WorkspaceMap;
   private alive = true;
   private busy = false;
   private pending?: PoseQuery;
@@ -245,14 +252,22 @@ export class Kinematics {
     if (this.alive) $("k-panel").setAttribute("aria-busy", "false");
     this.busy = false;
   }
-  private inverse(target: number[]) {
+  private inverse(target: number[], hint?: number[]) {
     this.pause();
     const a = this.pose!;
-    this.update({ part: a.part, inputs: a.controls.map((c) => c.value), target });
+    this.update({ part: a.part, inputs: hint ?? a.controls.map((c) => c.value), target });
   }
   private bind(a: Solution) {
     const s = this.spec;
     $("k-panel").innerHTML = controls(a, s);
+    this.workspace = a.part.startsWith("arm")
+      ? new WorkspaceMap(
+          this.scene.assemblies[0].model.spec,
+          a,
+          (target, hint) => this.inverse(target, hint),
+          (visible) => this.scene.toggleWorkspace(visible),
+        )
+      : undefined;
     this.placeSheet();
     $("k-part").onchange = () => {
       this.pause();
@@ -297,6 +312,7 @@ export class Kinematics {
     $("k-form").oninput = () => {
       this.pause();
       set("k-error", "Target edited · Solve to update");
+      if (this.workspace) set("w-result", "Target edited · Solve to update");
     };
     $("k-form").onsubmit = (e) => {
       e.preventDefault();
@@ -368,12 +384,18 @@ export class Kinematics {
         ? "Target reached"
         : drive(a)
           ? "Rate limited · Error   " + vector(a.error!)
-          : "Outside reach · Miss " + Number((a.distance! / unit).toPrecision(4)) + " " + s.units;
+          : (this.workspace && a.controls.length > 2 && !this.workspace.outside(a.target!)
+              ? "No solution found · Miss "
+              : "Outside reach · Miss ") +
+            Number((a.distance! / unit).toPrecision(4)) +
+            " " +
+            s.units;
     set("k-error", error);
     $("k-error").className = inverse && !a.reached ? "warning" : "";
     $("k-notes").innerHTML = a.notes.map((note) => `<p class="muted">${html(note)}</p>`).join("");
     $("k-jacobian").innerHTML = jacobian(a, s);
-    plot(a, s, (p) => this.inverse(p));
+    if (this.workspace) this.workspace.update(a, error);
+    else plot(a, s, (p) => this.inverse(p));
     if (!$("k-go")) {
       $("d-readout").innerHTML =
         '<button id="k-go">Equations</button><span id="k-endpoint"></span><span id="k-coords"></span><span class="warning" id="k-singular" hidden>Singular pose</span>';

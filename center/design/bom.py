@@ -21,6 +21,14 @@ def deck_motors(s):
         external += s["driveMotors"]
     if s["armType"] == "serial" and s["armMotors"] > 3:
         external += s["arms"] * s["armMotors"]
+    if s.get("legGenome"):
+        from .morph_leg import outboard
+
+        external += outboard(s)
+    if s.get("armGenome"):
+        from .morph_arm import outboard
+
+        external += outboard(s)
     return s["motors"] - s.get("toolMotors", 0) - external
 
 
@@ -271,7 +279,7 @@ def generate(s, m, scene, mass):
             "One spherical connection per strut at the tool plate.",
         )
     elif arms:
-        spatial = s["armMotors"] > 3
+        spatial = s["armMotors"] > 3 or s["armType"] == "morph"
         count = sum(
             m.joint(j).name.startswith("arm")
             and not (s.get("effector") and "_tool_" in m.joint(j).name)
@@ -362,4 +370,48 @@ def generate(s, m, scene, mass):
         kit["channelPrice"] * n,
         f"One channel per motor. Output ratio {s['ratio']:g} to 1. Verify gearing separately.",
     )
+    if s.get("legGenome") or s.get("armGenome"):
+        from .morphology import structure
+
+        for limb in structure(s):
+            for joint in limb["joints"]:
+                qty = limb["count"]
+                if limb["kind"] == "Arm" and joint["passive"]:
+                    row(
+                        "Transmission",
+                        joint["name"] + " follower",
+                        qty,
+                        0.0,
+                        qty * 3.5,
+                        joint["drive"]
+                        + ". Verify gear ratio and backlash. Mass in link solids.",
+                    )
+                if "slide" in joint["axis"].lower():
+                    row(
+                        "Transmission",
+                        limb["kind"] + " · " + joint["name"] + " linear guide",
+                        qty,
+                        0.0,
+                        qty * 4.0,
+                        "Include guide and carriage. Powered slides require a drive rack. Mass in structural allowance.",
+                    )
+                if joint["spring"] > 0:
+                    unit = "N/m" if "slide" in joint["axis"].lower() else "N·m/rad"
+                    row(
+                        "Compliance",
+                        limb["kind"] + " · " + joint["name"] + " spring",
+                        limb["count"],
+                        0.0,
+                        1.75 * limb["count"],
+                        f"Stiffness {joint['spring']:.4g} {unit}. Check available stroke, fatigue and preload. Mass in structural allowance.",
+                    )
+                if joint["remote"]:
+                    row(
+                        "Transmission",
+                        limb["kind"] + " · " + joint["name"] + " remote drive",
+                        limb["count"],
+                        0.0,
+                        5 * limb["count"],
+                        "Drum, line, guides and tensioning allowance. Verify routing, slack and load. Mass in structural allowance.",
+                    )
     return rows, fabrication

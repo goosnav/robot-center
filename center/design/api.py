@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
 from fastapi import APIRouter, Query
 from fastapi.responses import Response
@@ -13,13 +14,14 @@ from .engine import preview, trial
 from .spec import CATALOG, DEFAULTS, validate
 from .starts import ALL_STARTS
 from .stride import phase
+from .workspace import WorkspaceRequest, workspace
 
 
 def with_schedule(model):
     s = model["spec"]
     if (
         s["base"] == "walker"
-        and s["linkage"] in ("rrr", "fivebar", "spider")
+        and s["linkage"] in ("rrr", "fivebar", "spider", "morph")
         and s["task"] != "jump"
     ):
         model["phases"] = [phase(s, i) for i in range(s["legs"])]
@@ -43,7 +45,17 @@ def install(app):
             key=lambda f: f.stat().st_mtime,
             reverse=True,
         )
+        examples = read(
+            Path(__file__).resolve().parents[2] / "evidence" / "joint-search.json", {}
+        )
         return {
+            "examples": [
+                {
+                    "spec": study["winner"]["spec"],
+                    "profiles": study["winner"]["profiles"],
+                }
+                for study in examples.get("studies", [])
+            ],
             "defaults": DEFAULTS,
             "starts": ALL_STARTS,
             "catalog": CATALOG,
@@ -55,14 +67,18 @@ def install(app):
     def feasible_layouts(body: dict):
         from .search import layouts
 
-        mode = body.get("discovery", "both")
-        if mode not in ("families", "both", "novel"):
+        mode = body.get("discovery", "discover")
+        if mode not in ("families", "both", "novel", "discover", "invent", "scratch"):
             raise ValueError("Unknown search mode")
         return layouts(validate(body.get("spec")), mode)
 
     @api.post("/designs/preview")
     def show(body: dict):
         return with_schedule(preview(body))
+
+    @api.post("/designs/workspace")
+    def map_arm(body: WorkspaceRequest):
+        return workspace(body)
 
     @api.post("/designs/analysis")
     def analysis(body: AnalysisRequest):

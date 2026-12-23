@@ -1,3 +1,17 @@
+#d-examples {
+  max-height: min(51vh, 392px);
+}
+.d-reference {
+  padding: 6px;
+}
+.d-reference .actions {
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.d-reference + .d-reference {
+  border-top: 1px solid var(--line);
+}
+
 #d-layer {
   flex: none;
 }
@@ -236,7 +250,8 @@
 #d-progress .actions:empty {
   display: none;
 }
-#d-pair #d-conditions {
+#d-pair #d-conditions,
+#d-pair .d-field:has(#d-task-replay) {
   grid-template-columns: 62px minmax(0, 1fr);
 }
 .d-outcome {
@@ -426,4 +441,42 @@
 }
 [data-layout="mobile"] #k-jump {
   max-width: none;
+}
+
+.d-challenges {
+  border: 1px solid var(--line);
+  padding: 7px 9px;
+  margin: 0;
+  min-inline-size: 0;
+}
+.d-challenges > div,
+.d-counts {
+  display: flex;
+  gap: 5px 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.d-challenges label:not(.d-field) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 3px;
+}
+.d-challenges input[type="checkbox"] {
+  margin: 0;
+}
+.d-challenges .d-field {
+  margin-top: 5px;
+}
+.d-counts {
+  font-size: 11px;
+  padding: 0 4px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.d-structure {
+  margin-block: 5px;
+}
+.d-structure small {
+  font-size: 11px;
 }

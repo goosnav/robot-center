@@ -56,7 +56,9 @@ def compile_design(spec, seed=0):
     node(
         root,
         "option",
-        timestep=".002",
+        # Generated cable pairs and sprung joints can oscillate too fast
+        # for 2 ms steps. Keep the 100 Hz controller independent of this.
+        timestep=".001" if s["legGenome"] else ".002",
         integrator="implicitfast",
         cone="elliptic",
         gravity=vec([-gravity * math.sin(incline), 0, -gravity * math.cos(incline)]),
@@ -138,6 +140,8 @@ def compile_design(spec, seed=0):
             mass=str(s["payload"]),
             rgba=".9 .63 .24 1",
         )
+    if s["legGenome"]:
+        s["_tendon"] = node(root, "tendon")
     actuator = node(root, "actuator")
     equality = node(root, "equality")
     contact = node(root, "contact")
@@ -146,6 +150,7 @@ def compile_design(spec, seed=0):
         from . import manipulator
 
         manipulator.build(body, actuator, equality, contact, world, s)
+    s.pop("_tendon", None)
     xml = ET.tostring(root, encoding="unicode")
     m = mj.MjModel.from_xml_string(xml)
     return s, xml, m
@@ -188,6 +193,7 @@ def simulate(s, m, record=False, commands=None):
     max_z = s["z"]
     fallen = False
     air = longest = 0
+    launched = False
     tilt = closure = travel = 0.0
     penetration = 0.0
     chassis = m.geom("chassis").id
@@ -209,6 +215,9 @@ def simulate(s, m, record=False, commands=None):
     replay_step = 4
     if s["task"] in ("walk", "run"):
         replay_step = 2 if count > 800 or count * m.ngeom > 60000 else 1
+    substeps = round(0.01 / m.opt.timestep)
+    if commands is not None:
+        commands["substeps"] = substeps
     for i in range(count):
         forward, turn = 1.0, 0.55 if s["task"] == "turn" else 0.0
         if s["task"] == "turn" and s["base"] in ("wheels", "tracks"):
@@ -242,7 +251,7 @@ def simulate(s, m, record=False, commands=None):
             commands["commands"].append(
                 (d.ctrl.tolist(), d.xfrc_applied[base, :2].tolist())
             )
-        mj.mj_step(m, d, nstep=5)
+        mj.mj_step(m, d, nstep=substeps)
         if not d.time > i * 0.01 or not np.isfinite(d.qpos).all():
             bad = True
             break
@@ -254,8 +263,14 @@ def simulate(s, m, record=False, commands=None):
         fallen = fallen or d.xmat[base, 8] < 0.45
         tilt = max(tilt, math.acos(float(np.clip(d.xmat[base, 8], -1, 1))))
         if s["task"] == "jump":
-            air = 0 if scene.floor in d.contact.geom else air + 1
-            longest = max(longest, air)
+            # Require floor contact both before launch and after flight. Single
+            # support samples are valid here, unlike sustained running steps.
+            if scene.floor in d.contact.geom:
+                longest = max(longest, air)
+                launched = True
+                air = 0
+            elif launched:
+                air += 1
         clearance = min(
             clearance,
             float(d.xpos[base, 2] - np.abs(d.xmat[base, 6:]) @ m.geom_size[chassis]),
@@ -324,7 +339,6 @@ def simulate(s, m, record=False, commands=None):
     if contacts is not None:
         evidence = contacts.result(s["task"], record)
         if s["task"] == "jump":
-            # Preserve jump scoring, including the original one-shot air timer.
             evidence.pop("airborne", None)
         result.update(evidence)
     reason = ""
@@ -333,7 +347,7 @@ def simulate(s, m, record=False, commands=None):
         result.update(arm)
         reason = arm["reason"]
     elif s["task"] == "jump":
-        if longest < 3 or air or result["jump"] < s["distance"]:
+        if result["airborne"] < 0.03 or air or result["jump"] < s["distance"]:
             reason = "Jump height or landing missed"
     elif s["task"] == "turn":
         if yaw < 0.25 or math.hypot(x, y) < s["distance"]:

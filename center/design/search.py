@@ -8,6 +8,7 @@ import mujoco as mj
 import numpy as np
 from cmaes import CMA
 
+from . import challenges, discovery
 from .allocation import JOINT_DRIVES, MAX_MOTORS, allocations
 from .engine import compile_design, simulate
 from .engineering import report
@@ -71,6 +72,8 @@ def assess(job):
         progress=0.0,
         outcomes=[],
     )
+    if c.get("tasks"):
+        return challenges.evaluate(c, seeds, assess, confidence)
     try:
         spec = c["spec"]
         s, _, m = compile_design(spec)
@@ -87,13 +90,18 @@ def assess(job):
         scene = Scene(m)
         scene.sample(d)
         r = report(s, m, scene, d.subtree_com[scene.base].tolist())
-        c.update(mass=r["mass"], cost=r["cost"], violations=r["violations"])
+        c.update(
+            limbs=r.get("limbs", []),
+            mass=r["mass"],
+            cost=r["cost"],
+            violations=r["violations"],
+        )
         if r["violations"]:
             c["reason"] = r["violations"][0]
             return c
         results = []
-        for seed in seeds:
-            if seed:
+        for index, seed in enumerate(seeds):
+            if index or seed:
                 s, _, m = compile_design(spec, seed)
             q = simulate(s, m)
             results.append(q)
@@ -119,6 +127,7 @@ def assess(job):
                         "error",
                         "reason",
                         "wh",
+                        "jump",
                         "heading",
                         "tilt",
                         "conditions",
@@ -134,6 +143,11 @@ def assess(job):
                     if key in r
                 }
                 | {"seed": seed}
+                | (
+                    {"limits": r["report"]["violations"]}
+                    if candidate.get("_suite")
+                    else {}
+                )
                 for r, seed in zip(results, seeds)
             ],
         )
@@ -203,14 +217,10 @@ def architectures(s, mode):
 
 def layouts(s, mode):
     """Enumerate the actual discrete search space, before geometric checks."""
-    by_family = {}
-    for (base, family), triples in architectures(s, mode).items():
-        for legs, arms, total in triples:
-            for kind, per, drive, _ in allocations(s, base, family, legs, arms, total):
-                key = (base, family if base == "walker" else "", kind if arms else "")
-                by_family.setdefault(key, set()).add(
-                    (legs if base == "walker" else 0, arms, per, drive, total)
-                )
+    if mode in discovery.MODES:
+        by_family = discovery.space(s, mode, architectures)
+    else:
+        by_family = _catalog(s, mode)
     return [
         {
             "base": base,
@@ -221,6 +231,18 @@ def layouts(s, mode):
         }
         for (base, family, kind), items in by_family.items()
     ]
+
+
+def _catalog(s, mode):
+    by_family = {}
+    for (base, family), triples in architectures(s, mode).items():
+        for legs, arms, total in triples:
+            for kind, per, drive, _ in allocations(s, base, family, legs, arms, total):
+                key = (base, family if base == "walker" else "", kind if arms else "")
+                by_family.setdefault(key, set()).add(
+                    (legs if base == "walker" else 0, arms, per, drive, total)
+                )
+    return by_family
 
 
 def design_key(c):
@@ -238,6 +260,10 @@ def design_key(c):
 
 
 def starter(p):
+    if p["linkage"] == "morph":
+        if p["motors"] == 2 and p["legs"] == 4:
+            return dict(ALL_STARTS["rrr"]["walk"]["4"], frequency=2.484, stride=0.02976)
+        p = dict(p, linkage="rrr", task="run" if p["task"] == "run" else "walk")
     if (
         p["base"] == "walker"
         and p["linkage"] in ALL_STARTS
@@ -268,7 +294,7 @@ def discrete(s, rng, index, mode, options=None, seed_family=None):
     p["legs"], p["arms"], p["motors"] = choose(options[base, family])
     if base == "walker" and family == "novel" and index:
         p["genes"] = rng.integers(0, 8, size=8).tolist()
-    if base == "walker" and family in JOINT_DRIVES:
+    if base == "walker" and (family in JOINT_DRIVES or family == "morph"):
         if seed_family:
             for key, value in starter(p).items():
                 if key not in s["locks"] and key != "gait":
@@ -292,15 +318,15 @@ def bounds(s, p):
     keys = ["length", "width", "height", "ratio"]
     if p["base"] == "walker":
         keys += ["upper", "lower", "frequency", "phase", "amplitude"]
-        if p["linkage"] != "rrr":
+        if p["linkage"] not in ("rrr", "morph"):
             keys += ["crank"]
-        if p["linkage"] in JOINT_DRIVES:
+        if p["linkage"] in JOINT_DRIVES or p["linkage"] == "morph":
             keys += ["stride", "lift", "duty"]
     if p["base"] in ("wheels", "tracks"):
         keys += ["radius"]
     if p["arms"]:
         keys += ["reach"]
-        if p["armMotors"] > 3:
+        if p["armMotors"] > 3 and p["armType"] != "morph":
             keys += ["armShape"]
     initial = starter(p)
     limits = {}
@@ -367,11 +393,21 @@ def population(r):
             {
                 "id": f"{gen + 1}.{len(pop) + 1}",
                 "spec": p,
+                "tuning": parent.get("tuning", {}) if prior else {},
                 "parent": prior,
                 "lineage": lineage,
             }
         )
 
+    if (
+        r["discovery"] in discovery.MODES
+        and (not parent or gen % 3 != 1)
+        and not (parent and r["learning"] and gen % 5 == 2 and gen % 3)
+    ):
+        space = discovery.space(spec, r["discovery"], architectures)
+        return discovery.breed(
+            r, elites, rng, space, bounds, discrete, fill, starter
+        ), None
     if parent and gen % 3:
         p = copy.deepcopy(parent["spec"])
         limits = bounds(spec, p)
@@ -416,6 +452,11 @@ def population(r):
             for point in samples:
                 add(fill(copy.deepcopy(p), limits, point), parent["id"])
             return pop, ("cma", key, opt, samples)
+    if r["discovery"] in discovery.MODES:
+        space = discovery.space(spec, r["discovery"], architectures)
+        return discovery.breed(
+            r, elites, rng, space, bounds, discrete, fill, starter
+        ), None
     options = architectures(spec, r["discovery"])
     # Preserve the first proposal and offer one tested timing/geometry seed
     # per compatible articulated mechanism. All pass through the same bounds.
@@ -472,6 +513,16 @@ def population(r):
 
 
 def score(c):
+    if c.get("tasks"):
+        return (
+            bool(c["violations"]),
+            -c.get("combinedWorst", c.get("worst", 0)),
+            -c.get("combinedSuccess", c["success"]),
+            -c.get("nominalPasses", 0),
+            -c["score"],
+            -c["progress"] if c["success"] < 1 else 0.0,
+            *rank(c)[2:],
+        )
     # Progress only breaks ties between failures during search.
     return (
         bool(c["violations"]),
@@ -487,9 +538,12 @@ def archive(state, c):
     group = design_key(c) + ":" + str(round(3 * max(0, c["progress"])))
     # Keep distinct link proportions even when two solutions share the same graph.
     s = c["spec"]
-    if s.get("armMotors", 0) > 3:
+    if s.get("armGenome"):
+        span = sum(g["weight"] for g in s["armGenome"])
+        group += f":arm{round(12 * s['armGenome'][0]['weight'] / span)}"
+    elif s.get("armMotors", 0) > 3:
         group += f":arm{round(12 * s['armShape'])}"
-    elif s.get("linkage") in JOINT_DRIVES:
+    elif s.get("linkage") in JOINT_DRIVES or s.get("legGenome"):
         group += f":leg{round(8 * s['upper'] / s['lower'])}"
     for metric in ("quality", "mass", "cost"):
         key = group + ":" + metric
@@ -550,6 +604,7 @@ def feedback(r, algo, results):
             "id": f"{r['generation'] + 1}.9",
             "spec": dict(parent["spec"], policy=np.clip(new, -2, 2).tolist()),
             "parent": parent["id"],
+            "tuning": parent.get("tuning", {}),
             "lineage": (parent.get("lineage", []) + [parent["id"]])[-64:],
         }
 
@@ -568,16 +623,28 @@ def advance(r, pool, stop):
     pop, algorithm = population(r)
     # Keep training conditions in the lower half of the simulation seed space.
     seeds = [0, 1 + (r["seed"] + 100) % (2**31 - 1)]
+    tests = {k: r[k] for k in ("tasks", "jumpHeight") if k in r}
+    for item in pop:
+        item.update(tests)
     results = batch(pool, pop, seeds, stop)
     if stop.is_set():
         return
     extra = feedback(r, algorithm, results)
     if extra:
+        extra.update(tests)
         results.extend(batch(pool, [extra], seeds, stop))
     for c in results:
         archive(r["state"], c)
     r["generation"] += 1
     r["tested"] += len(results)
+    r["generated"] = r.get("generated", 0) + sum(bool(c.get("limbs")) for c in results)
+    r["retainedGraphs"] = len(
+        {
+            c["topology"]
+            for c in r["state"]["archive"].values()
+            if c["topology"] != "Rejected"
+        }
+    )
     r["candidates"] = sorted(shortlist(r["state"])[:12], key=score)
     best = r["candidates"][0]
     r["history"] = (
@@ -601,6 +668,8 @@ def finalize(r, pool, stop, deadline):
     # Validation is separate from the archive to prevent training on holdouts.
     seeds = [2**31 + (5 * r["seed"] + i) % 2**31 for i in range(5)]
     for c in choices:
+        if c.get("tasks"):
+            c["holdout"] = True
         if c["spec"]["base"] == "tracks":
             c["spec"] = dict(c["spec"], belt=True)
     tested = []
@@ -612,7 +681,15 @@ def finalize(r, pool, stop, deadline):
     if not tested:
         return
     top = r["candidates"][0]
-    if top["violations"] or top["score"] == 0:
+    if top.get("profiles"):
+        passed = sum(p["passed"] for p in top["profiles"])
+        r["message"] = (
+            f"{len(tested)} designs · 5 unseen conditions per task. Best {passed}/{top['trials']} passes."
+        )
+        r["message"] += f" Nominal {top['nominalPasses']}/{len(top['profiles'])}."
+        if passed < top["trials"]:
+            r["message"] += " " + top["reason"]
+    elif top["violations"] or top["score"] == 0:
         r["message"] = "No successful, feasible design. " + top["reason"]
     else:
         r["message"] = (

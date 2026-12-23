@@ -196,8 +196,10 @@ def _build_leg(body, actuator, s, i, leg):
 
 
 def target(s, i, time, forward=1.0, turn=0.0):
-    leg = s["_rrr"][i]
-    d = drop(s)
+    return foot_path(s, s["_rrr"][i], i, time, drop(s), forward, turn)
+
+
+def foot_path(s, leg, i, time, d, forward, turn):
     if s["task"] == "jump":
         scale = min(0.14 * d, s["lift"])
         squat = clip(time / 0.18, 0, 1) - clip((time - 0.18) / 0.055, 0, 1)

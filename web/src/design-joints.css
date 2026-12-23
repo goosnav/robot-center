@@ -1,0 +1,23 @@
+.d-joint-editor .d-grid {
+  align-items: start;
+}
+.d-joint-editor summary > span {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.d-joint-editor details + details {
+  border-top: 1px solid var(--line);
+}
+.d-joint-editor .d-options {
+  margin-bottom: var(--gap);
+}
+.d-joint-editor .d-number input {
+  min-width: 0;
+}
+.d-joint-editor .d-joint-split {
+  display: grid;
+  gap: 3px;
+  margin-top: var(--gap);
+}

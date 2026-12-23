@@ -121,9 +121,22 @@ def report(s, m, scene, com, stats=None):
         joint_motors += s["driveMotors"]
     if s["armType"] == "serial" and s["armMotors"] > 3:
         joint_motors += s["armMotors"] * s["arms"]
-    warnings.append(
-        f"Motor mass model places {joint_motors} drives at their joints and {n - joint_motors} in the chassis."
-    )
+    if s.get("legGenome") or s.get("armGenome"):
+        warnings.append(
+            "Generated mechanism. Check bearings, preload, transmission routing, motor clearance and link stiffness before fabrication."
+        )
+        if s.get("armGenome"):
+            warnings.append(
+                "Remote arm drives use ideal unit-ratio transmission. Measure losses and backlash."
+            )
+        if s.get("legGenome") and s["legGenome"]["route"] != "direct":
+            warnings.append(
+                "Knee cable uses a compliant antagonistic pair. Check preload, pulley radii and slack."
+            )
+    else:
+        warnings.append(
+            f"Motor mass model places {joint_motors} drives at their joints and {n - joint_motors} in the chassis."
+        )
     violations = []
     if s["overrides"]:
         warnings.append("Includes local component overrides.")
@@ -194,7 +207,13 @@ def report(s, m, scene, com, stats=None):
     }
     if runtime is not None:
         ranges["runtime"] = [runtime * 0.9 / 1.35, runtime * 1.1 / 0.65]
+    mechanism = {}
+    if s.get("legGenome") or s.get("armGenome"):
+        from .morphology import structure
+
+        mechanism["limbs"] = structure(s)
     return dict(
+        **mechanism,
         **b,
         layout=s["layout"],
         section=s["section"],
