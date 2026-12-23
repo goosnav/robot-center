@@ -13,8 +13,17 @@ export function editionFor(robot: Robot, revision: string): Edition {
   if (revision === versions[robot].build) return "build";
   throw Error("Unrecognized model revision. Choose an exported Robot Center setup.");
 }
-export type Page = "home" | "simulate" | "mechanics" | "train" | "control" | "environment" | "build";
-export const modes: Page[] = ["control", "simulate", "mechanics", "train", "environment", "build"];
+export type Page =
+  "home" | "simulate" | "mechanics" | "train" | "control" | "environment" | "build" | "design";
+export const modes: Page[] = [
+  "control",
+  "simulate",
+  "mechanics",
+  "train",
+  "environment",
+  "build",
+  "design",
+];
 export type Pose = [number, number, number, number, number, number, number];
 export type Side = "left" | "right" | "center";
 export interface Body {

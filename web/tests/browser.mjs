@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright-core";
+import { designJourney } from "./design.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const venv = join(root, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
@@ -395,6 +396,7 @@ assert config["wifi_psk"]==hashlib.pbkdf2_hmac("sha1",b"TestNetwork123",b"CardTe
   await mobile.selectOption("#workspaces", "train");
   await mobile.waitForSelector("#validation table");
   console.log((await mobile.innerText("#validation")).replaceAll("\n", " "));
+  await designJourney(desktop, mobile);
   assert.deepEqual(issues, []);
 } finally {
   await browser?.close();

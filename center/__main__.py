@@ -19,6 +19,8 @@ def show(port, args):
     url = f"http://127.0.0.1:{port}/"
     if args.robot:
         url += "?robot=" + args.robot
+    if args.design:
+        url += ("&" if args.robot else "?") + "design=1"
     print(f"Robot Center · {url}", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
@@ -38,6 +40,9 @@ def acquire(file):
 def main():
     parser = argparse.ArgumentParser(description="Robot Center")
     parser.add_argument("--robot", choices=("hm", "fb"))
+    parser.add_argument(
+        "--design", action="store_true", help="Open the local robot designer"
+    )
     parser.add_argument(
         "--port",
         type=int,

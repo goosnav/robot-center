@@ -18,6 +18,8 @@ from fastapi.staticfiles import StaticFiles
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
+from .design import api as design_api
+from .design.studies import Studies
 from .jobs import Store, model_hash, read, write
 from .learn import command_for, evaluate
 from .materials import inventory, label, manifest, project_dirs
@@ -262,9 +264,11 @@ def create_app(root=None):
     @asynccontextmanager
     async def lifespan(app):
         app.state.store = Store(root)
+        app.state.studies = Studies(app.state.store.root / "designer" / "studies")
         try:
             yield
         finally:
+            app.state.studies.close()
             app.state.store.close()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -292,6 +296,8 @@ def create_app(root=None):
 
     for error in (KeyError, ValueError, TypeError, OverflowError):
         app.add_exception_handler(error, invalid)
+
+    design_api.install(app)
 
     @app.get("/health/ready")
     def health():

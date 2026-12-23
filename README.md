@@ -1,6 +1,6 @@
 # Robot Center
 
-An interactive workbench for Hail Mary and Featherless Biped. Rotate the mechanisms, inspect a leg, drive in a physics world and test new gaits. The same joint controller runs on the [Le Potato](brain/README.md).
+Design a new mechanism from constraints or work with the Hail Mary and Featherless Biped assemblies. Rotate the mechanisms, inspect a leg, drive in a physics world and test new gaits. The same joint controller runs on the [Le Potato](brain/README.md).
 
 ![FB-V12 with powered axes, passive joints, angle limits and live history](docs/mechanics.jpg)
 
@@ -14,7 +14,7 @@ cd robot-center
 ./robot-center --robot hm
 ```
 
-On macOS you can also open **Robot Center.command**. The first launch installs pinned Python and browser dependencies locally, builds the interface and opens the browser. Later launches reuse the environment. To start on Featherless Biped, use `./robot-center --robot fb`. Both robots are always available in the upper right. The launcher prefers [127.0.0.1:8750](http://127.0.0.1:8750), prints the active URL and reuses an open station. Stop the station with Control-C in its first terminal window. Options include `--no-browser` and `--port 0`.
+On macOS you can also open **Robot Center.command**. The first launch installs pinned Python and browser dependencies locally, builds the interface and opens the browser. Later launches reuse the environment. To start on Featherless Biped, use `./robot-center --robot fb`. Use the robot selector to switch assemblies. The launcher prefers [127.0.0.1:8750](http://127.0.0.1:8750), prints the active URL and reuses an open station. Stop the station with Control-C in its first terminal window. Options include `--no-browser` and `--port 0`.
 
 | Hail Mary · 2 powered axes | Featherless Biped · 6 powered axes |
 |---|---|
@@ -22,6 +22,19 @@ On macOS you can also open **Robot Center.command**. The first launch installs p
 | One four-bar per side. The runner pitch follows the drive angle. | Each side has one roll carrier and two planar cranks coupled by three closed loops. |
 
 The **Original CAD** view loads HM-V1 or FB-V12. Choose **Print revision** for HM-V3 or FB-V13. Both editions support inspection, physics, training and model downloads. The print revisions also support hardware commissioning and control. On FB the front faces the roll mounts, with A on the left. The Forward arrow follows the body as you orbit or steer.
+
+## Design a robot
+
+Choose **Design** from either robot, open **Robot Designer.command** on macOS, or run `./robot-center --design`. Dimensions start in inches. Switch to millimeters at any time.
+
+1. Choose **Two-motor walker** in Requirements. Specify the space, load and materials available. Leave Linkage on Auto to compare arrangements.
+2. Select **Simulate** to watch a physical trial. Use **Design** to drag dimensions or lock a parameter.
+3. Start a local search in **Explore**. Use **Compare** to replay two results under the same test condition. Edit a finalist to keep developing it.
+4. **Export** a rough STEP assembly, drawings, URDF, MuJoCo scene, replay, calculations and parts estimate. For a mobile manipulation example, try **Two-arm carry**.
+
+[Designer guide and engineering assumptions](docs/designer.md)
+
+![Two arms holding a shared load during a simulated turning maneuver](docs/designer.jpg)
 
 ## First session
 

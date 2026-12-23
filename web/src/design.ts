@@ -1,0 +1,812 @@
+import type { App } from "./main";
+import {
+  $,
+  input,
+  button,
+  set,
+  show,
+  html,
+  num,
+  icon,
+  clamp,
+  storage,
+  download,
+  request,
+  type World,
+} from "./model";
+import { dialog, closeDialog, nameDialog } from "./shell";
+import {
+  degrees,
+  dim,
+  money,
+  pct,
+  readable,
+  scale,
+  tabs,
+  type Category,
+  type Library,
+  type Budget,
+  type Design,
+  type Study,
+  type Spec,
+  type Parameter,
+  type Tab,
+  type Candidate,
+} from "./design-model";
+import { DesignScene, layers } from "./design-scene";
+import {
+  candidateLabel,
+  changedEngine,
+  candidates,
+  catalogScale,
+  comparison,
+  componentDetails,
+  dimensions,
+  explore,
+  exportPanel,
+  fact,
+  jointInfo,
+  limits,
+  options,
+  presets,
+  progress,
+  requirements,
+  summary,
+} from "./design-panels";
+import "./design.css";
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(storage("design-" + key) ?? "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+const shortName = (s: string) => s.replace(/[^a-z0-9-]/gi, "-").slice(0, 80) || "concept";
+const showAngle = (v: number, slide: boolean, s: Spec) =>
+  slide ? dim(v, s) + " " + s.units : num(v / degrees, 1) + "°";
+
+export class Designer {
+  private scene!: DesignScene;
+  private tab: Tab = "Requirements";
+  private lib?: Library;
+  private spec!: Spec;
+  private result?: Design;
+  private study?: Study;
+  private pair: string[] = [];
+  private condition = 0;
+  private undo: Spec[] = [];
+  private world!: World;
+  private playback = 0;
+  private token = 0;
+  private round = 0;
+  private poll = 0;
+  private requestId = 0;
+  private watching = "";
+  private budget: Budget = read("budget", {
+    seconds: 300,
+    seed: 42,
+    workers: 4,
+    discovery: "both",
+    learning: false,
+  });
+  constructor(private app: App) {}
+  private fail(e: unknown) {
+    this.app.error(e);
+    this.app.status("Check the current design");
+  }
+  async start() {
+    const session = ++this.token;
+    this.world = structuredClone(this.app.world);
+    this.scene = new DesignScene(
+      this.app.view,
+      (k, v) => this.edit((s) => (s[k] = clamp(v, ...limits[k]))),
+      (i) => this.inspect(i),
+    );
+    document.title = "Robot Designer · Robot Center";
+    set("identity", "Robot Designer");
+    this.app.status("Loading components…");
+    set("deskname", "Requirements");
+    show("worknav", false);
+    $("edition").insertAdjacentHTML(
+      "afterend",
+      `<div id="d-actions" class="actions">
+      <button id="d-open" aria-label="Open concept" title="Open concept or import JSON">${icon("folder-open")}<span>Open…</span></button>
+      <button id="d-save" aria-label="Save concept" title="Save a local snapshot">${icon("save")}<span>Save…</span></button>
+      <button id="d-undo" title="Undo last design change">Undo</button>
+      <select id="d-units" aria-label="Length units"><option value="in">in</option><option value="mm">mm</option></select></div>`,
+    );
+    $("work").insertAdjacentHTML(
+      "beforebegin",
+      `<nav id="d-nav" class="toolbar" aria-label="Robot designer">
+    ${tabs.map((label) => `<button data-tab="${label}">${label}</button>`).join("")}
+    <select id="d-tabs" aria-label="Designer view">${tabs.map((label) => `<option>${label}</option>`).join("")}</select>
+    <span class="spacer"></span><span id="d-name"></span>
+    <button id="d-test" class="primary">${icon("simulate")} Simulate</button></nav>`,
+    );
+    $("wire").insertAdjacentHTML(
+      "afterend",
+      `<select id="d-layer" aria-label="Overlay">${layers.map((label) => `<option>${label}</option>`).join("")}</select>`,
+    );
+    $("viewport").insertAdjacentHTML(
+      "afterend",
+      `<div id="d-readout" role="status"></div>
+      <div class="toolbar" id="d-replay" hidden><button id="d-play">Play</button>
+      <input type="range" min="0" value="0" step=".01" id="d-time" aria-label="Simulation time">
+      <output id="d-tick"></output><output id="d-watts"></output><button id="d-rest">Reset</button></div>`,
+    );
+    for (const key of ["d-actions", "d-nav"]) $(key).inert = true;
+    $("d-open").onclick = () => this.open();
+    $("d-save").onclick = () => this.save();
+    $("d-undo").onclick = () => {
+      if (this.undo.length) {
+        this.spec = this.undo.pop()!;
+        this.refresh(true);
+      }
+    };
+    $("d-units").onchange = () =>
+      this.edit((s) => (s.units = input("d-units").value === "mm" ? "mm" : "in"));
+    $("d-nav")
+      .querySelectorAll<HTMLButtonElement>("[data-tab]")
+      .forEach((el) => (el.onclick = () => this.switch(el.dataset.tab as Tab)));
+    $("d-tabs").onchange = () => this.switch(input("d-tabs").value as Tab);
+    $("d-test").onclick = () => this.run();
+    $("d-layer").onchange = () => this.layer(input("d-layer").value as (typeof layers)[number]);
+    $("d-play").onclick = () => this.play(!this.playback);
+    $("d-time").oninput = () => {
+      this.play(false);
+      this.draw(+input("d-time").value);
+    };
+    $("d-rest").onclick = () => {
+      if (this.tab === "Compare") {
+        this.play(false);
+        this.draw(0);
+      } else this.refresh(false);
+    };
+    $("panel").onchange = (e) => this.change(e.target as HTMLInputElement);
+    $("panel").onclick = (e) => {
+      const el = (e.target as Element).closest("button");
+      if (el) this.action(el).catch((err) => this.fail(err));
+    };
+    this.app.view.scaleUnit = "in";
+    this.app.view.onDesignDisplay = () => this.scene.draw();
+    try {
+      const lib = await request<Library>("/api/designs");
+      if (session !== this.token) return;
+      this.lib = lib;
+      this.spec = { ...lib.defaults, ...read("draft", lib.defaults) };
+      for (const key of ["d-actions", "d-nav"]) $(key).inert = false;
+      const recent = storage("design-recent");
+      this.study = undefined;
+      this.tab = "Requirements";
+      this.refresh(true);
+      const id = lib.studies.find((s) => s.id === recent)?.id ?? lib.studies[0]?.id;
+      if (id) this.loadStudy(id);
+    } catch (e) {
+      if (session !== this.token) return;
+      this.fail(e);
+      $("panel").innerHTML =
+        '<div class="section"><p>Could not open the local designer. Check the running station.</p><button id="d-retry">Retry</button></div>';
+    }
+  }
+  stop() {
+    this.token++;
+    this.round++;
+    this.requestId++;
+    window.clearTimeout(this.poll);
+    this.watching = "";
+    this.playback = 0;
+    this.result = undefined;
+    this.lib = undefined;
+    this.app.view.onDesignDisplay = undefined;
+    this.scene.close();
+    $("panel").onchange = $("panel").onclick = null;
+    for (const id of ["d-actions", "d-nav", "d-layer", "d-readout", "d-replay"]) $(id).remove();
+  }
+  tools(appearance: () => void, help: () => void) {
+    dialog(
+      "Designer tools",
+      `<div class="actions"><button id="d-options">${icon("palette")} Appearance…</button><button id="d-help">${icon("help")} Help</button></div><p>Concepts and studies stay on this computer. Search results use simulated task outcomes and estimated component loads.</p>`,
+    );
+    $("d-options").onclick = appearance;
+    $("d-help").onclick = help;
+  }
+  save() {
+    if (!this.lib) return;
+    nameDialog("Save concept locally", this.spec.name, async (name) => {
+      const spec = { ...this.spec, name };
+      const item = await request<Library["designs"][number]>("/api/designs/save", spec);
+      if (this.lib) this.lib.designs = [item, ...this.lib.designs.filter((d) => d.id !== item.id)];
+      this.spec.name = name;
+      this.persist();
+      this.app.status("Saved · " + name);
+    });
+  }
+  async open() {
+    if (!this.lib) return;
+    const list = this.lib.designs;
+    dialog(
+      "Open concept",
+      `<div class="actions"><button id="d-new">New concept</button><button id="d-import">${icon("folder-open")} Import JSON…</button><input type="file" id="d-file" accept=".json,application/json" hidden></div>
+     <h3>Saved on this computer</h3><div class="d-scroll">${list.length ? list.map(({ name, spec }, i) => `<button class="item" data-open="${i}"><span>${html(name)}</span><span>${html(spec.base)} · ${html(spec.task)}</span></button>`).join("") : "<p>No saved concepts.</p>"}</div><p class="warning" id="d-import-error"></p>`,
+    );
+    $("d-new").onclick = () => {
+      closeDialog();
+      this.replace({ ...this.lib!.defaults, units: this.spec.units });
+    };
+    $("sheet")
+      .querySelectorAll<HTMLButtonElement>("[data-open]")
+      .forEach(
+        (el) =>
+          (el.onclick = () => {
+            closeDialog();
+            this.replace(list[Number(el.dataset.open)].spec);
+          }),
+      );
+    $("d-import").onclick = () => input("d-file").click();
+    input("d-file").onchange = async () => {
+      const file = input("d-file").files?.[0];
+      if (!file) return;
+      try {
+        if (file.size > 2e6) throw Error("Choose a concept smaller than 2 MB.");
+        const json = JSON.parse(await file.text());
+        const raw = json.spec ?? json;
+        if (raw.version !== 1 || !raw.base || !raw.task)
+          throw Error("Choose a Robot Designer concept JSON.");
+        const draft = { ...this.lib!.defaults, ...raw };
+        await request("/api/designs/preview", draft);
+        closeDialog();
+        this.replace(draft);
+      } catch (e) {
+        set("d-import-error", String(e));
+      }
+    };
+  }
+  private replace(s: Spec) {
+    this.tab = "Requirements";
+    this.edit((d) => Object.assign(d, structuredClone(s)));
+    $("panel").scrollTop = 0;
+  }
+  private switch(tab: Tab) {
+    const prior = this.tab;
+    const watched = !!this.watching;
+    this.watching = "";
+    this.tab = tab;
+    this.render();
+    $("panel").scrollTop = 0;
+    this.scene.edit = tab === "Design";
+    if (tab === "Compare" && this.study?.candidates.length) this.compare();
+    else if (watched || prior === "Compare" || (tab === "Design" && this.result?.result))
+      this.refresh(false);
+    else if (tab === "Design" || tab === "Requirements") this.layer("Dimensions");
+    else this.scene.draw();
+  }
+  private persist() {
+    set("d-name", this.spec.name);
+    input("d-units").value = this.spec.units;
+    this.app.view.scaleUnit = this.spec.units;
+    button("d-undo").disabled = !this.undo.length;
+    if (storage("design-draft", JSON.stringify(this.spec)) === null)
+      this.app.status("Browser draft unavailable · Save to keep edits");
+  }
+  private edit(fn: (s: Spec) => void, renew = true) {
+    this.undo.push(structuredClone(this.spec));
+    if (this.undo.length > 64) this.undo.shift();
+    const s = structuredClone(this.spec);
+    fn(s);
+    this.spec = s;
+    this.refresh(renew);
+  }
+  private refresh(renew: boolean) {
+    this.watching = "";
+    this.persist();
+    this.play(false);
+    this.result = undefined;
+    this.scene.edit = this.tab === "Design";
+    if (renew) this.render();
+    this.layer("Dimensions");
+    show("d-replay", false);
+    show("follow", false);
+    if (this.tab === "Compare" && this.study?.candidates.length) this.compare();
+    else this.fetchModels([this.spec], false);
+  }
+  private run() {
+    if (!this.lib) return;
+    this.watching = "";
+    if (input("d-watch")) input("d-watch").checked = false;
+    this.play(false);
+    this.fetchModels([this.spec], true);
+  }
+  private async fetchModels(specs: Spec[], simulate: boolean, seed = 0) {
+    const id = ++this.requestId;
+    const pending = simulate ? "Simulating in MuJoCo…" : "Updating geometry…";
+    this.app.status(pending);
+    show("message", false);
+    set("d-readout", pending);
+    button("d-test").disabled = true;
+    $("viewport").classList.add("d-stale");
+    show("d-replay", false);
+    if ($("d-summary")) $("d-summary").replaceChildren();
+    if ($("d-joints")) $("d-joints").replaceChildren();
+    if ($("d-package")) $("d-package").replaceChildren();
+    try {
+      const models = await Promise.all(
+        specs.map((s) =>
+          request<Design>(
+            "/api/designs/" + (simulate ? "simulate" + (seed ? "?seed=" + seed : "") : "preview"),
+            s,
+          ),
+        ),
+      );
+      if (id !== this.requestId) return;
+      const m = models[0];
+      const fit =
+        !this.scene.assemblies.length ||
+        !!this.scene.assemblies[0].model.result ||
+        simulate ||
+        this.tab !== "Design" ||
+        this.scene.assemblies.length > 1;
+      this.result = m;
+      this.scene.load(models, fit);
+      $("viewport").classList.remove("d-stale");
+      this.updateReport();
+      this.app.status(
+        simulate
+          ? "MuJoCo · " + m.frames.length + " samples"
+          : this.tab === "Design"
+            ? "Drag a handle to edit · Select a part to inspect"
+            : "Concept · " + readable(m.spec.base) + " · " + m.report.motors + " motors",
+      );
+      if (simulate) {
+        show("d-replay", true);
+        show("follow", models.length === 1);
+        input("d-time").max = String(Math.max(...models.map((m) => m.frames.at(-1)!.time)));
+        this.layer("Motion paths");
+        this.draw(0);
+        this.play(true);
+      } else this.layer("Dimensions");
+    } catch (e) {
+      if (id !== this.requestId) return;
+      this.result = undefined;
+      set("d-readout", "No current result · Check the requirements");
+      this.fail(e);
+    } finally {
+      if (id === this.requestId) button("d-test").disabled = false;
+    }
+  }
+  private draw(t: number) {
+    this.scene.draw(t);
+    input("d-time").value = String(t);
+    if (this.tab === "Design" && this.result) {
+      this.result.joints.forEach((j, i) =>
+        set(
+          "d-angle-" + i,
+          showAngle(this.scene.assemblies[0].frame.angles[i], j.type === "slide", this.spec),
+        ),
+      );
+    }
+  }
+  private play(on: boolean) {
+    if (on && +input("d-time").value >= +input("d-time").max) this.draw(0);
+    this.playback = on ? performance.now() - this.scene.time * 1000 : 0;
+    set("d-play", on ? "Pause" : "Play");
+  }
+  tick(now: number) {
+    if (!this.playback || document.hidden) return;
+    const t = Math.max(0, (now - this.playback) / 1000);
+    const last = +input("d-time").max;
+    this.draw(Math.min(t, last));
+    if (t >= last) this.play(false);
+  }
+  private layer(name: (typeof layers)[number]) {
+    const reframing = this.scene.layer === "Exploded" || name === "Exploded";
+    this.scene.layer = name;
+    input("d-layer").value = name;
+    this.scene.draw();
+    if (reframing && this.scene.assemblies.length) this.scene.frameParts();
+  }
+  private inspect(index: number) {
+    const a = this.scene.assemblies[0];
+    if (!a) return;
+    a.selected = index;
+    const joint = a.model.joints.findIndex((j) => j.body === a.model.geoms[index]?.body);
+    $("panel")
+      .querySelectorAll<HTMLElement>("[data-joint]")
+      .forEach((el) => el.setAttribute("aria-pressed", String(Number(el.dataset.joint) === joint)));
+    const j = a.model.joints[joint];
+    set(
+      "d-focus",
+      j
+        ? readable(j.name) +
+            " · " +
+            (j.limits
+              ? j.limits.map((v) => showAngle(v, j.type === "slide", this.spec)).join(" to ")
+              : "Unbounded")
+        : "",
+    );
+    this.scene.draw();
+  }
+  private render() {
+    const tab = this.tab,
+      s = this.spec;
+    const y = $("panel").scrollTop;
+    $("d-nav")
+      .querySelectorAll<HTMLElement>("[data-tab]")
+      .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.tab === tab)));
+    input("d-tabs").value = tab;
+    show("d-test", tab !== "Compare");
+    set("deskname", tab === "Design" ? "Geometry" : tab);
+    const body =
+      tab === "Requirements"
+        ? requirements(s, this.lib!.catalog)
+        : tab === "Design"
+          ? dimensions(s)
+          : tab === "Explore"
+            ? explore(this.budget, this.spec)
+            : tab === "Compare"
+              ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
+              : '<div id="d-package"></div>';
+    $("panel").innerHTML =
+      body + (!["Explore", "Compare"].includes(tab) ? '<div id="d-summary"></div>' : "");
+    if (tab === "Compare" || tab === "Explore") {
+      this.studyList();
+      this.studyData();
+    }
+    if (this.result) this.updateReport();
+    $("panel").scrollTop = y;
+  }
+  private updateReport() {
+    const m = this.result;
+    if (!m) return;
+    const s = m.spec,
+      r = m.report;
+    const result = m.result;
+    const details = result
+      ? `<h3 class="fw-heading">Simulated task</h3><div class="section">
+    ${fact("Outcome", result.reason)}${fact("Forward", dim(result.distance, s) + " " + s.units)}${fact("Heading", num(result.heading / degrees, 1) + "°")}
+    ${s.base !== "fixed" ? fact("Mean speed", dim(result.speed, s) + " " + s.units + "/s") + fact("Min clearance", dim(result.clearance, s) + " " + s.units) : ""}
+    ${fact("Energy", num(result.wh, 4) + " Wh")}${s.task === "jump" ? fact("Rise", dim(result.jump, s) + " " + s.units) + fact("Flight", num(result.airborne, 2) + " s") : ""}
+    ${result.lift != null ? fact("Lift", dim(result.lift, s) + " " + s.units) : ""}
+    ${result.error != null ? fact("Target error", dim(result.error, s) + " " + s.units) : ""}
+    ${result.shared != null ? fact("Shared grasp", pct(result.shared)) : ""}${result.moving != null ? fact("In motion", pct(result.moving)) : ""}
+    ${result.gripPeak != null ? fact("Peak grip", num(result.gripPeak, 2) + " N") : ""}
+    </div>`
+      : "";
+    if ($("d-summary")) $("d-summary").innerHTML = details + summary(m);
+    if ($("d-joints")) $("d-joints").innerHTML = jointInfo(m);
+    if ($("d-package")) $("d-package").innerHTML = exportPanel(m);
+    const reading = this.scene.assemblies
+      .map(({ model: m }, i) => {
+        const r = m.report,
+          ok = m.result?.success;
+        return `<span class="${m.result && !ok ? "warning" : ""}">${this.scene.assemblies.length > 1 ? (i ? "B · " : "A · ") : ""}${html(m.result ? "MuJoCo · " + m.result.reason : "Geometry preview")}</span>
+        <span>${num(r.mass, 2)} kg</span><span>${num(r.watts, 1)} W</span><span>${money(r.cost)}</span>${r.violations.length ? `<span class="warning">${r.violations.length} limit${r.violations.length === 1 ? "" : "s"} exceeded</span>` : ""}`;
+      })
+      .join("");
+    $("d-readout").innerHTML =
+      (this.watching ? "<span>Study · " + html(this.watching) + "</span>" : "") + reading;
+    $("d-readout").title = r.violations.join("\n");
+    if (this.tab === "Compare") {
+      const problems = this.scene.assemblies.flatMap(({ model }, i) =>
+        model.report.violations.map((v) => (i ? "B" : "A") + " · " + v),
+      );
+      set("d-limits", problems.join(" · "));
+    }
+    if (input("d-isolate")) input("d-isolate").value = this.scene.isolate;
+  }
+  private change(el: HTMLInputElement) {
+    const { spec, mode, bound, gene } = el.dataset;
+    const key = spec as Parameter;
+    if (el.type === "number" && !el.checkValidity()) {
+      el.reportValidity();
+      el.value = el.defaultValue;
+      return;
+    }
+    if (el.id === "d-preset") {
+      if (el.value)
+        this.replace({
+          ...this.lib!.defaults,
+          name: el.value,
+          units: this.spec.units,
+          ...presets[el.value],
+        });
+    } else if (mode) {
+      this.edit((s) => {
+        s.locks = s.locks.filter((k) => k !== mode);
+        delete s.ranges[mode];
+        if (el.value === "fixed") s.locks.push(mode);
+        if (el.value === "range") s.ranges[mode] = [...limits[mode as Parameter]];
+      });
+    } else if (spec) {
+      if (typeof this.spec[key] === "number") {
+        const val = clamp(
+          +(Number(el.value) * scale(key, this.spec)).toPrecision(12),
+          ...limits[key],
+        );
+        this.edit((s) => {
+          if (bound !== undefined) s.ranges[key][Number(bound)] = val;
+          else s[key] = val;
+        }, key === "arms");
+        el.defaultValue = el.value;
+      } else {
+        this.edit((s) => {
+          if (Object.hasOwn(s.overrides, spec)) delete s.overrides[spec as Category];
+          Object.assign(s, { [spec]: el.type === "checkbox" ? el.checked : el.value });
+        });
+      }
+    } else if (gene !== undefined) this.edit((s) => (s.genes[Number(gene)] = +el.value), false);
+    else if (el.id === "d-isolate") {
+      this.scene.isolate = el.value;
+      this.layer(el.value ? "Joints" : "Dimensions");
+    } else if (el.id === "d-condition") {
+      this.condition = Number(el.value);
+      this.compare();
+    } else if (el.id === "d-studies") {
+      this.condition = 0;
+      this.pair = [];
+      this.loadStudy(el.value);
+    } else if (el.dataset.channel !== undefined) {
+      this.pair[Number(el.dataset.channel)] = el.value;
+      this.compare();
+    } else if (el.id === "d-watch") {
+      if (el.checked) this.watch();
+      else this.refresh(false);
+    } else if (this.tab === "Explore") {
+      if (el.id === "d-budget") {
+        const custom = el.value === "custom";
+        show("d-seconds-row", custom);
+        if (custom) input("d-seconds").select();
+        else input("d-seconds").value = el.value;
+      }
+      this.budget = {
+        seconds: +input("d-seconds").value,
+        seed: +input("d-seed").value,
+        workers: +input("d-workers").value,
+        discovery: input("d-discovery").value,
+        learning: input("d-learn").checked,
+      };
+      storage("design-budget", JSON.stringify(this.budget));
+    }
+  }
+  private component(k: Category) {
+    const s = this.spec,
+      item = this.lib!.catalog[k][s[k]];
+    dialog(item.name, componentDetails(s, k, item));
+    $("d-revert").onclick = () => {
+      closeDialog();
+      this.edit((d) => delete d.overrides[k]);
+    };
+    $("d-catalog").onsubmit = (e) => {
+      e.preventDefault();
+      const fields = $("d-catalog").querySelectorAll<HTMLInputElement>("[data-override]");
+      const overrides: Record<string, number> = { ...s.overrides[k] };
+      for (const el of fields)
+        if (el.value !== el.defaultValue) {
+          const key = el.dataset.override!;
+          const v = +(Number(el.value) * catalogScale(key, s)).toPrecision(12);
+          if (v === item[key]) delete overrides[key];
+          else overrides[key] = v;
+        }
+      closeDialog();
+      this.edit((d) => {
+        if (Object.keys(overrides).length) d.overrides[k] = overrides;
+        else delete d.overrides[k];
+      });
+    };
+  }
+  private async action(el: HTMLButtonElement) {
+    const { component, joint, studyAction, candidate, use } = el.dataset;
+    if (component) this.component(component as Category);
+    else if (joint !== undefined && this.result) {
+      const j = this.result.joints[+joint];
+      this.layer("Joints");
+      this.inspect(this.result.geoms.findIndex((g) => g.body === j.body));
+    } else if (el.id === "d-inside") this.layer("Electronics");
+    else if (el.id === "d-retry") this.app.go("design");
+    else if (el.id === "d-world") this.edit((s) => (s.world = structuredClone(this.world)));
+    else if (el.id === "d-clear-world") this.edit((s) => (s.world = null));
+    else if (el.id === "d-vary") this.edit((s) => (s.linkage = "auto"));
+    else if (el.id === "d-clear-policy") this.edit((s) => (s.policy = []));
+    else if (el.id === "d-json") download(this.spec, shortName(this.spec.name) + ".json");
+    else if (el.id === "d-bundle") {
+      el.disabled = true;
+      el.textContent = "Building STEP and replay…";
+      const name = shortName(this.spec.name);
+      try {
+        const response = await fetch("/api/designs/export", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(this.spec),
+        });
+        if (!response.ok)
+          throw Error(
+            (await response.json().catch(() => null))?.detail ?? "Package could not be created.",
+          );
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(await response.blob());
+        link.download = name + ".zip";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      } finally {
+        el.disabled = false;
+        el.textContent = "Download package (.zip)";
+      }
+    } else if (el.id === "d-start" || studyAction) {
+      el.disabled = true;
+      const start = !studyAction;
+      const question = this.token;
+      try {
+        const s = await request<Study>(
+          start ? "/api/studies" : `/api/studies/${this.study!.id}/${studyAction}`,
+          start ? { spec: this.spec, ...this.budget } : { seconds: this.budget.seconds },
+        );
+        if (question !== this.token) return;
+        if (start) {
+          this.lib!.studies.unshift(s);
+          if (this.watching) this.refresh(false);
+          this.pair = [];
+        }
+        this.loadStudy(s.id, s);
+      } finally {
+        el.disabled = start && this.study?.status === "running";
+      }
+    } else if (candidate || el.id === "d-compare") {
+      this.pair = candidate ? [candidate] : [];
+      this.switch("Compare");
+    } else if (el.id === "d-explore") this.switch("Explore");
+    else if (el.id === "d-replay-pair") this.compare();
+    else if (el.id === "d-edit-study" && this.study) this.replace(this.study.spec);
+    else if (use) {
+      const c = this.study?.candidates.find((c) => c.id === use);
+      if (c)
+        this.replace({
+          ...c.spec,
+          units: this.spec.units,
+          name: c.spec.name + " · " + c.id.slice(0, 5),
+        });
+    }
+  }
+  private watch() {
+    const lead = this.study?.candidates[0];
+    if (
+      !input("d-watch")?.checked ||
+      !lead ||
+      lead.id === this.watching ||
+      lead.topology === "Rejected"
+    )
+      return;
+    this.watching = lead.id;
+    this.play(false);
+    this.fetchModels([{ ...lead.spec, units: this.spec.units }], false);
+  }
+  private studyList() {
+    const select = input("d-studies");
+    if (!select) return;
+    const entries = Object.fromEntries(
+      this.lib!.studies.map((s) => [s.id, s.name + " · " + s.status + " · " + s.id.slice(0, 4)]),
+    );
+    select.innerHTML = options(entries, this.study?.id);
+    select.hidden = !this.lib!.studies.length;
+  }
+  private async loadStudy(id: string, existing?: Study) {
+    const round = ++this.round;
+    window.clearTimeout(this.poll);
+    try {
+      const current = existing ?? (await request<Study>("/api/studies/" + encodeURIComponent(id)));
+      if (round !== this.round) return;
+      const was = this.study;
+      this.study = current;
+      if (was?.id !== current.id) this.watching = "";
+      storage("design-recent", current.id);
+      const row = this.lib!.studies.find((s) => s.id === id);
+      if (row) row.status = current.status;
+      if (!was || id !== was.id || was.status !== current.status) this.studyList();
+      const changed =
+        !was ||
+        id !== was.id ||
+        current.status !== was.status ||
+        was.generation !== current.generation;
+      if (this.tab === "Explore" || this.tab === "Compare") this.studyData(changed);
+      if (
+        this.tab === "Compare" &&
+        changed &&
+        this.pair.length &&
+        this.pair.some((id) => !current.candidates.some((c) => c.id === id))
+      )
+        this.compare();
+      if (
+        this.tab === "Compare" &&
+        (!was || was.id !== id || (!was.candidates.length && current.candidates.length))
+      )
+        this.compare();
+      if (current.status === "running") this.poll = window.setTimeout(() => this.loadStudy(id), 1000);
+    } catch (e) {
+      if (round !== this.round) return;
+      this.fail(e);
+      this.poll = window.setTimeout(() => this.loadStudy(id), 5000);
+    }
+  }
+  private studyData(changed = true) {
+    const s = this.study;
+    if (this.tab === "Explore") {
+      const ring = $("d-progress");
+      const focus = ring.contains(document.activeElement)
+        ? (document.activeElement as HTMLElement).dataset.studyAction
+        : "";
+      ring.innerHTML = s
+        ? progress(s) + '<button id="d-edit-study">Load starting concept</button>'
+        : "<p>No local studies yet.</p>";
+      if (focus)
+        ring
+          .querySelector<HTMLButtonElement>(`[data-study-action="${focus}"]`)
+          ?.focus({ preventScroll: true });
+      if (changed) {
+        $("d-candidates").innerHTML = candidates(s);
+        this.watch();
+      }
+      button("d-start").disabled = this.lib!.studies.some((r) => r.status === "running");
+    }
+    if (this.tab === "Compare" && changed) this.showPair();
+  }
+  private selected() {
+    const choices = this.study?.candidates ?? [];
+    const selected = choices.find((c) => c.id === this.pair[0]) ?? choices[0];
+    return [
+      selected,
+      choices.find((c) => c.id === this.pair[1]) ?? choices.find((c) => c !== selected),
+    ].filter((v): v is Candidate => !!v);
+  }
+  private showPair() {
+    const choices = this.study?.candidates ?? [],
+      pair = this.selected();
+    if (!pair.length) {
+      $("d-pair").innerHTML =
+        '<p>No candidates to compare yet.</p><button id="d-explore">Open Explore</button>';
+      return;
+    }
+    const opts = Object.fromEntries(choices.map((c, i) => [c.id, candidateLabel(c, i)]));
+    const seeds = Array.from(
+      new Set(pair.flatMap((c) => (c.outcomes ?? []).map((o) => o.seed))),
+    ).filter((v) => v > 0);
+    if (!seeds.includes(this.condition)) this.condition = 0;
+    const trialOptions = Object.fromEntries(
+      seeds.map((seed, i) => [seed, "Trial " + (i + 1) + " · " + seed]),
+    );
+    $("d-pair").innerHTML =
+      pair
+        .map(
+          (c, i) =>
+            `<label class="d-field">${i ? "B" : "A"}<select data-channel="${i}">${options(opts, c.id)}</select></label>`,
+        )
+        .join("") +
+      (seeds.length
+        ? `<label class="d-field" id="d-conditions">Replay<select id="d-condition">${options({ "0": "Nominal", ...trialOptions }, this.condition)}</select></label>`
+        : "") +
+      '<button id="d-replay-pair">Run selected designs</button>' +
+      (this.study!.status !== "complete" ? '<p class="muted">Provisional search results</p>' : "") +
+      changedEngine(this.study!) +
+      '<div class="warning" id="d-limits"></div>' +
+      (this.study!.compatible !== false &&
+      this.study!.status === "complete" &&
+      choices[0].success > 0 &&
+      !choices[0].violations.length
+        ? "<p>Recommended · #1</p>"
+        : "") +
+      comparison(pair, this.spec, this.study!.status === "complete");
+  }
+  private compare() {
+    const pair = this.selected();
+    this.pair = pair.map((c) => c.id);
+    this.showPair();
+    if (!pair.length) {
+      this.refresh(false);
+      return;
+    }
+    this.play(false);
+    this.fetchModels(
+      pair.map((c) => ({ ...c.spec, units: this.spec.units })),
+      true,
+      this.condition,
+    );
+  }
+}

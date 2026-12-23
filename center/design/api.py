@@ -1,0 +1,75 @@
+"""Loopback-only routes for designs. No study can request a hardware lease or SSH."""
+
+import hashlib
+import json
+import re
+
+from fastapi import APIRouter, Query
+from fastapi.responses import Response
+
+from ..jobs import read, write
+from .engine import preview, trial
+from .spec import CATALOG, DEFAULTS, validate
+
+
+def install(app):
+    api = APIRouter(prefix="/api")
+
+    def home():
+        return app.state.store.root / "designer"
+
+    @api.get("/designs")
+    def library():
+        saved = sorted(
+            (home() / "designs").glob("*.json"),
+            key=lambda f: f.stat().st_mtime,
+            reverse=True,
+        )
+        return {
+            "defaults": DEFAULTS,
+            "catalog": CATALOG,
+            "designs": [read(f) for f in saved],
+            "studies": app.state.studies.list(),
+        }
+
+    @api.post("/designs/preview")
+    def show(body: dict):
+        return preview(body)
+
+    @api.post("/designs/simulate")
+    def simulate(body: dict, seed: int = Query(default=0, ge=0, le=2**32 - 1)):
+        return trial(body, seed=seed, record=True)
+
+    @api.post("/designs/save")
+    def save(body: dict):
+        spec = validate(body)
+        key = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:16]
+        value = {"id": key, "name": spec["name"], "spec": spec}
+        write(home() / "designs" / f"{key}.json", value)
+        return value
+
+    @api.post("/designs/export")
+    def export(body: dict):
+        from .export import bundle
+
+        spec = validate(body)
+        name = re.sub("[^A-Za-z0-9_-]+", "-", spec["name"]).strip("-") or "concept"
+        return Response(
+            bundle(spec),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{name}.zip"'},
+        )
+
+    @api.post("/studies")
+    def study(body: dict):
+        return app.state.studies.start(body)
+
+    @api.get("/studies/{key}")
+    def status(key: str):
+        return app.state.studies.get(key)
+
+    @api.post("/studies/{key}/{action}")
+    def change(key: str, action: str, body: dict):
+        return app.state.studies.change(key, action, body)
+
+    app.include_router(api)

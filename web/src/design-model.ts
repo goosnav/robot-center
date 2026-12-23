@@ -1,0 +1,239 @@
+import { num, type Pose, type World } from "./model";
+
+export const tabs = ["Requirements", "Design", "Explore", "Compare", "Export"] as const;
+export type Tab = (typeof tabs)[number];
+export const components = {
+  material: "Structure",
+  motor: "Motor",
+  sbc: "Computer",
+  power: "Power",
+  kit: "Drive hardware",
+};
+export type Category = keyof typeof components;
+export type Item = { name: string; source: string } & Record<string, number | string | number[]>;
+export type Catalog = Record<Category, Record<string, Item>>;
+export interface Spec extends Record<Category, string> {
+  version: number;
+  name: string;
+  units: "in" | "mm";
+  base: "auto" | "walker" | "wheels" | "tracks" | "fixed";
+  legs: number;
+  arms: number;
+  motors: number;
+  linkage: string;
+  armType: string;
+  task: string;
+  payload: number;
+  distance: number;
+  duration: number;
+  friction: number;
+  slope: number;
+  obstacle: number;
+  maxLength: number;
+  maxWidth: number;
+  maxHeight: number;
+  maxMass: number;
+  maxCost: number;
+  minRuntime: number;
+  minSpeed: number;
+  minMargin: number;
+  maxError: number;
+  minClearance: number;
+  length: number;
+  width: number;
+  height: number;
+  upper: number;
+  lower: number;
+  crank: number;
+  radius: number;
+  reach: number;
+  frequency: number;
+  amplitude: number;
+  phase: number;
+  ratio: number;
+  cable: number;
+  policy: number[];
+  belt: boolean;
+  genes: number[];
+  locks: string[];
+  ranges: Record<string, [number, number]>;
+  overrides: Partial<Record<Category, Record<string, number>>>;
+  world: World | null;
+}
+export type Parameter = Exclude<
+  { [K in keyof Spec]: Spec[K] extends number ? K : never }[keyof Spec],
+  "version"
+>;
+export type Geom = {
+  name: string;
+  body: string;
+  type: "box" | "sphere" | "capsule" | "cylinder" | "ellipsoid";
+  size: [number, number, number];
+  color: number[];
+};
+export type Frame = {
+  time: number;
+  poses: Pose[];
+  com: number[];
+  contacts: number[][];
+  support?: number[][];
+  torques: number[];
+  watts: number;
+  joints: number[][];
+  angles: number[];
+};
+export type Joint = {
+  name: string;
+  body: string;
+  xyz: number[];
+  axis: number[];
+  powered: boolean;
+  actuator: number;
+  type: "slide" | "hinge";
+  limits: number[] | null;
+};
+export type Report = {
+  layout?: {
+    fits: boolean;
+    clearance: number;
+    gap: number;
+    split: string;
+    required: number[];
+    boxes: { name: string; size: number[]; center: number[] }[];
+    alternatives: { split: string; required: number[] }[];
+  };
+  temperatureRise: number;
+  deflection: number;
+  mass: number;
+  cost: number;
+  watts: number;
+  runtime: number | null;
+  section: number;
+  stress: number;
+  margin: number;
+  peakA: number;
+  dimensions: number[];
+  bom: { assembly: string; name: string; qty: number; kg: number; cost: number }[];
+  warnings: string[];
+  violations: string[];
+  ranges: Record<string, number[]>;
+  motors: number;
+  com: number[];
+  peakTorque: number;
+  buckling: number;
+};
+export type Design = {
+  spec: Spec;
+  geoms: Geom[];
+  frames: Frame[];
+  joints: Joint[];
+  report: Report;
+  result?: {
+    success: boolean;
+    reason: string;
+    distance: number;
+    wh: number;
+    heading: number;
+    jump: number;
+    speed: number;
+    clearance: number;
+    airborne: number;
+    lift?: number;
+    error?: number;
+    shared?: number;
+    moving?: number;
+    gripPeak?: number;
+    placed?: boolean;
+    released?: boolean;
+  };
+};
+export type Snapshot = { id: string; name: string; spec: Spec };
+export type Candidate = {
+  lineage?: string[];
+  outcomes?: {
+    heading: number;
+    tilt: number;
+    seed: number;
+    reason: string;
+    wh: number;
+    distance: number;
+    success: boolean;
+  }[];
+  id: string;
+  spec: Spec;
+  parent: string;
+  topology: string;
+  success: number;
+  trials: number;
+  wh: number | null;
+  mass: number;
+  cost: number;
+  reason: string;
+  violations: string[];
+  score: number;
+};
+export type Study = {
+  engineVersion?: string;
+  compatible?: boolean;
+  spec: Spec;
+  id: string;
+  name: string;
+  status: "running" | "paused" | "complete" | "cancelled" | "failed";
+  elapsed: number;
+  seconds: number;
+  seed: number;
+  workers: number;
+  generation: number;
+  tested: number;
+  message: string;
+  history: number[];
+  candidates: Candidate[];
+};
+export type Library = {
+  defaults: Spec;
+  catalog: Catalog;
+  designs: Snapshot[];
+  studies: Pick<Study, "id" | "name" | "status">[];
+};
+export type Budget = {
+  seconds: number;
+  seed: number;
+  workers: number;
+  discovery: string;
+  learning: boolean;
+};
+export const dim = (v: number, s: Spec) => num(v / lengthUnit(s), s.units === "in" ? 2 : 1);
+export const lengthUnit = (s: Spec) => (s.units === "in" ? 0.0254 : 0.001);
+export const degrees = Math.PI / 180;
+export const lengths: Parameter[] = [
+  "distance",
+  "obstacle",
+  "maxLength",
+  "maxWidth",
+  "maxHeight",
+  "length",
+  "width",
+  "height",
+  "upper",
+  "lower",
+  "crank",
+  "radius",
+  "reach",
+  "cable",
+  "minClearance",
+  "minSpeed",
+  "maxError",
+];
+export const scale = (k: Parameter, s: Spec) =>
+  lengths.includes(k) ? lengthUnit(s) : k === "phase" ? degrees : 1;
+export const readable = (id: string) =>
+  id
+    .replaceAll("_", " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/^./, (c) => c.toUpperCase());
+export const money = (v: number) => "$" + num(v, 2);
+export const pct = (v: number) => num(v * 100, 0) + "%";
+export const elapsed = (s: number) =>
+  [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");

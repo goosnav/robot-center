@@ -45,11 +45,11 @@ const viewPositions: Record<string, number[]> = {
   front: [1, 0, 0.02],
   top: [0, -0.0001, 1],
 };
-function applyPose(part: T.Object3D, [x, y, z, w, i, j, k]: Pose) {
+export function applyPose(part: T.Object3D, [x, y, z, w, i, j, k]: Pose) {
   part.position.set(x, y, z);
   part.quaternion.set(i, j, k, w);
 }
-function clearGroup(group: T.Object3D) {
+export function clearGroup(group: T.Object3D) {
   group.traverse((obj) => {
     if (obj instanceof T.Mesh || obj instanceof T.Line) {
       obj.geometry.dispose();
@@ -124,7 +124,11 @@ export class Viewport {
   wire = false;
   follow = true;
   showJoints = true;
-  private yaw = 0;
+  yaw = 0;
+  designBounds?: T.Box3;
+  scaleUnit: "mm" | "in" = "mm";
+  onRender?: () => void;
+  onDesignDisplay?: () => void;
   showPaths = true;
   private paths = new Map<string, T.Line<T.BufferGeometry, T.LineBasicMaterial>>();
   direction = new T.Vector3().fromArray(viewPositions.orbit).normalize();
@@ -239,6 +243,7 @@ export class Viewport {
     this.floor.material.uniforms.extent.value = this.size / this.camera.zoom;
     this.renderer.render(this.scene, this.camera);
     this.updateGuides();
+    this.onRender?.();
   };
   private updateGuides() {
     const projected = new T.Quaternion().copy(this.camera.quaternion).invert();
@@ -269,14 +274,16 @@ export class Viewport {
           : `<g fill="${c}"><path d="M42 42 l${vec.x * 27} ${-vec.y * 27}" stroke="${c}" stroke-width="2"/><circle cx="${42 + vec.x * 27}" cy="${42 - vec.y * 27}" r="2"/><text text-anchor="middle" x="${42 + vec.x * 36}" y="${46 - vec.y * 36}">${name}</text></g>`;
       })
       .join("")}<circle cx="42" cy="42" r="2" fill="#292929"/></svg>`;
-    const mm =
-      ((this.camera.right - this.camera.left) * 1000) /
+    const unit = this.scaleUnit === "in" ? 0.0254 : 0.001;
+    const step =
+      (this.camera.right - this.camera.left) /
+      unit /
       this.camera.zoom /
       this.renderer.domElement.clientWidth;
-    const d = 10 ** Math.floor(Math.log10(mm * 105));
-    const v = [5, 2, 1].map((n) => n * d).find((n) => n / mm <= 105) ?? d;
-    $("scale").style.width = v / mm + "px";
-    set("scale", num(v, v >= 1 ? 0 : 1) + " mm");
+    const d = 10 ** Math.floor(Math.log10(step * 105));
+    const v = [5, 2, 1].map((n) => n * d).find((n) => n / step <= 105) ?? d;
+    $("scale").style.width = v / step + "px";
+    set("scale", +v.toPrecision(3) + " " + this.scaleUnit);
   }
   async load(profile: Profile, key: ModelKey) {
     this.profile = profile;
@@ -376,6 +383,7 @@ export class Viewport {
     show("loader", false);
   }
   display() {
+    this.onDesignDisplay?.();
     for (const [id, mesh] of this.parts) {
       const body = mesh.userData.body as Body;
       mesh.visible = this.page !== "mechanics" || this.side === "center" || body.side === this.side;
@@ -492,12 +500,13 @@ export class Viewport {
       this.direction.fromArray(viewPositions[mode]).normalize();
       input("camera").value = mode;
     } else this.direction.copy(this.camera.position).sub(this.controls.target).normalize();
-    const bounds = new T.Box3();
-    for (const part of this.parts.values())
-      if (part.visible) {
-        part.updateWorldMatrix(true, false);
-        bounds.union(part.geometry.boundingBox!.clone().applyMatrix4(part.matrixWorld));
-      }
+    const bounds = this.designBounds?.clone() ?? new T.Box3();
+    if (!this.designBounds)
+      for (const part of this.parts.values())
+        if (part.visible) {
+          part.updateWorldMatrix(true, false);
+          bounds.union(part.geometry.boundingBox!.clone().applyMatrix4(part.matrixWorld));
+        }
     if (this.page === "environment" && this.obstacles.children.length)
       bounds.expandByObject(this.obstacles);
     if (bounds.isEmpty()) return;
@@ -521,7 +530,10 @@ export class Viewport {
     this.renderer.render(this.scene, this.camera);
     const a = document.createElement("a");
     a.href = this.renderer.domElement.toDataURL("image/png");
-    a.download = `${this.profile?.revision ?? "robot"}-${this.page}.png`;
+    a.download =
+      this.page === "design"
+        ? "robot-design.png"
+        : `${this.profile?.revision ?? "robot"}-${this.page}.png`;
     a.click();
   }
   private events() {
