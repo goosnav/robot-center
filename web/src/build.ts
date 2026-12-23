@@ -11,6 +11,7 @@ import {
   versions,
   type Robot,
 } from "./model";
+import { inventoryButton } from "./materials";
 import type { App } from "./main";
 import { dialog, closeDialog } from "./shell";
 import qrcode from "qrcode-generator";
@@ -116,7 +117,7 @@ export function build(app: App) {
   const { profile: p, view, robot, key } = app;
   const original = app.edition === "original";
   $("panel").innerHTML =
-    `<div class="section"><label class="actions">Explode<input id="explode" type="range" min="0" max="1.8" step=".02" value="0"><output id="spread">0%</output></label>
+    `<div id="inventory" hidden class="section"></div><div class="section"><label class="actions">Explode<input id="explode" type="range" min="0" max="1.8" step=".02" value="0"><output id="spread">0%</output></label>
  <div id="parts">${p.bodies.map((b) => `<button class="item" data-body="${html(b.name)}" aria-pressed="false"><span>${b.side === "center" ? "" : caps(b.side) + " "} ${html(b.label)}</span><span>${num(b.mass * 1000)} g</span></button>`).join("")}</div>
  <p id="partinfo" class="muted">Select a body to identify it. Mass estimates include attached components.</p></div>
  <div id="components"></div>
@@ -132,6 +133,7 @@ export function build(app: App) {
  <p>Use the LX-16A BusLinker V2.5. Follow the kit wiring diagram for separate motor and board power. Check cold fit and pivot travel with power off. Support the chassis before calibrating each drive on the board.</p>
  <a target="_blank" rel="noreferrer" href="http://${robot}.local:8080/">${robot}.local:8080 ↗</a></div>`
  }`;
+  void inventoryButton($("inventory"), key, p.revision, original);
   input("explode").oninput = () => {
     view.exploded = +input("explode").value;
     set("spread", num(view.exploded * 100, 0) + "%");

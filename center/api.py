@@ -4,13 +4,11 @@ import asyncio
 import io
 import ipaddress
 import json
-import os
 import re
 import socket
 import time
 import zipfile
 from contextlib import asynccontextmanager
-from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
@@ -22,6 +20,7 @@ from websockets.exceptions import ConnectionClosed
 
 from .jobs import Store, model_hash, read, write
 from .learn import command_for, evaluate
+from .materials import inventory, label, manifest, project_dirs
 from .sim import (
     MODEL_KEYS,
     ROBOTS,
@@ -49,25 +48,9 @@ def local(scope):
 
 def artifacts(robot):
     p = profile(robot)
-    base = Path(
-        os.getenv(
-            "ROBOT_ENGINEERING",
-            ROOT.parents[2] if ROOT.parent.name == "apps" else ROOT.parent / "unlinked",
-        )
-    )
-    project = "hm" if robot == "hm" else "fb-v12"
-    if robot.endswith("-original"):
+    project_root, common = project_dirs(robot)
+    if robot.endswith("-original") or project_root is None:
         return []
-    # An exported Engineering project is itself the repository root.
-    project_root = base / project
-    common = base / "walking-robots"
-    if (
-        ROOT.parent.name == "apps"
-        and (ROOT.parents[1] / "revisions" / p["revision"]).is_dir()
-    ):
-        project_root = ROOT.parents[1]
-        if (project_root / "walking-robots").is_dir():
-            common = project_root / "walking-robots"
     folder = project_root / "revisions" / p["revision"]
     paths = []
     if folder.is_dir():
@@ -398,13 +381,24 @@ def create_app(root=None):
             report["support"] = read(support).get(robot, {})
         return report if report["model"] == model_hash(robot) else {}
 
+    @app.get("/api/materials/{robot}")
+    def materials(robot: str):
+        return manifest(robot)
+
+    @app.get("/api/materials/{robot}/csv")
+    def materials_csv(robot: str):
+        file = inventory(robot)
+        if file is None:
+            raise HTTPException(404)
+        return FileResponse(file, filename=profile(robot)["revision"] + "-" + file.name)
+
     @app.get("/api/build/{robot}")
     def builds(robot: str):
         files = artifacts(robot)
         return {
             "available": bool(files),
             "files": [
-                {"label": f.name, "url": f"/api/build/{robot}/{idx}"}
+                {"label": label(f), "url": f"/api/build/{robot}/{idx}"}
                 for idx, f in enumerate(files)
             ],
         }
@@ -414,7 +408,9 @@ def create_app(root=None):
         files = artifacts(robot)
         if not 0 <= idx < len(files):
             raise HTTPException(404)
-        return FileResponse(files[idx], filename=files[idx].name)
+        f = files[idx]
+        name = "electronics-" + f.name if f.parent.name == "electronics" else f.name
+        return FileResponse(f, filename=name)
 
     @app.websocket("/ws")
     @app.websocket("/control")
