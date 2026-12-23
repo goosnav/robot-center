@@ -17,11 +17,12 @@ from .jobs import DEFAULT_HOME, read, write
 
 def show(port, args):
     url = f"http://127.0.0.1:{port}/"
-    if args.robot:
-        url += "?robot=" + args.robot
     if args.design:
-        url += ("&" if args.robot else "?") + "design=1"
-    print(f"Robot Center · {url}", flush=True)
+        url += "designer"
+    elif args.robot:
+        url += "?robot=" + args.robot
+    title = "Robot Designer" if args.design else "Robot Center"
+    print(f"{title} · {url}", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
 

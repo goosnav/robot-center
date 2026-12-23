@@ -21,7 +21,6 @@ import {
   type Page,
   modes,
 } from "./model";
-import { Designer } from "./design";
 import { Viewport } from "./viewport";
 import { bindNav, initShell, navButton } from "./shell";
 import { Environment, empty, validWorld } from "./environment";
@@ -55,7 +54,6 @@ export class App {
   mechanics = new Mechanics(this);
   environment = new Environment(this);
   train = new Train(this);
-  designer = new Designer(this);
   private generation = 0;
   private retry = 0;
   private serial = 0;
@@ -89,7 +87,7 @@ export class App {
     };
     $("nav").innerHTML = ["home" as Page, ...modes].map((p) => navButton(p)).join("");
     $("workspaces").innerHTML = ["home", ...modes]
-      .map((p) => `<option value="${p}">${p === "design" ? "Designer" : caps(p)}</option>`)
+      .map((p) => `<option value="${p}">${caps(p)}</option>`)
       .join("");
     input("workspaces").onchange = () => this.go(input("workspaces").value as Page);
     input("edition").onchange = () => this.open(this.robot, input("edition").value as Edition);
@@ -114,7 +112,6 @@ export class App {
     const tick = (time: number) => {
       if (this.page === "mechanics") this.mechanics.tick(time);
       if (this.page === "train") this.train.tick(time);
-      if (this.page === "design") this.designer.tick(time);
       const r = this.replay;
       if (r?.playing) {
         let next = r.at;
@@ -133,7 +130,7 @@ export class App {
     const robot = params.get("robot") || storage("robot");
     const edition =
       params.get("edition") === "build" && !robot?.endsWith("-original") ? "build" : "original";
-    void this.open(first(robot), edition, params.has("design") ? "design" : "home");
+    void this.open(first(robot), edition, "home");
   }
   error(e: unknown) {
     const text = e instanceof Error ? e.message : String(e);
@@ -296,7 +293,6 @@ export class App {
     }
   }
   cleanup() {
-    if (this.page === "design") this.designer.stop();
     this.drive.disconnect();
     this.mechanics.play(false);
     if (this.ready) this.send({ type: "action", action: "pause" });
@@ -316,8 +312,7 @@ export class App {
     this.cleanup();
     this.page = page;
     const url = new URL(location.href);
-    if (page === "design") url.searchParams.set("design", "1");
-    else url.searchParams.delete("design");
+
     history.replaceState(null, "", url);
     this.view.page = page;
     this.view.rest();
@@ -381,9 +376,6 @@ export class App {
    .join("")}</div></div>`;
         break;
       }
-      case "design":
-        this.designer.start();
-        break;
       case "mechanics":
         this.mechanics.start();
         break;
@@ -446,6 +438,7 @@ export class App {
     if (!this.loading) download(this.setup(), this.profile.revision + "-setup.json");
   }
   worldChanged() {
+    storage("design-world", JSON.stringify(this.world));
     this.persist();
     this.status("Environment · " + this.world.obstacles.length + " obstacles");
     this.initialize();
@@ -497,7 +490,8 @@ export class App {
 }
 
 try {
-  new App();
+  if (new URLSearchParams(location.search).has("design")) location.replace("/designer");
+  else new App();
 } catch (error) {
   set("loader", "3D view unavailable. Use a browser with WebGL 2 enabled.");
   set("status", String(error));

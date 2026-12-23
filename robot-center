@@ -15,8 +15,8 @@ if [ ! -x .venv/bin/python ] || [ "$(cat .venv/installed 2>/dev/null || true)" !
     fi
     echo "$lock" > .venv/installed
 fi
-webhash=$(hash_file web/package*.json web/index.html web/src/* web/public/ui/*.css web/public/ui/*.js web/public/ui/*/* web/public/icons/* web/vite.config.js)
-if [ ! -f web/dist/index.html ] || [ "$(cat web/dist/.source 2>/dev/null || true)" != "$webhash" ]; then
+webhash=$(hash_file web/package*.json web/*.html web/src/* web/public/ui/*.css web/public/ui/*.js web/public/ui/*/* web/public/icons/* web/vite.config.js)
+if [ ! -f web/dist/index.html ] || [ ! -f web/dist/designer.html ] || [ "$(cat web/dist/.source 2>/dev/null || true)" != "$webhash" ]; then
     (cd web && npm ci --no-audit --no-fund && npm run build)
     echo "$webhash" > web/dist/.source
 fi

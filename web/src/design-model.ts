@@ -1,6 +1,14 @@
 import { num, type Pose, type World } from "./model";
 
-export const tabs = ["Requirements", "Design", "Analysis", "Explore", "Compare", "Export"] as const;
+export const tabs = [
+  "Requirements",
+  "Design",
+  "Gait",
+  "Analysis",
+  "Explore",
+  "Compare",
+  "Export",
+] as const;
 export type Tab = (typeof tabs)[number];
 export const components = {
   material: "Structure",
@@ -48,6 +56,10 @@ export interface Spec extends Record<Category, string> {
   radius: number;
   reach: number;
   frequency: number;
+  duty: number;
+  stride: number;
+  lift: number;
+  gait: string;
   amplitude: number;
   phase: number;
   ratio: number;
@@ -123,6 +135,7 @@ export type Report = {
   buckling: number;
 };
 export type Design = {
+  phases?: number[];
   spec: Spec;
   geoms: Geom[];
   frames: Frame[];
@@ -138,6 +151,20 @@ export type Design = {
     speed: number;
     clearance: number;
     airborne: number;
+    steps?: number;
+    stepsByLeg?: number[];
+    flights?: number;
+    flightLandings?: number;
+    dutyByLeg?: number[];
+    gaitPass?: boolean;
+    gaitReason?: string;
+    footfalls?: {
+      dt: number;
+      masks: number[];
+      landings: number[][];
+      flights: [number, number][];
+      blocked: number[];
+    };
     lift?: number;
     error?: number;
     shared?: number;
@@ -153,6 +180,8 @@ export type Candidate = {
   outcomes?: {
     heading: number;
     tilt: number;
+    steps?: number;
+    flights?: number;
     seed: number;
     reason: string;
     wh: number;
@@ -189,7 +218,9 @@ export type Study = {
   history: number[];
   candidates: Candidate[];
 };
+export type Starts = Record<string, Record<string, Record<string, Partial<Spec>>>>;
 export type Library = {
+  starts: Starts;
   defaults: Spec;
   catalog: Catalog;
   designs: Snapshot[];
@@ -206,6 +237,8 @@ export const dim = (v: number, s: Spec) => num(v / lengthUnit(s), s.units === "i
 export const lengthUnit = (s: Spec) => (s.units === "in" ? 0.0254 : 0.001);
 export const degrees = Math.PI / 180;
 export const lengths: Parameter[] = [
+  "stride",
+  "lift",
   "distance",
   "obstacle",
   "maxLength",

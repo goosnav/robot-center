@@ -1019,3 +1019,25 @@ progress {
 #bom-items p {
   padding: 9px 14px 9px 23px;
 }
+
+#designer-link {
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 6px 10px;
+  color: var(--deep);
+  text-decoration: none;
+  border-right: 1px solid var(--line);
+}
+#designer-link:hover {
+  text-decoration: underline;
+}
+[data-layout="mobile"]:not([data-page="home"]) #designer-link {
+  display: none;
+}
+[data-layout="mobile"] #designer-link {
+  padding: 6px 2px;
+  font-size: 12px;
+}
+[data-layout="mobile"] #app #brand span {
+  display: none;
+}

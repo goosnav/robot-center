@@ -117,7 +117,7 @@ function help() {
  <h3>Model</h3><p>Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom. Press F to fit. The arrow tracks forward, along +X at zero heading. A dot faces you and a cross points away. Choose a leg in Mechanics and move a drive to see which links follow. Orange axes are driven. Blue axes are passive.</p>
  <h3>Drive</h3><p>In Simulate or Control, hold W/S to move and A/D to steer, or use the arrow keys. Release to stop. Space stops the robot and pauses simulation. Physical motion requires pairing, calibration and arming. To exercise the controls without hardware, paste the address from a running virtual board.</p>
  <h3>Experiments</h3><p>Arrange blocks and ramps in Environment. Train on the active world, inspect the scores and replay a run before choosing its gait. Use Tools to export your setup or a single gait. Press ⌘O or Ctrl+O to open a setup and ⌘S or Ctrl+S to save it.</p>
- <h3>Design</h3><p>Enter requirements for a new robot. Adjust its geometry in Design, run a local search in Explore and compare the results. Drag a dimension handle to change a length. Save snapshots with ⌘S or Ctrl+S. Export the concept and its engineering estimates for further testing.</p>
+ <h3>Robot Designer</h3><p>Open Designer from Home to choose a robot type. Adjust the geometry and gait, run a local search in Explore and compare the results. Drag a dimension handle to change a length. Save snapshots with ⌘S or Ctrl+S. Export the concept and its engineering estimates for further testing.</p>
  <h3>Hardware</h3><p>Choose Print revision, then Build for the print kit, boot image and setup sequence. Simulated results are predictions. Measure the assembled robot before operating under load.</p>
  <div class="actions end"><a href="https://github.com/goosnav/robot-center" rel="noreferrer" target="_blank">Documentation ↗</a><button id="done">Done</button></div>`,
   );
@@ -156,29 +156,7 @@ function transferTools(app: App) {
   $("tool-appearance").onclick = appearance;
   $("tool-help").onclick = help;
 }
-export function initShell(app: App) {
-  const narrow = matchMedia("(max-width: 374px)");
-  const labelEditions = () => {
-    const edition = $("edition") as HTMLSelectElement;
-    edition.options[0].text = narrow.matches ? "Original" : "Original CAD";
-    edition.options[1].text = narrow.matches ? "Build" : "Print revision";
-  };
-  labelEditions();
-  narrow.addEventListener("change", labelEditions);
-  $("utilities").onclick = () => {
-    if (app.page === "design") {
-      app.designer.tools(appearance, help);
-      return;
-    }
-    if (!app.loading) transferTools(app);
-  };
-  $("appearance").onclick = appearance;
-  $("help").onclick = help;
-  $("brand").onclick = $("return").onclick = () => app.go("home");
-  $("dismiss").onclick = () => show("message", false);
-  document
-    .querySelectorAll<HTMLButtonElement>("[data-robot]")
-    .forEach((b) => (b.onclick = () => app.open(b.dataset.robot as Robot)));
+export function bindView(app: Pick<App, "view">) {
   input("camera").onchange = () => {
     app.view.rotate(false);
     app.view.fit(input("camera").value);
@@ -202,6 +180,30 @@ export function initShell(app: App) {
   pref("wire", false, (on) => (app.view.wire = on));
   pref("follow", true, (on) => (app.view.follow = on));
   $("capture").onclick = () => app.view.snapshot();
+}
+export function initShell(app: App) {
+  const narrow = matchMedia("(max-width: 374px)");
+  const labelEditions = () => {
+    const edition = $("edition") as HTMLSelectElement;
+    edition.options[0].text = narrow.matches ? "Original" : "Original CAD";
+    edition.options[1].text = narrow.matches ? "Build" : "Print revision";
+  };
+  labelEditions();
+  narrow.addEventListener("change", labelEditions);
+  $("utilities").onclick = () => {
+    if (!app.loading) transferTools(app);
+  };
+  $("appearance").onclick = appearance;
+  $("help").onclick = help;
+  $("brand").onclick = $("return").onclick = () => app.go("home");
+  $("dismiss").onclick = () => show("message", false);
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-robot]")
+    .forEach((b) => (b.onclick = () => app.open(b.dataset.robot as Robot)));
+  bindView(app);
+  $("designer-link").onclick = () => {
+    storage("design-world", JSON.stringify(app.world));
+  };
   screen.orientation?.addEventListener?.("change", () => app.drive.stop());
   window.addEventListener("keydown", (e) => {
     if (e.altKey || document.querySelector("dialog[open]")) return;
@@ -210,8 +212,7 @@ export function initShell(app: App) {
       if (app.loading || e.shiftKey || !["s", "o"].includes(key)) return;
       e.preventDefault();
       if (e.repeat) return;
-      if (app.page === "design") key === "s" ? app.designer.save() : app.designer.open();
-      else if (key === "s") app.export();
+      if (key === "s") app.export();
       else $("import").click();
       return;
     }
@@ -232,7 +233,6 @@ const descriptions: Record<Page, string> = {
   train: "Optimize and compare gaits",
   environment: "Arrange obstacles and surfaces",
   build: "Assembly, files and setup",
-  design: "Generate and test new robots",
 };
 export function navButton(page: Page, home = false) {
   return `<button data-page="${page}">${icon(page, home ? 32 : 16)}<span>${caps(page)}${home ? `<small>${html(descriptions[page])}</small>` : ""}</span></button>`;

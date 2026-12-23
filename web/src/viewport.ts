@@ -117,7 +117,7 @@ export class Viewport {
   parts = new Map<string, Part>();
   profile?: Profile;
   side: Side = "center";
-  page: Page = "home";
+  page: Page | "design" = "home";
   exploded = 0;
   selected = -1;
   spin = false;
@@ -127,6 +127,7 @@ export class Viewport {
   yaw = 0;
   designBounds?: T.Box3;
   scaleUnit: "mm" | "in" = "mm";
+  beforeRender?: (time: number) => void;
   onRender?: () => void;
   onDesignDisplay?: () => void;
   showPaths = true;
@@ -226,6 +227,7 @@ export class Viewport {
   private animate = (time: number) => {
     requestAnimationFrame(this.animate);
     if (document.hidden) return;
+    this.beforeRender?.(time);
     const dt = Math.min((time - this.lastTime) / 1000, 0.05);
     this.lastTime = time;
     if (this.spin) {

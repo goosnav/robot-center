@@ -47,7 +47,20 @@ def _phase(s, i):
     return row * math.pi + side * (math.pi + s["phase"])
 
 
+def articulated(s):
+    if s["linkage"] == "rrr":
+        from . import direct
+
+        return direct
+    if s["linkage"] == "fivebar":
+        from . import fivebar
+
+        return fivebar
+
+
 def height(s):
+    if mechanism := articulated(s):
+        return mechanism.height(s)
     drop = s["lower"] + s["crank"]
     if s["linkage"] == "serial":
         drop += s["upper"]
@@ -333,6 +346,8 @@ class Leg:
 
 
 def build(body, actuator, equality, contact, s):
+    if mechanism := articulated(s):
+        return mechanism.build(body, actuator, equality, contact, s)
     count = s["driveMotors"]
     torque = s["torque"]
     rail = max(0, _pitch(s) * (s["legs"] // 2 - 1) * 0.5) + s["upper"] * 0.6
@@ -382,6 +397,8 @@ def build(body, actuator, equality, contact, s):
 
 
 def drive(s, model, data, forward, turn):
+    if mechanism := articulated(s):
+        return mechanism.drive(s, model, data, forward, turn)
     speed = min(s["frequency"] * math.tau, s["rpm"] * math.tau / 60)
     for i in range(min(s["driveMotors"], s["legs"])):
         value = forward + (-turn if i % 2 == 0 else turn)

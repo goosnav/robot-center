@@ -25,17 +25,19 @@ The **Original CAD** view loads HM-V1 or FB-V12. Choose **Print revision** for H
 
 ## Design a robot
 
-Choose **Design** from either robot, open **Robot Designer.command** on macOS, or run `./robot-center --design`. Dimensions start in inches. Switch to millimeters at any time.
+Open **Robot Designer.command** on macOS, run `./robot-center --design`, or follow the **Designer** link in Robot Center. The [standalone editor](http://127.0.0.1:8750/designer) starts in inches and runs without loading a particular robot.
 
-1. Choose **Two-motor walker** in Requirements. Specify the space, load and materials available. Leave Linkage on Auto to compare arrangements.
-2. Select **Simulate** to watch a physical trial. Use **Design** to drag dimensions or lock a parameter.
+![Robot type selector with a direct R–R–R quadruped and editable design limits](docs/designer.jpg)
+
+1. Under **Robot type**, choose a direct three-axis leg, parallel five-bar, wind walker, another linkage, a drive base or an arm. Set the leg and arm counts, task, dimensions and components. Use **Motor budget & search ranges** for exact counts or ranges.
+2. Try **Run** and **Simulate**. Select **Next flight** to pause midair. Compare the measured contacts with the planned stance in **Gait**. Use **Geometry** to drag dimensions or lock a parameter.
 3. In **Analysis**, move a joint or click a target in the plot. Inspect the forward and inverse equations, local sensitivity and limits for that mechanism. On a walker, select **Play gait** to see the drives together.
 4. Start a local search in **Explore**. Use **Compare** to replay two results under the same test condition. Edit a finalist to keep developing it.
 5. **Export** a rough STEP assembly, drawings, URDF, MuJoCo scene, replay, calculations and parts estimate. For a mobile manipulation example, try **Two-arm carry**.
 
 [Designer guide and engineering assumptions](docs/designer.md)
 
-![Two arms holding a shared load during a simulated turning maneuver](docs/designer.jpg)
+![Running in MuJoCo with measured stance and flight intervals](docs/designer-run.jpg)
 
 ## First session
 

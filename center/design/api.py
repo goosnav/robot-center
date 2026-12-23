@@ -11,6 +11,19 @@ from ..jobs import read, write
 from .analysis import AnalysisRequest, analyze
 from .engine import preview, trial
 from .spec import CATALOG, DEFAULTS, validate
+from .starts import STARTS
+from .stride import phase
+
+
+def with_schedule(model):
+    s = model["spec"]
+    if (
+        s["base"] == "walker"
+        and s["linkage"] in ("rrr", "fivebar")
+        and s["task"] != "jump"
+    ):
+        model["phases"] = [phase(s, i) for i in range(s["legs"])]
+    return model
 
 
 def install(app):
@@ -28,6 +41,7 @@ def install(app):
         )
         return {
             "defaults": DEFAULTS,
+            "starts": STARTS,
             "catalog": CATALOG,
             "designs": [read(f) for f in saved],
             "studies": app.state.studies.list(),
@@ -35,7 +49,7 @@ def install(app):
 
     @api.post("/designs/preview")
     def show(body: dict):
-        return preview(body)
+        return with_schedule(preview(body))
 
     @api.post("/designs/analysis")
     def analysis(body: AnalysisRequest):
@@ -43,7 +57,7 @@ def install(app):
 
     @api.post("/designs/simulate")
     def simulate(body: dict, seed: int = Query(default=0, ge=0, le=2**32 - 1)):
-        return trial(body, seed=seed, record=True)
+        return with_schedule(trial(body, seed=seed, record=True))
 
     @api.post("/designs/save")
     def save(body: dict):

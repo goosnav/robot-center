@@ -210,6 +210,8 @@ for group in CATALOG.values():
     for item in group.values():
         item.setdefault("source", "Engineering estimate")
 
+LEG_DRIVES = {"rrr": 3, "fivebar": 2}
+
 DEFAULTS = {
     "version": 1,
     "name": "Untitled concept",
@@ -252,6 +254,10 @@ DEFAULTS = {
     "radius": 0.039,
     "reach": 0.19,
     "frequency": 0.9,
+    "gait": "auto",
+    "duty": 0.64,
+    "stride": 0.046,
+    "lift": 0.016,
     "amplitude": 0.8,
     "phase": 0.0,
     "ratio": 1.0,
@@ -272,11 +278,14 @@ BOUNDS = {
     "crank": (0.004, 0.25),
     "reach": (0.05, 1.5),
     "radius": (0.012, 0.4),
-    "frequency": (0.1, 4),
+    "frequency": (0.1, 8),
+    "duty": (0.15, 0.9),
+    "stride": (0.004, 0.6),
+    "lift": (0.001, 0.3),
     "amplitude": (0.05, 1.5),
     "phase": (-3.142, 3.142),
     "ratio": (0.25, 10),
-    "motors": (0, 22),
+    "motors": (0, 30),
     "legs": (0, 8),
     "arms": (0, 2),
 }
@@ -301,7 +310,9 @@ LIMITS = {
 }
 CHOICES = dict(
     base=["auto", "walker", "wheels", "tracks", "fixed"],
+    gait=["auto", "trot", "pace", "bound", "ripple"],
     linkage=[
+        *LEG_DRIVES,
         "auto",
         "crank",
         "fourbar",
@@ -312,7 +323,7 @@ CHOICES = dict(
         "novel",
     ],
     armType=["auto", "serial", "scara", "parallel"],
-    task=["travel", "turn", "jump", "carry", "reach", "pick"],
+    task=["walk", "run", "travel", "turn", "jump", "carry", "reach", "pick"],
     units=["in", "mm"],
     **{k: ["auto", *items] for k, items in CATALOG.items()},
 )
@@ -341,6 +352,10 @@ def validate(raw):
         if not s[key].is_integer():
             raise ValueError("Use whole counts")
         s[key] = int(s[key])
+    if "motors" not in raw and (
+        s["linkage"] in LEG_DRIVES or s["task"] in ("walk", "run")
+    ):
+        s["motors"] = 0
     if s["legs"] % 2:
         raise ValueError("Select paired legs")
     if type(s["belt"]) != bool:
@@ -428,9 +443,34 @@ def public(s):
 
 def resolve(raw):
     s = validate(raw)
+    # When previewing a budget, pick a compatible representative before search.
+    family = s["linkage"]
+    if family == "auto" and s["base"] in ("walker", "auto"):
+        family = "parallel"
+        if not s["motors"] and s["task"] in ("walk", "run"):
+            family = "rrr"
+        elif s["motors"]:
+            drives = s["motors"] - 3 * s["arms"]
+            sizes = (s["legs"],) if s["legs"] else (2, 4, 6, 8)
+            matched = next(
+                (
+                    (name, n)
+                    for name, count in LEG_DRIVES.items()
+                    for n in sizes
+                    if n * count == drives
+                ),
+                None,
+            )
+            if matched:
+                family, s["legs"] = matched
+            elif drives > (s["legs"] or 2):
+                if not s["legs"] and drives <= 8:
+                    s["legs"] = drives + drives % 2
+                elif s["legs"] and drives <= 2 * s["legs"]:
+                    family = "serial"
     for k, v in [
         ("base", "walker"),
-        ("linkage", "parallel"),
+        ("linkage", family if family != "auto" else "parallel"),
         ("armType", "serial"),
         *[(k, next(iter(d))) for k, d in CATALOG.items()],
     ]:
@@ -443,12 +483,21 @@ def resolve(raw):
         raise ValueError("Check motor rating and no-load current against peak values")
     s["legs"] = s["legs"] or 2
     n = 3 * s["arms"]
+    per_leg = LEG_DRIVES.get(s["linkage"]) if s["base"] == "walker" else None
     if not s["motors"]:
-        s["motors"] = n + (0 if s["base"] == "fixed" else 2)
+        s["motors"] = n + (
+            per_leg * s["legs"] if per_leg else 0 if s["base"] == "fixed" else 2
+        )
     s["driveMotors"] = s["motors"] - n
     b = s["base"]
     if b == "walker":
-        if (
+        if per_leg:
+            required = per_leg * s["legs"] + n
+            if s["motors"] != required:
+                raise ValueError(
+                    f"This mechanism needs {per_leg} drives per leg and 3 per arm. Select {required} motors or Auto."
+                )
+        elif (
             not 1
             <= s["driveMotors"]
             <= s["legs"] * (2 if s["linkage"] == "serial" else 1)
@@ -466,6 +515,8 @@ def resolve(raw):
         raise ValueError("Carrying requires a mobile base")
     if b == "fixed" and not s["arms"]:
         raise ValueError("Add an arm to the fixed base")
+    if s["task"] in ("walk", "run") and b != "walker":
+        raise ValueError("Choose a legged robot for walking or running")
     if s["task"] == "jump" and b != "walker":
         raise ValueError("Jump requires a walker")
     return s

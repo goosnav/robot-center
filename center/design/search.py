@@ -12,7 +12,8 @@ from .engine import compile_design, simulate
 from .engineering import report
 from .graph import fingerprint, graph, original
 from .scene import Scene
-from .spec import BOUNDS, CATALOG, public
+from .spec import BOUNDS, CATALOG, LEG_DRIVES, public
+from .starts import STARTS
 
 
 def confidence(n, k):
@@ -32,6 +33,23 @@ def rank(c):
         c["cost"],
         c["id"],
     )
+
+
+def progress(s, result):
+    """Partial credit for search only. A pass still requires every task gate."""
+    if "shared" in result:
+        return result["shared"]
+    key = "jump" if s["task"] == "jump" else "distance"
+    fraction = min(1.0, result[key] / s["distance"])
+    if s["task"] not in ("walk", "run"):
+        return fraction
+    # Saturation per leg prevents a single chattering limb or a long slide
+    # from substituting for regular forward placements by the other legs.
+    steps = sum(min(2, k) for k in result.get("stepsByLeg", []))
+    goals = [max(0.0, fraction), steps / (2 * s["legs"]), result.get("gaitPass", False)]
+    if s["task"] == "run":
+        goals.append(min(1.0, result.get("flightLandings", 0) / 2))
+    return sum(goals) / len(goals)
 
 
 def assess(job):
@@ -81,25 +99,12 @@ def assess(job):
         violations = sorted({v for q in results for v in q["report"]["violations"]})
         reason = next((q["reason"] for q in results if not q["success"]), "Completed")
         work = sum(q["wh"] for q in results)
-        progress = np.mean(
-            [
-                q.get(
-                    "shared",
-                    min(
-                        1.0,
-                        q.get("jump" if s["task"] == "jump" else "distance", 0)
-                        / s["distance"],
-                    ),
-                )
-                for q in results
-            ]
-        )
         c.update(
             success=k / n,
             trials=n,
             score=confidence(n, k),
             wh=work / k if k else None,
-            progress=float(progress),
+            progress=float(np.mean([progress(s, q) for q in results])),
             violations=violations,
             reason=violations[0] if violations else reason,
             outcomes=[
@@ -113,7 +118,16 @@ def assess(job):
                         "heading",
                         "tilt",
                         "conditions",
+                        "steps",
+                        "stepsByLeg",
+                        "dutyByLeg",
+                        "flights",
+                        "flightLandings",
+                        "airborne",
+                        "gaitPass",
+                        "gaitReason",
                     ]
+                    if key in r
                 }
                 | {"seed": seed}
                 for r, seed in zip(results, seeds)
@@ -124,44 +138,113 @@ def assess(job):
     return c
 
 
-def discrete(s, rng, index, mode):
+def architectures(s, mode):
+    """Group feasible count triples by family before sampling candidates.
+
+    Sample families first so a linkage with many transmission choices does not
+    drown out exact-drive families. A motor budget includes all arm drives.
+    """
+
+    def allowed(key, values):
+        if key in s["ranges"] and key not in s["locks"]:
+            lo, hi = s["ranges"][key]
+            if not hi and key != "arms":
+                return values
+            return [v for v in values if lo <= v <= hi]
+        return [s[key]] if s[key] or key == "arms" else values
+
+    arms = allowed("arms", range(3))
+    legs = allowed("legs", (2, 4, 6, 8))
+    motors = allowed("motors", range(31))
+    walker_only = s["task"] in ("walk", "run", "jump") or mode == "novel"
+    arm_task = s["task"] in ("reach", "pick", "carry")
+    bases = ["walker"] if walker_only else ["walker", "wheels", "tracks"]
+    if not walker_only and s["task"] in ("reach", "pick"):
+        bases.insert(0, "fixed")
+    if s["base"] != "auto":
+        bases = [s["base"]] if not walker_only or s["base"] == "walker" else []
+    families = ["parallel", "crank", "fourbar", "klann", "jansen", "serial"]
+    if s["task"] in ("walk", "run"):
+        families = [*LEG_DRIVES, *families]
+    else:
+        families.extend(LEG_DRIVES)
+    if mode == "both":
+        families.append("novel")
+    if mode == "novel":
+        families = ["novel"]
+    elif s["linkage"] != "auto":
+        families = [s["linkage"]]
+
+    options = {}
+    for base in bases:
+        for family in families if base == "walker" else [s["linkage"]]:
+            for a in arms:
+                if (arm_task and not a) or (
+                    base == "fixed" and (not a or s["task"] == "carry")
+                ):
+                    continue
+                for n in legs:
+                    if base != "walker":
+                        drives = [0 if base == "fixed" else 2]
+                    elif family in LEG_DRIVES:
+                        drives = [n * LEG_DRIVES[family]]
+                    else:
+                        maximum = n * (2 if family == "serial" else 1)
+                        drives = [2, 1, *range(3, maximum + 1)]
+                    for d in drives:
+                        total = d + 3 * a
+                        if total in motors:
+                            options.setdefault((base, family), []).append((n, a, total))
+    if not options:
+        raise ValueError(
+            "No compatible base, leg, arm and motor counts. Check ranges or use automatic motors."
+        )
+    return options
+
+
+def starter(p):
+    if (
+        p["base"] == "walker"
+        and p["linkage"] in STARTS
+        and p["task"] in ("walk", "run")
+    ):
+        return STARTS[p["linkage"]][p["task"]]["2" if p["legs"] == 2 else "4"]
+    return {}
+
+
+def discrete(s, rng, index, mode, options=None, seed_family=None):
     p = copy.deepcopy(s)
 
     def choose(items):
-        return items[0] if index == 0 else items[int(rng.integers(len(items)))]
+        return (
+            items[0]
+            if not index or seed_family
+            else items[int(rng.integers(len(items)))]
+        )
 
-    def count(k, allowed):
-        if k in s["ranges"] and k not in s["locks"]:
-            a, b = s["ranges"][k]
-            opts = [n for n in allowed if a <= n <= b]
-            if not opts:
-                raise ValueError(f"No compatible {k} count in range")
-            return choose(opts)
-        return s[k]
-
-    p["arms"] = count("arms", range(3))
-    p["legs"] = count("legs", (2, 4, 6, 8)) or choose((2, 4, 6, 8))
-    p["motors"] = count("motors", range(1, 23))
-    if s["base"] == "auto":
-        opts = ["walker", "wheels", "tracks"]
-        if p["task"] in ("reach", "pick"):
-            opts.insert(0, "fixed")
-        if mode == "novel" or s["task"] == "jump":
-            opts = ["walker"]
-        p["base"] = choose(opts)
-    if p["base"] == "walker":
-        if mode == "novel":
-            p["linkage"] = "novel"
-        elif s["linkage"] == "auto":
-            opts = ["parallel", "crank", "fourbar", "klann", "jansen", "serial"]
-            if mode == "both":
-                opts += ["novel", "novel", "novel"]
-            p["linkage"] = choose(opts)
-        if p["motors"] == 0:
-            n = p["legs"] * (2 if p["linkage"] == "serial" else 1)
-            p["motors"] = p["arms"] * 3 + choose([2, *range(1, n + 1)])
-        if p["linkage"] == "novel" and index:
-            p["genes"] = rng.integers(0, 8, size=8).tolist()
+    options = options or architectures(s, mode)
+    bases = list(dict.fromkeys(base for base, _ in options))
+    base = "walker" if seed_family else choose(bases)
+    families = [family for b, family in options if b == base]
+    if mode == "both" and "novel" in families:
+        families.extend(["novel", "novel"])
+    family = seed_family or choose(families)
+    p["base"], p["linkage"] = base, family
+    p["legs"], p["arms"], p["motors"] = choose(options[base, family])
+    if base == "walker" and family == "novel" and index:
+        p["genes"] = rng.integers(0, 8, size=8).tolist()
+    if base == "walker" and family in LEG_DRIVES:
+        if seed_family:
+            for key, value in starter(p).items():
+                if key not in s["locks"] and key != "gait":
+                    p[key] = value
+        if s["gait"] == "auto":
+            # Trot, pace and ripple coincide with one pair of legs.
+            p["gait"] = (
+                "trot"
+                if p["legs"] == 2
+                else choose(["trot", "pace", "bound", "ripple"])
+            )
     if p["armType"] == "auto":
         p["armType"] = choose(["serial", "parallel", "scara"])
     for group, items in CATALOG.items():
@@ -173,20 +256,28 @@ def discrete(s, rng, index, mode):
 def bounds(s, p):
     keys = ["length", "width", "height", "ratio"]
     if p["base"] == "walker":
-        keys += ["upper", "lower", "crank", "frequency", "phase", "amplitude"]
+        keys += ["upper", "lower", "frequency", "phase", "amplitude"]
+        if p["linkage"] != "rrr":
+            keys += ["crank"]
+        if p["linkage"] in LEG_DRIVES:
+            keys += ["stride", "lift", "duty"]
     if p["base"] in ("wheels", "tracks"):
         keys += ["radius"]
     if p["arms"]:
         keys += ["reach"]
+    initial = starter(p)
     limits = {}
     for key in keys:
         if key in s["locks"]:
             continue
         v = s[key]
         lo, hi = BOUNDS[key]
+        ref = initial.get(key, v)
         a, b = s["ranges"].get(
             key,
-            (max(lo, v * 0.62), min(hi, v * 1.38)) if key != "phase" else (-0.55, 0.55),
+            (max(lo, min(ref, v) * 0.62), min(hi, max(ref, v) * 1.38))
+            if key != "phase"
+            else (max(lo, min(ref, v) - 0.55), min(hi, max(ref, v) + 0.55)),
         )
         if key in ("length", "width", "height"):
             cap = s["max" + key.title()]
@@ -213,7 +304,7 @@ def population(r):
     spec = r["spec"]
     elites = list(
         {
-            c["id"]: c for c in sorted(state.get("archive", {}).values(), key=rank)
+            c["id"]: c for c in sorted(state.get("archive", {}).values(), key=score)
         }.values()
     )
     healthy = [e for e in elites if not e["violations"]]
@@ -269,15 +360,26 @@ def population(r):
             for point in samples:
                 add(fill(copy.deepcopy(p), limits, point), parent["id"])
             return pop, ("cma", key, opt, samples)
+    options = architectures(spec, r["discovery"])
+    # Preserve the first proposal and offer one tested timing/geometry seed
+    # per compatible articulated mechanism. All pass through the same bounds.
+    seeds = [
+        k
+        for k in STARTS
+        if ("walker", k) in options and spec["task"] in ("walk", "run")
+    ]
     for i in range(8):
         index = gen * 8 + i
-        p = discrete(spec, rng, index, r["discovery"])
+        seed_family = seeds[index - 1] if 0 < index <= len(seeds) else None
+        p = discrete(spec, rng, index, r["discovery"], options, seed_family)
         prior = ""
         if (
             parent
             and parent["spec"]["linkage"] == "novel"
             and i % 2
             and p["base"] == "walker"
+            and ("walker", "novel") in options
+            and p["motors"] - 3 * p["arms"] <= p["legs"]
         ):
             p["linkage"] = "novel"
             prior = parent["id"]
@@ -285,9 +387,14 @@ def population(r):
             p["genes"][:split] = parent["spec"]["genes"][:split]
             p["genes"][int(rng.integers(8))] = int(rng.integers(8))
         limits = bounds(spec, p)
+        if not index or seed_family:
+            for key, (lo, hi) in limits.items():
+                p[key] = min(hi, max(lo, p[key]))
+            if not index or p != pop[0]["spec"]:
+                add(p, prior)
+                continue
         x = [(p[k] - a) / (b - a) for k, (a, b) in limits.items()]
-        if index:
-            x = np.array(x) + rng.normal(0, 0.14, len(x))
+        x = np.array(x) + rng.normal(0, 0.14, len(x))
         add(fill(p, limits, x), prior)
     return pop, None
 
@@ -322,7 +429,7 @@ def archive(state, c):
 
 
 def shortlist(state):
-    items = sorted({c["id"]: c for c in state["archive"].values()}.values(), key=rank)
+    items = sorted({c["id"]: c for c in state["archive"].values()}.values(), key=score)
     seen = set()
     heads = []
     for c in items:
@@ -381,7 +488,8 @@ def batch(pool, pop, seeds, stop):
 
 def advance(r, pool, stop):
     pop, algorithm = population(r)
-    seeds = [0, r["seed"] + 101]
+    # Keep training conditions in the lower half of the simulation seed space.
+    seeds = [0, 1 + (r["seed"] + 100) % (2**31 - 1)]
     results = batch(pool, pop, seeds, stop)
     if stop.is_set():
         return
@@ -392,7 +500,7 @@ def advance(r, pool, stop):
         archive(r["state"], c)
     r["generation"] += 1
     r["tested"] += len(results)
-    r["candidates"] = sorted(shortlist(r["state"])[:12], key=rank)
+    r["candidates"] = sorted(shortlist(r["state"])[:12], key=score)
     best = r["candidates"][0]
     r["history"] = (
         r["history"] + [best["success"] if not best["violations"] else 0.0]
@@ -411,7 +519,7 @@ def finalize(r, pool, stop, deadline):
         ([c for c in pool_candidates if not c["violations"]] or pool_candidates)[:8]
     )
     # Validation is separate from the archive to prevent training on holdouts.
-    seeds = [r["seed"] + 100003 + i for i in range(5)]
+    seeds = [2**31 + (5 * r["seed"] + i) % 2**31 for i in range(5)]
     for c in choices:
         if c["spec"]["base"] == "tracks":
             c["spec"] = dict(c["spec"], belt=True)
@@ -420,7 +528,7 @@ def finalize(r, pool, stop, deadline):
         if stop.is_set() or (tested and time.monotonic() >= deadline):
             break
         tested.extend(batch(pool, choices[i : i + r["workers"]], seeds, stop))
-    r["candidates"] = sorted(tested, key=rank)
+    r["candidates"] = sorted(tested, key=score)
     if not tested:
         return
     top = r["candidates"][0]

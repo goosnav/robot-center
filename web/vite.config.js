@@ -3,6 +3,17 @@ const target = process.env.ROBOT_BACKEND || "http://127.0.0.1:8000";
 // Keep the local Host aligned with the browser Origin checked by the station.
 const proxy = { target, changeOrigin: false };
 export default defineConfig({
+  plugins: [
+    {
+      name: "designer-entry",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url?.split("?")[0] === "/designer") req.url = "/designer.html";
+          next();
+        });
+      },
+    },
+  ],
   server: {
     proxy: {
       "/robots": proxy,
@@ -11,5 +22,10 @@ export default defineConfig({
       "/control": { ...proxy, ws: true },
     },
   },
-  build: { rollupOptions: { output: { manualChunks: { three: ["three"] } } } },
+  build: {
+    rollupOptions: {
+      input: ["index.html", "designer.html"],
+      output: { manualChunks: { three: ["three"] } },
+    },
+  },
 });

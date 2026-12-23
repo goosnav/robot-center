@@ -12,7 +12,63 @@ export async function designJourney(desktop, mobile) {
     await p.press(id, "Tab");
     await ready();
   };
-  await click("button[data-page=design]:visible");
+  assert.equal(await p.locator("[data-page=design]").count(), 0);
+  await click("#designer-link");
+  await ready();
+  assert.equal(new URL(p.url()).pathname, "/designer");
+  assert.equal(await p.locator("#edition,#robots,#workspaces").count(), 0);
+  assert.equal(
+    await p.evaluate(() =>
+      performance.getEntriesByType("resource").some((x) => x.name.includes("/robots/")),
+    ),
+    false,
+  );
+  assert.equal(await p.inputValue("#d-linkage"), "rrr");
+  assert.match(await p.innerText("#stage-title"), /12 motors/);
+  await click('[data-choice=legs][data-value="2"]');
+  await ready();
+  assert.match(await p.innerText("#stage-title"), /6 motors/);
+  await click("[data-value=run]");
+  await ready();
+  await click("#d-test");
+  await p.waitForSelector("#d-contact-chart");
+  assert.match(await p.innerText("#d-readout"), /Completed/);
+  assert.match(await p.innerText("#d-contacts"), /[1-9]\d* flights/);
+  await p.selectOption("#d-rate", "0.25");
+  await click("#d-flight");
+  await p.waitForFunction(() => document.querySelector("#d-support").textContent === "Flight");
+  assert.equal(await p.innerText("#d-play"), "Play");
+  assert.equal(await p.inputValue("#d-layer"), "Foot contact");
+  await p.selectOption("#d-rate", "1");
+  await click("#d-contact-chart");
+  assert.equal(await p.innerText("#d-play"), "Play");
+  assert(Math.abs(Number(await p.inputValue("#d-time")) - 2) < 0.1);
+  await tab("Analysis");
+  await p.waitForSelector('#k-panel[aria-busy="false"] #k-plot svg');
+  assert.equal(await p.locator(".k-control").count(), 3);
+  await p.fill("#k-value-0", "12");
+  await p.press("#k-value-0", "Enter");
+  await p.waitForSelector('#k-panel[aria-busy="false"] #k-plot svg');
+  await click("#k-solve");
+  await p.waitForSelector('#k-panel[aria-busy="false"] #k-plot svg');
+  assert.match(await p.innerText("#k-error"), /reached/);
+  await tab("Requirements");
+  await click("[data-type=fivebar]");
+  await ready();
+  assert.match(await p.innerText("#stage-title"), /8 motors/);
+  await tab("Gait");
+  await p.waitForSelector("#d-plan svg");
+  await click("#d-test");
+  await p.waitForSelector("#d-contact-chart");
+  assert.match(await p.innerText("#d-readout"), /Completed/);
+  await tab("Analysis");
+  await p.waitForSelector('#k-panel[aria-busy="false"] #k-plot svg');
+  assert.equal(await p.locator(".k-control").count(), 2);
+  await tab("Requirements");
+  await click("[data-type=jansen]");
+  await ready();
+  assert.match(await p.innerText("#stage-title"), /Wind walker/);
+  await p.selectOption("#d-preset", "Two-motor walker");
   await ready();
   assert.equal(await p.inputValue("#d-units"), "in");
   assert.equal(await p.inputValue("#d-maxLength"), "14");
@@ -176,11 +232,12 @@ export async function designJourney(desktop, mobile) {
   assert.match(await p.innerText("#d-pair"), /Heading/);
   await click("[data-use]:first-of-type");
   await ready();
-  await click("#brand");
-  await p.waitForSelector("#panel [data-page=design]");
+  await click("#center-link");
+  await p.waitForSelector("#panel [data-page=simulate]");
   assert(await p.locator("#heading").isVisible());
   assert(await p.locator("#edition").isVisible());
-  await mobile.selectOption("#workspaces", "design");
+  await mobile.selectOption("#workspaces", "home");
+  await mobile.tap("#designer-link");
   await mobile.waitForSelector("#d-summary strong");
   await mobile.selectOption("#d-preset", "Two-arm carry");
   await mobile.tap("#d-test");
@@ -194,7 +251,7 @@ export async function designJourney(desktop, mobile) {
     await mobile.setViewportSize({ width, height: 730 });
     assert(
       await mobile.evaluate(() =>
-        ["#app", "#panel", "#work", "#d-nav", ".mainmenu"].every((selector) => {
+        ["#app", "#panel", "#work", "#d-nav", "#design-head"].every((selector) => {
           const el = document.querySelector(selector);
           return el.scrollWidth <= el.clientWidth + 1;
         }),
@@ -204,8 +261,8 @@ export async function designJourney(desktop, mobile) {
   await mobile.selectOption("#d-tabs", "Export");
   await mobile.waitForSelector("#d-bundle");
   assert(await mobile.locator("#d-bundle").isVisible());
-  await mobile.selectOption("#workspaces", "home");
-  assert(await mobile.locator("#edition").isVisible());
+  await mobile.tap("#center-link");
+  await mobile.waitForSelector("#edition");
   console.log(
     "Design · imperial round trip, direct edits, FK/IK, gait, carry, STEP bundle, search and comparison passed",
   );

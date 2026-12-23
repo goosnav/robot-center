@@ -18,7 +18,7 @@ class AnalysisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     spec: dict
     part: str | None = None
-    inputs: list[Scalar] | None = Field(default=None, min_length=1, max_length=2)
+    inputs: list[Scalar] | None = Field(default=None, min_length=1, max_length=3)
     target: list[Scalar] | None = Field(default=None, min_length=3, max_length=3)
     time: float | None = Field(default=None, ge=0, le=30)
 
@@ -28,6 +28,8 @@ def mechanisms(s):
     parts = {f"arm{i + 1}": f"Arm {i + 1} · {arm}" for i in range(s["arms"])}
     if s["base"] == "walker":
         family = {
+            "rrr": "Direct R–R–R",
+            "fivebar": "Parallel five-bar",
             "fourbar": "Four-bar",
             "novel": "Synthesized",
             "klann": "Klann-inspired",
@@ -105,7 +107,13 @@ def solve(s, m, key=None, inputs=None, target=None, time=None):
         pose = arm_math.solve(s, m, d, int(key[3:]) - 1, **kwargs)
     else:
         endpoint = "Sole center"
-        pose = leg_math.solve(s, m, d, int(key[3:]) - 1, time=time, **kwargs)
+        if s["linkage"] == "rrr":
+            from . import direct_math as solver
+        elif s["linkage"] == "fivebar":
+            from . import fivebar_math as solver
+        else:
+            solver = leg_math
+        pose = solver.solve(s, m, d, int(key[3:]) - 1, time=time, **kwargs)
     if key != "drive":
         base = d.body("base")
         world = base.xpos + base.xmat.reshape(3, 3) @ pose["point"]

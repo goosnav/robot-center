@@ -48,13 +48,19 @@ import {
   fact,
   jointInfo,
   limits,
+  motion,
   options,
-  presets,
+  makePresets,
   progress,
   requirements,
   summary,
 } from "./design-panels";
+import { catalog, labelFor, firstConcept, chooseTask, articulated, tuned } from "./design-types";
+import { contacts, schedule } from "./design-gait";
 import "./design.css";
+
+const tabName = (tab: Tab) =>
+  tab === "Requirements" ? "Robot type" : tab === "Design" ? "Geometry" : tab;
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -73,6 +79,7 @@ export class Designer {
   private tab: Tab = "Requirements";
   private lib?: Library;
   private spec!: Spec;
+  private presets!: ReturnType<typeof makePresets>;
   private result?: Design;
   private study?: Study;
   private pair: string[] = [];
@@ -80,6 +87,7 @@ export class Designer {
   private undo: Spec[] = [];
   private world!: World;
   private playback = 0;
+  private rate = 1;
   private token = 0;
   private round = 0;
   private poll = 0;
@@ -92,7 +100,7 @@ export class Designer {
     discovery: "both",
     learning: false,
   });
-  constructor(private app: App) {}
+  constructor(private app: Pick<App, "view" | "status" | "world" | "error">) {}
   private fail(e: unknown) {
     this.app.error(e);
     this.app.status("Check the current design");
@@ -105,35 +113,36 @@ export class Designer {
       (k, v) => this.edit((s) => (s[k] = clamp(v, ...limits[k]))),
       (i) => this.inspect(i),
     );
-    document.title = "Robot Designer · Robot Center";
+
     set("identity", "Robot Designer");
     this.app.status("Loading components…");
-    set("deskname", "Requirements");
-    show("worknav", false);
-    $("edition").insertAdjacentHTML(
-      "afterend",
+    set("deskname", "Configuration");
+
+    $("design-help").insertAdjacentHTML(
+      "beforebegin",
       `<div id="d-actions" class="actions">
-      <button id="d-open" aria-label="Open concept" title="Open concept or import JSON">${icon("folder-open")}<span>Open…</span></button>
-      <button id="d-save" aria-label="Save concept" title="Save a local snapshot">${icon("save")}<span>Save…</span></button>
-      <button id="d-undo" title="Undo last design change">Undo</button>
+      <button id="d-open" aria-label="Open concept" title="Open concept or import JSON">Open</button>
+      <button id="d-save" aria-label="Save concept" title="Save a local snapshot">Save</button>
+      <button id="d-undo" title="Undo last design change" aria-label="Undo">↶</button>
       <select id="d-units" aria-label="Length units"><option value="in">in</option><option value="mm">mm</option></select></div>`,
     );
     $("work").insertAdjacentHTML(
       "beforebegin",
       `<nav id="d-nav" class="toolbar" aria-label="Robot designer">
-    ${tabs.map((label) => `<button data-tab="${label}">${label}</button>`).join("")}
-    <select id="d-tabs" aria-label="Designer view">${tabs.map((label) => `<option>${label}</option>`).join("")}</select>
-    <span class="spacer"></span><span id="d-name"></span>
-    <button id="d-test" class="primary">${icon("simulate")} Simulate</button></nav>`,
+    ${tabs.map((label) => `<button data-tab="${label}">${tabName(label)}</button>`).join("")}
+    <select id="d-tabs" aria-label="Designer view">${tabs.map((label) => `<option value="${label}">${tabName(label)}</option>`).join("")}</select>
+    <span class="spacer"></span>
+    <button id="d-test" class="primary"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg> Simulate</button></nav>`,
     );
     $("wire").insertAdjacentHTML(
       "afterend",
-      `<select id="d-layer" aria-label="Overlay">${layers.map((label) => `<option>${label}</option>`).join("")}</select>`,
+      `<select id="d-layer" aria-label="Overlay">${layers.map((label) => `<option value="${label}">${label === "None" ? "No overlay" : label}</option>`).join("")}</select>`,
     );
     $("viewport").insertAdjacentHTML(
       "afterend",
-      `<div id="d-readout" role="status"></div>
+      `<div id="d-contacts" hidden></div><div id="d-readout" role="status"></div>
       <div class="toolbar" id="d-replay" hidden><button id="d-play">Play</button>
+      <select id="d-rate" aria-label="Playback speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
       <input type="range" min="0" value="0" step=".01" id="d-time" aria-label="Simulation time">
       <output id="d-tick"></output><output id="d-watts"></output><button id="d-rest">Reset</button></div>`,
     );
@@ -155,6 +164,10 @@ export class Designer {
     $("d-test").onclick = () => this.run();
     $("d-layer").onchange = () => this.layer(input("d-layer").value as (typeof layers)[number]);
     $("d-play").onclick = () => this.play(!this.playback);
+    $("d-rate").onchange = () => {
+      this.rate = +input("d-rate").value;
+      if (this.playback) this.play(true);
+    };
     $("d-time").oninput = () => {
       this.play(false);
       this.draw(+input("d-time").value);
@@ -164,6 +177,10 @@ export class Designer {
         this.play(false);
         this.draw(0);
       } else this.refresh(false);
+    };
+    $("catalog").onclick = (e) => {
+      const preset = (e.target as Element).closest("button")?.dataset.preset;
+      if (preset && this.lib) this.preset(preset);
     };
     $("panel").onchange = (e) => this.change(e.target as HTMLInputElement);
     $("panel").onclick = (e) => {
@@ -176,7 +193,15 @@ export class Designer {
       const lib = await request<Library>("/api/designs");
       if (session !== this.token) return;
       this.lib = lib;
-      this.spec = { ...lib.defaults, ...read("draft", lib.defaults) };
+      this.presets = makePresets(lib.starts);
+      const draft = read<Partial<Spec>>("draft", {});
+      const untouched = Object.entries(draft).every(
+        ([k, v]) => JSON.stringify(v) === JSON.stringify(lib.defaults[k as keyof Spec]),
+      );
+      this.spec = {
+        ...lib.defaults,
+        ...(untouched ? { ...this.presets[firstConcept], name: firstConcept } : draft),
+      };
       for (const key of ["d-actions", "d-nav"]) $(key).inert = false;
       const recent = storage("design-recent");
       this.study = undefined;
@@ -190,29 +215,6 @@ export class Designer {
       $("panel").innerHTML =
         '<div class="section"><p>Could not open the local designer. Check the running station.</p><button id="d-retry">Retry</button></div>';
     }
-  }
-  stop() {
-    this.token++;
-    this.round++;
-    this.requestId++;
-    window.clearTimeout(this.poll);
-    this.watching = "";
-    this.playback = 0;
-    this.result = undefined;
-    this.lib = undefined;
-    this.app.view.onDesignDisplay = undefined;
-    this.endAnalysis();
-    this.scene.close();
-    $("panel").onchange = $("panel").onclick = null;
-    for (const id of ["d-actions", "d-nav", "d-layer", "d-readout", "d-replay"]) $(id).remove();
-  }
-  tools(appearance: () => void, help: () => void) {
-    dialog(
-      "Designer tools",
-      `<div class="actions"><button id="d-options">${icon("palette")} Appearance…</button><button id="d-help">${icon("help")} Help</button></div><p>Concepts and studies stay on this computer. Search results use simulated task outcomes and estimated component loads.</p>`,
-    );
-    $("d-options").onclick = appearance;
-    $("d-help").onclick = help;
   }
   save() {
     if (!this.lib) return;
@@ -235,7 +237,7 @@ export class Designer {
     );
     $("d-new").onclick = () => {
       closeDialog();
-      this.replace({ ...this.lib!.defaults, units: this.spec.units });
+      this.preset(firstConcept);
     };
     $("sheet")
       .querySelectorAll<HTMLButtonElement>("[data-open]")
@@ -265,9 +267,12 @@ export class Designer {
       }
     };
   }
+  private preset(name: string) {
+    this.replace({ ...this.lib!.defaults, units: this.spec.units, name, ...this.presets[name] });
+  }
   private replace(s: Spec) {
     this.tab = "Requirements";
-    this.edit((d) => Object.assign(d, structuredClone(s)));
+    this.edit((d) => Object.assign(d, structuredClone(this.lib!.defaults), structuredClone(s)));
     $("panel").scrollTop = 0;
   }
   private endAnalysis() {
@@ -298,7 +303,7 @@ export class Designer {
       (tab === "Design" && this.result?.result)
     )
       this.refresh(false, mechanism);
-    else if (tab === "Design" || tab === "Requirements") this.layer("Dimensions");
+    else if (!this.result?.result) this.layer(tab === "Design" ? "Dimensions" : "None");
     else this.scene.draw();
   }
   private persist() {
@@ -325,7 +330,7 @@ export class Designer {
     this.result = undefined;
     this.scene.edit = this.tab === "Design";
     if (renew) this.render();
-    this.layer(this.tab === "Analysis" ? "None" : "Dimensions");
+    this.layer(this.tab === "Design" ? "Dimensions" : "None");
     show("d-replay", false);
     show("follow", false);
     if (this.tab === "Analysis") {
@@ -345,10 +350,10 @@ export class Designer {
   }
   private run() {
     if (!this.lib) return;
-    if (this.tab === "Analysis") {
+    if (this.tab === "Analysis" || (this.tab === "Requirements" && this.spec.base === "walker")) {
       this.endAnalysis();
-      this.tab = "Design";
-      this.scene.edit = true;
+      this.tab = this.spec.base === "walker" ? "Gait" : "Design";
+      this.scene.edit = this.tab === "Design";
       this.render();
       $("panel").scrollTop = 0;
     }
@@ -363,6 +368,9 @@ export class Designer {
     this.app.status(pending);
     show("message", false);
     set("d-readout", pending);
+    show("d-contacts", false);
+    $("d-measured")?.replaceChildren();
+    $("d-plan")?.replaceChildren();
     button("d-test").disabled = true;
     $("viewport").classList.add("d-stale");
     show("d-replay", false);
@@ -404,10 +412,10 @@ export class Designer {
         show("d-replay", true);
         show("follow", models.length === 1);
         input("d-time").max = String(Math.max(...models.map((m) => m.frames.at(-1)!.time)));
-        this.layer("Motion paths");
+        this.layer(m.result?.footfalls ? "Foot contact" : "Motion paths");
         this.draw(0);
         this.play(true);
-      } else this.layer("Dimensions");
+      } else this.layer(this.tab === "Design" ? "Dimensions" : "None");
     } catch (e) {
       if (id !== this.requestId) return;
       this.result = undefined;
@@ -421,6 +429,29 @@ export class Designer {
   private draw(t: number) {
     this.scene.draw(t);
     input("d-time").value = String(t);
+    const cursor = $("d-cursor");
+    if (cursor) {
+      const x = (100 * t) / Number(input("d-time").max) + "%";
+      cursor.setAttribute("x1", x);
+      cursor.setAttribute("x2", x);
+    }
+    const data = this.result?.result?.footfalls;
+    if (data && $("d-support")) {
+      const i = Math.round(this.scene.assemblies[0].frame.time / data.dt) - 1;
+      const count = (data.masks[i] ?? 0).toString(2).split("1").length - 1;
+      set(
+        "d-support",
+        i < 0
+          ? "Start"
+          : data.blocked[i]
+            ? "Body / side"
+            : count
+              ? count + " planted"
+              : data.flights.some(([a, b]) => i >= a && i < b)
+                ? "Flight"
+                : "Unloaded",
+      );
+    }
     if (this.tab === "Design" && this.result) {
       this.result.joints.forEach((j, i) =>
         set(
@@ -432,12 +463,12 @@ export class Designer {
   }
   private play(on: boolean) {
     if (on && +input("d-time").value >= +input("d-time").max) this.draw(0);
-    this.playback = on ? performance.now() - this.scene.time * 1000 : 0;
+    this.playback = on ? performance.now() - (this.scene.time * 1000) / this.rate : 0;
     set("d-play", on ? "Pause" : "Play");
   }
   tick(now: number) {
     if (!this.playback || document.hidden) return;
-    const t = Math.max(0, (now - this.playback) / 1000);
+    const t = Math.max(0, ((now - this.playback) * this.rate) / 1000);
     const last = +input("d-time").max;
     this.draw(Math.min(t, last));
     if (t >= last) this.play(false);
@@ -474,26 +505,47 @@ export class Designer {
     const tab = this.tab,
       s = this.spec;
     const y = $("panel").scrollTop;
+    show("catalog", tab === "Requirements");
+    $("work").dataset.tab = tab;
+    if (tab === "Requirements") {
+      const x = $("catalog").scrollLeft;
+      $("catalog").innerHTML = catalog(s);
+      $("catalog").scrollLeft = x;
+    }
+    $("stage-title").textContent = labelFor(s);
+    const expanded = [...$("panel").querySelectorAll<HTMLDetailsElement>("details[open]")]
+      .map((d) => d.id)
+      .filter(Boolean);
     $("d-nav")
       .querySelectorAll<HTMLElement>("[data-tab]")
       .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.tab === tab)));
+    const motionTab = ["walker", "auto"].includes(s.base) ? "Gait" : "Motion";
+    $("d-nav")
+      .querySelectorAll('button[data-tab="Gait"],option[value="Gait"]')
+      .forEach((el) => (el.textContent = motionTab));
     input("d-tabs").value = tab;
     show("d-test", tab !== "Compare");
-    set("deskname", tab === "Design" ? "Geometry" : tab);
+    set(
+      "deskname",
+      tab === "Requirements" ? "Configuration" : tab === "Gait" ? motionTab : tabName(tab),
+    );
     const body =
       tab === "Analysis"
         ? '<div id="k-panel"></div>'
         : tab === "Requirements"
-          ? requirements(s, this.lib!.catalog)
+          ? requirements(s, this.lib!.catalog, this.presets)
           : tab === "Design"
             ? dimensions(s)
-            : tab === "Explore"
-              ? explore(this.budget, this.spec)
-              : tab === "Compare"
-                ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
-                : '<div id="d-package"></div>';
+            : tab === "Gait"
+              ? motion(s) + `<div id="d-measured"></div>`
+              : tab === "Explore"
+                ? explore(this.budget, this.spec)
+                : tab === "Compare"
+                  ? '<div class="section"><select id="d-studies" aria-label="Design study"></select><div id="d-pair"></div></div>'
+                  : '<div id="d-package"></div>';
     $("panel").innerHTML =
       body + (!["Explore", "Compare", "Analysis"].includes(tab) ? '<div id="d-summary"></div>' : "");
+    for (const id of expanded) $(id)?.setAttribute("open", "");
     if (tab === "Compare" || tab === "Explore") {
       this.studyList();
       this.studyData();
@@ -507,9 +559,25 @@ export class Designer {
     const s = m.spec,
       r = m.report;
     const result = m.result;
+    if ($("d-plan")) $("d-plan").innerHTML = schedule(m);
+    if (this.scene.assemblies.length === 1) {
+      contacts(m, (t) => {
+        this.play(false);
+        this.draw(t);
+      });
+      if (m.result) this.draw(this.scene.time);
+    }
+    const family = labelFor(s);
+    const counts = [
+      s.base === "walker" ? s.legs + " legs" : "",
+      s.arms ? s.arms + (s.arms === 1 ? " arm" : " arms") : "",
+      r.motors + " motors",
+    ].filter(Boolean);
+    $("stage-title").innerHTML = `<strong>${html(family)}</strong><span>${counts.join(" · ")}</span>`;
+    if (this.tab === "Compare") set("stage-title", "Compare designs");
     const details = result
       ? `<h3 class="fw-heading">Simulated task</h3><div class="section">
-    ${fact("Outcome", result.reason)}${fact("Forward", dim(result.distance, s) + " " + s.units)}${fact("Heading", num(result.heading / degrees, 1) + "°")}
+    ${fact("Outcome", result.reason)}${result.steps != null ? fact("Steps / flights", result.steps + " / " + result.flights) : ""}${fact("Forward", dim(result.distance, s) + " " + s.units)}${fact("Heading", num(result.heading / degrees, 1) + "°")}
     ${s.base !== "fixed" ? fact("Mean speed", dim(result.speed, s) + " " + s.units + "/s") + fact("Min clearance", dim(result.clearance, s) + " " + s.units) : ""}
     ${fact("Energy", num(result.wh, 4) + " Wh")}${s.task === "jump" ? fact("Rise", dim(result.jump, s) + " " + s.units) + fact("Flight", num(result.airborne, 2) + " s") : ""}
     ${result.lift != null ? fact("Lift", dim(result.lift, s) + " " + s.units) : ""}
@@ -525,7 +593,7 @@ export class Designer {
       .map(({ model: m }, i) => {
         const r = m.report,
           ok = m.result?.success;
-        return `<span class="${m.result && !ok ? "warning" : ""}">${this.scene.assemblies.length > 1 ? (i ? "B · " : "A · ") : ""}${html(m.result ? "MuJoCo · " + m.result.reason : "Geometry preview")}</span>
+        return `<span class="${m.result && !ok ? "warning" : ""}">${this.scene.assemblies.length > 1 ? (i ? "B · " : "A · ") : ""}${html(m.result ? "MuJoCo · " + m.result.reason : "Estimate")}</span>
         <span>${num(r.mass, 2)} kg</span><span>${num(r.watts, 1)} W</span><span>${money(r.cost)}</span>${r.violations.length ? `<span class="warning">${r.violations.length} limit${r.violations.length === 1 ? "" : "s"} exceeded</span>` : ""}`;
       })
       .join("");
@@ -550,13 +618,7 @@ export class Designer {
       return;
     }
     if (el.id === "d-preset") {
-      if (el.value)
-        this.replace({
-          ...this.lib!.defaults,
-          name: el.value,
-          units: this.spec.units,
-          ...presets[el.value],
-        });
+      if (el.value) this.preset(el.value);
     } else if (mode) {
       this.edit((s) => {
         s.locks = s.locks.filter((k) => k !== mode);
@@ -565,6 +627,9 @@ export class Designer {
         if (el.value === "range") s.ranges[mode] = [...limits[mode as Parameter]];
       });
     } else if (spec) {
+      if (spec === "task") return this.edit((s) => chooseTask(s, el.value, this.lib!.starts));
+      if ((spec === "legs" || spec === "arms") && bound === undefined)
+        return this.count(spec, +el.value, false);
       if (typeof this.spec[key] === "number") {
         const val = clamp(
           +(Number(el.value) * scale(key, this.spec)).toPrecision(12),
@@ -573,10 +638,19 @@ export class Designer {
         this.edit((s) => {
           if (bound !== undefined) s.ranges[key][Number(bound)] = val;
           else s[key] = val;
-        }, key === "arms");
+        }, ["duty", "frequency", "gait", "phase"].includes(key));
         el.defaultValue = el.value;
       } else {
         this.edit((s) => {
+          if (["base", "linkage"].includes(spec)) {
+            s.motors = 0;
+            if (spec === "base") {
+              if (el.value === "fixed") {
+                s.arms ||= 1;
+                s.task = "pick";
+              } else if (el.value !== "walker") s.task = "travel";
+            }
+          }
           if (Object.hasOwn(s.overrides, spec)) delete s.overrides[spec as Category];
           Object.assign(s, { [spec]: el.type === "checkbox" ? el.checked : el.value });
         });
@@ -641,7 +715,52 @@ export class Designer {
       });
     };
   }
+  private count(key: "legs" | "arms", value: number, quick: boolean) {
+    this.edit((s) => {
+      if (quick) delete s.ranges[key];
+      if (key === "legs" && articulated(s) && ["walk", "run"].includes(s.task)) {
+        const prev = tuned(this.lib!.starts, s.linkage, s.task, s.legs);
+        const next = tuned(this.lib!.starts, s.linkage, s.task, value);
+        // Retune only values still matching the original preset.
+        for (const k of [
+          "upper",
+          "lower",
+          "length",
+          "width",
+          "height",
+          "lift",
+          "stride",
+          "duty",
+          "frequency",
+          "ratio",
+          "amplitude",
+        ] as const) {
+          if (!s.locks.includes(k) && !s.ranges[k] && s[k] === (prev[k] ?? this.lib!.defaults[k]))
+            s[k] = next[k] ?? this.lib!.defaults[k];
+        }
+      }
+      s[key] = value;
+      if (
+        key === "legs" &&
+        (this.presets[s.name] || /^(Direct|Five-bar) (hexapod|octopod|walker)$/.test(s.name))
+      ) {
+        const family = s.linkage === "rrr" ? "Direct" : s.linkage === "fivebar" ? "Five-bar" : "";
+        if (family)
+          s.name =
+            family +
+            " " +
+            ({ 2: "biped", 4: "quadruped", 6: "hexapod", 8: "octopod" }[value] ?? "walker");
+      }
+      s.motors = 0;
+      if (!s.arms && ["carry", "pick", "reach"].includes(s.task))
+        s.task = articulated(s) ? "walk" : "travel";
+    });
+  }
   private async action(el: HTMLButtonElement) {
+    const { choice, value } = el.dataset;
+    if (choice && el.getAttribute("aria-pressed") === "true") return;
+    if (choice === "task") return this.edit((s) => chooseTask(s, value!, this.lib!.starts));
+    if (choice === "legs" || choice === "arms") return this.count(choice, +value!, true);
     const { component, joint, studyAction, candidate, use } = el.dataset;
     if (component) this.component(component as Category);
     else if (joint !== undefined && this.result) {
@@ -649,7 +768,7 @@ export class Designer {
       this.layer("Joints");
       this.inspect(this.result.geoms.findIndex((g) => g.body === j.body));
     } else if (el.id === "d-inside") this.layer("Electronics");
-    else if (el.id === "d-retry") this.app.go("design");
+    else if (el.id === "d-retry") location.reload();
     else if (el.id === "d-world") this.edit((s) => (s.world = structuredClone(this.world)));
     else if (el.id === "d-clear-world") this.edit((s) => (s.world = null));
     else if (el.id === "d-vary") this.edit((s) => (s.linkage = "auto"));

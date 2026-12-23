@@ -8,6 +8,7 @@ import numpy as np
 
 from . import mobile, walker
 from .engineering import electrical, report, size
+from .footfalls import Footfalls
 from .packing import layout
 from .scene import Scene
 from .spec import component, public, resolve
@@ -186,10 +187,16 @@ def simulate(s, m, record=False, commands=None):
     prior = d.xpos[base, :2].copy()
     bad = False
     count = round(s["duration"] * 100)
+    contacts = Footfalls(m, base, s["legs"], count) if s["base"] == "walker" else None
     effort = np.zeros((count, m.nu))
     velocity = np.zeros_like(effort)
     power = component(s, "power")
     cables = power["Wh"] == 0
+    # A 20 ms flight can fall between two ordinary 25 Hz replay frames.
+    # Keep 100 Hz for short gait trials and 50 Hz on larger recordings.
+    replay_step = 4
+    if s["task"] in ("walk", "run"):
+        replay_step = 2 if count > 800 or count * m.ngeom > 60000 else 1
     for i in range(count):
         forward, turn = 1.0, 0.55 if s["task"] == "turn" else 0.0
         if s["task"] == "turn" and s["base"] in ("wheels", "tracks"):
@@ -227,6 +234,8 @@ def simulate(s, m, record=False, commands=None):
         if not d.time > i * 0.01 or not np.isfinite(d.qpos).all():
             bad = True
             break
+        if contacts is not None:
+            contacts.sample(d)
         if s["arms"]:
             manipulator.observe(s, m, d, state)
         max_z = max(max_z, d.xpos[base, 2])
@@ -253,8 +262,8 @@ def simulate(s, m, record=False, commands=None):
             if m.neq:
                 # Equality rows precede limits and unilateral contacts.
                 closure = max(closure, float(np.abs(d.efc_pos[: d.ne]).max(initial=0)))
-            if record:
-                frames.append(scene.frame(m, d, 0))
+        if record and ((i + 1) % replay_step == 0 or i == count - 1):
+            frames.append(scene.frame(m, d, 0))
     watts = (
         idle
         + np.sum(copper * effort**2 + np.maximum(0, effort * velocity) / 0.75, axis=1)
@@ -300,6 +309,12 @@ def simulate(s, m, record=False, commands=None):
         conditions=s["conditions"],
         **stats,
     )
+    if contacts is not None:
+        evidence = contacts.result(s["task"], record)
+        if s["task"] == "jump":
+            # Preserve jump scoring, including the original one-shot air timer.
+            evidence.pop("airborne", None)
+        result.update(evidence)
     reason = ""
     if s["arms"] and s["task"] in ("carry", "pick", "reach"):
         arm = manipulator.result(s, m, d, state)
@@ -311,20 +326,22 @@ def simulate(s, m, record=False, commands=None):
     elif s["task"] == "turn":
         if yaw < 0.25 or math.hypot(x, y) < s["distance"]:
             reason = "Turn or travel target missed"
+    elif s["task"] in ("walk", "run") and not result.get("gaitPass"):
+        reason = result.get("gaitReason", "Walking requires legs")
     elif x < s["distance"]:
         reason = "Short of target"
     elif abs(y) > max(0.04, x * 0.3) or abs(yaw) > 0.45:
         reason = "Off course"
     if (
         s["obstacle"]
-        and s["task"] in ("travel", "turn")
+        and s["task"] in ("travel", "walk", "run", "turn")
         and x < s["length"] / 2 + 0.073
     ):
         reason = "Threshold not cleared"
     if (
         s["minSpeed"]
         and result["speed"] < s["minSpeed"]
-        and s["task"] in ("travel", "turn", "carry")
+        and s["task"] in ("travel", "walk", "run", "turn", "carry")
     ):
         reason = "Below minimum mean speed"
     if s["maxError"] and result.get("error", 0) > s["maxError"]:

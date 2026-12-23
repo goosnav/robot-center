@@ -7,8 +7,8 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
-    "format": "prettier --write src tests index.html",
-    "lint": "prettier --check src tests index.html && npm run check",
+    "format": "prettier --write src tests index.html designer.html",
+    "lint": "prettier --check src tests index.html designer.html && npm run check",
     "test:ui": "npm run build && node tests/browser.mjs"
   },
   "dependencies": {

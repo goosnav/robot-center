@@ -23,6 +23,7 @@ export const layers = [
   "Joints",
   "Motion paths",
   "Balance",
+  "Foot contact",
   "Torque",
   "Clearance",
   "Power",
@@ -115,7 +116,7 @@ class Assembly {
   }
   draw(time: number, layer: Layer, wire: boolean, isolate: string) {
     const frames = this.model.frames;
-    let i = frames.findIndex((f) => f.time > time);
+    const i = frames.findIndex((f) => f.time > time + 1e-7);
     this.frame = frames[i < 0 ? frames.length - 1 : Math.max(0, i - 1)];
     const center = this.bounds.getCenter(new T.Vector3());
     this.parts.forEach((part, i) => {
@@ -307,6 +308,10 @@ export class DesignScene {
     const { frame: f, model: m } = a;
     const base = m.geoms.findIndex((g) => g.name === "chassis");
     if (base >= 0) {
+      // Keep the moving feet inside the directional light's shadow volume.
+      const focus = this.assemblies.length === 1 ? vec(f.poses[base]) : new T.Vector3();
+      this.v.sun.position.set(1.6, 1.2, 3).add(focus);
+      this.v.sun.target.position.copy(focus);
       const [, , , w, x, y, z] = f.poses[base];
       this.v.yaw = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
       if (m.result && this.assemblies.length === 1 && this.v.follow) {
@@ -406,13 +411,21 @@ export class DesignScene {
     add("length", "Length", c.clone().add(new T.Vector3(s.length / 2, 0, 0)), 0.5, 0, 0);
     add("width", "Width", c.clone().add(new T.Vector3(0, s.width / 2, 0)), 0, 0.5, 0);
     add("height", "Height", c.clone().add(new T.Vector3(0, 0, s.height / 2)), 0, 0, 0.5);
+    if (j("leg2_front_hip") >= 0) {
+      const hip = vec(f.joints[j("leg2_front_hip")]);
+      const knee = vec(f.joints[j("leg2_front_knee")]);
+      const axis = knee.clone().sub(hip).normalize();
+      add("upper", "Upper", knee, axis.x, 0, axis.z);
+      add("crank", "Half-spacing", hip, 1, 0, 0);
+    }
     if (j("leg2_rocker") >= 0) add("upper", "Upper", vec(f.joints[j("leg2_rocker")]), -0.5, 0, 0);
     if (j("leg2_knee") >= 0 && j("leg2_hip") >= 0) {
       const p = vec(f.joints[j("leg2_knee")]);
       const axis = p.clone().sub(vec(f.joints[j("leg2_hip")]));
       axis.y = 0;
       axis.normalize();
-      add("crank", "Crank", p, axis.x, 0, axis.z);
+      if (s.linkage === "rrr") add("upper", "Upper", p, axis.x, 0, axis.z);
+      else add("crank", "Crank", p, axis.x, 0, axis.z);
     }
     if (g("leg2_sole") >= 0) add("lower", "Lower", vec(f.poses[g("leg2_sole")]), 0, 0, -1);
     if (s.base === "wheels" || s.base === "tracks")
@@ -491,6 +504,22 @@ export class DesignScene {
             const loc = this.project(p.position.clone().add(a.group.position));
             out.push(caption(loc, p.name === "sbc" ? "Computer" : "Power"));
           }
+      }
+      if (this.layer === "Foot contact" && m.result?.footfalls) {
+        const data = m.result.footfalls;
+        const mask = data.masks[Math.round(f.time / data.dt) - 1] ?? 0;
+        m.geoms.forEach((g, k) => {
+          const match = g.name.match(/^leg(\d+)_sole$/);
+          if (!match) return;
+          const n = Number(match[1]) - 1;
+          const p = project(f.poses[k]);
+          const on = Boolean(mask & (1 << n));
+          const color = on ? "#1746c7" : "#647382";
+          out.push(
+            `<circle cx="${p.x}" cy="${p.y}" r="8" stroke="white" stroke-width="4" fill="none"/><circle cx="${p.x}" cy="${p.y}" r="8" stroke="${color}" stroke-width="2" fill="${on ? color : "none"}"/>`,
+            caption({ x: p.x, y: p.y + 19 }, (n % 2 ? "R" : "L") + (1 + Math.floor(n / 2)), color),
+          );
+        });
       }
       if (this.layer === "Balance") {
         const points = (f.support ?? f.contacts.filter((p) => Math.abs(p[2]) < 0.004)).map(project);
@@ -635,6 +664,9 @@ export class DesignScene {
       Dimensions: m.result
         ? "Swept dimensions · " + r.dimensions.map((d) => dim(d, s)).join(" × ") + " " + s.units
         : "",
+      "Foot contact": m.result?.footfalls
+        ? "Blue · planted    Open · unloaded"
+        : "Simulate a legged concept to inspect its contacts",
       Joints: "Orange · powered    Blue · passive",
       Clearance: "Chassis to floor",
       Workspace: m.result

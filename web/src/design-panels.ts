@@ -17,8 +17,10 @@ import {
   type Parameter,
   type Spec,
   type Study,
+  type Starts,
 } from "./design-model";
 
+import { articulated, legTypes, tuned, firstConcept } from "./design-types";
 export const limits: Record<Parameter, [number, number]> = {
   length: [0.04, 1.5],
   width: [0.035, 1.5],
@@ -28,11 +30,14 @@ export const limits: Record<Parameter, [number, number]> = {
   crank: [0.004, 0.25],
   reach: [0.05, 1.5],
   radius: [0.012, 0.4],
-  frequency: [0.1, 4],
+  frequency: [0.1, 8],
+  duty: [0.15, 0.9],
+  stride: [0.004, 0.6],
+  lift: [0.001, 0.3],
   amplitude: [0.05, 1.5],
   phase: [-3.142, 3.142],
   ratio: [0.25, 10],
-  motors: [0, 22],
+  motors: [0, 30],
   legs: [0, 8],
   arms: [0, 2],
   payload: [0, 25],
@@ -72,55 +77,66 @@ const drive = {
   maxWidth: 0,
   maxHeight: 0,
 } as const;
-export const presets: Record<string, Partial<Spec>> = {
-  "Two-motor walker": {},
-  "Jumping biped": {
-    task: "jump",
-    motor: "25d",
-    power: "3s",
-    ratio: 0.6,
-    amplitude: 1,
-    distance: 0.03,
-    duration: 1.5,
-  },
-  Quadruped: { legs: 4, motors: 4 },
-  "Six-legged turn": { legs: 6, task: "turn", distance: 0.06 },
-  "Eight-legged walker": { legs: 8, length: 0.26, maxLength: 0.5 },
-  "Differential wheels": { base: "wheels", distance: 0.3 },
-  "Tracked drive": { base: "tracks", distance: 0.25 },
-  "Stationary arm": { ...drive, base: "fixed", arms: 1, task: "pick", distance: 0.12 },
-  "Wheeled arm": { ...drive, task: "carry", arms: 1 },
-  "Two-arm carry": { ...drive, task: "carry" },
-  "Walking manipulator": {
-    ...drive,
-    base: "walker",
-    arms: 2,
-    motors: 8,
-    length: 0.16,
-    width: 0.12,
-    height: 0.06,
-    payload: 0.08,
-    task: "carry",
-    distance: 0.15,
-    duration: 9,
-    legs: 6,
-    linkage: "crank",
-    reach: 0.21,
-    crank: 0.019,
-    maxWidth: 0.36,
-    maxHeight: 0.34,
-  },
-  "Open search": {
-    base: "auto",
-    motors: 2,
-    legs: 0,
-    linkage: "auto",
-    material: "auto",
-    power: "auto",
-    sbc: "auto",
-    motor: "auto",
-  },
-};
+export function makePresets(starts: Starts): Record<string, Partial<Spec>> {
+  return {
+    [firstConcept]: tuned(starts, "rrr", "walk", 4),
+    "Direct biped": tuned(starts, "rrr", "walk", 2),
+    "Running quadruped": tuned(starts, "rrr", "run", 4),
+    "Five-bar quadruped": tuned(starts, "fivebar", "walk", 4),
+    "Five-bar biped": tuned(starts, "fivebar", "walk", 2),
+    "Five-bar run": tuned(starts, "fivebar", "run", 4),
+    "Wind walker": { legs: 6, length: 0.21, maxWidth: 0.3556, linkage: "jansen", task: "walk" },
+    "Parallel crank": { linkage: "parallel", task: "walk" },
+    "Telescopic legs": { linkage: "serial", legs: 4, motors: 8, length: 0.21, task: "walk" },
+    "Two-motor walker": {},
+    "Jumping biped": {
+      task: "jump",
+      motor: "25d",
+      power: "3s",
+      ratio: 0.6,
+      amplitude: 1,
+      distance: 0.03,
+      duration: 1.5,
+    },
+    Quadruped: { legs: 4, motors: 4 },
+    "Six-legged turn": { legs: 6, task: "turn", distance: 0.06 },
+    "Eight-legged walker": { legs: 8, length: 0.26, maxLength: 0.5 },
+    "Differential wheels": { base: "wheels", distance: 0.3 },
+    "Tracked drive": { base: "tracks", distance: 0.25 },
+    "Stationary arm": { ...drive, base: "fixed", arms: 1, task: "pick", distance: 0.12 },
+    "Wheeled arm": { ...drive, task: "carry", arms: 1 },
+    "Two-arm carry": { ...drive, task: "carry" },
+    "Walking manipulator": {
+      ...drive,
+      base: "walker",
+      arms: 2,
+      motors: 8,
+      length: 0.16,
+      width: 0.12,
+      height: 0.06,
+      payload: 0.08,
+      task: "carry",
+      distance: 0.15,
+      duration: 9,
+      legs: 6,
+      linkage: "crank",
+      reach: 0.21,
+      crank: 0.019,
+      maxWidth: 0.36,
+      maxHeight: 0.34,
+    },
+    "Open search": {
+      base: "auto",
+      motors: 2,
+      legs: 0,
+      linkage: "auto",
+      material: "auto",
+      power: "auto",
+      sbc: "auto",
+      motor: "auto",
+    },
+  };
+}
 type Options = Record<string, string>;
 export const options = (pairs: Options, current: unknown) =>
   Object.entries(pairs)
@@ -171,35 +187,50 @@ function parameter(s: Spec, k: Parameter, label: string, unit = "") {
   return `<div class="d-param">${control}<select data-mode="${k}" aria-label="${label} search mode">${options(modes, mode)}</select></div>${pair}`;
 }
 
-export function requirements(s: Spec, catalog: Catalog) {
+function tasks(s: Spec) {
+  const legs = ["walker", "auto"].includes(s.base);
+  const mission: Options = {};
+  if (legs) Object.assign(mission, { walk: "Walk", run: "Run", jump: "Jump" });
+  if (s.base !== "fixed") Object.assign(mission, { turn: "Turn", travel: "Travel only" });
+  if (s.arms || s.ranges.arms) {
+    Object.assign(mission, { reach: "Reach", pick: "Pick and place" });
+    if (s.base !== "fixed") mission.carry = "Carry through a turn";
+  }
+  return pick(s, "task", "Task", mission);
+}
+function segments(s: Spec, key: "legs" | "arms" | "task", values: (string | number)[]) {
+  return `<div class="d-field"><span>${readable(key)}</span><div class="segments" role="group" aria-label="${readable(key)}">${values.map((n) => `<button data-choice="${key}" data-value="${n}" aria-label="${typeof n === "string" ? readable(n) : n + " " + key}" aria-pressed="${s[key] === n}">${typeof n === "string" ? readable(n) : n}</button>`).join("")}</div></div>`;
+}
+function mission(s: Spec) {
+  if (!["walker", "auto"].includes(s.base)) return tasks(s);
+  return `<div class="quick-task">${segments(s, "task", ["walk", "run", "jump"])}${tasks(s)}</div>`;
+}
+export function requirements(s: Spec, catalog: Catalog, presets: Record<string, Partial<Spec>>) {
   const legs = s.base === "walker" || s.base === "auto";
-  const mission = {
-    travel: "Travel",
-    turn: "Drive through a turn",
-    jump: "Jump",
-    reach: "Reach",
-    pick: "Pick and place",
-    carry: "Carry through a turn",
-  };
   const target =
     ({ jump: "Rise", reach: "Tool radius", carry: "Carry distance" } as Options)[s.task] ??
     "Distance";
   return `<div class="section">
-   <label class="d-field">Preset<select id="d-preset">${options({ "": "Choose a starting point…", ...Object.fromEntries(Object.keys(presets).map((v) => [v, v])) }, "")}</select></label>
-   ${pick(s, "task", "Task", mission)}
-   ${pick(s, "base", "Base", { auto: "Auto", walker: "Walking", wheels: "Differential wheels", tracks: "Tracks", fixed: "Stationary" })}
-   ${parameter(s, "motors", "Total motors")}
-   ${legs ? parameter(s, "legs", "Legs") : ""}
-   ${parameter(s, "arms", "Arms")}
-   ${legs ? pick(s, "linkage", "Linkage", { auto: "Auto", parallel: "Parallel", crank: "Crank", fourbar: "Four-bar", serial: "Serial · telescopic", klann: "Klann-inspired", jansen: "Jansen-inspired", novel: "Synthesized" }) : ""}
+   ${legs ? segments(s, "legs", [2, 4, 6, 8]) : ""}
+   ${segments(s, "arms", s.base === "fixed" ? [1, 2] : [0, 1, 2])}
+   ${mission(s)}
+   ${legs ? pick(s, "linkage", "Mechanism", legTypes) : ""}
    ${s.arms || s.ranges.arms ? pick(s, "armType", "Arm type", { auto: "Auto", serial: "Serial", scara: "SCARA", parallel: "Parallel" }) : ""}
    ${s.base === "tracks" ? `<label class="actions"><input type="checkbox" data-spec="belt" ${s.belt ? "checked" : ""}>Articulated belts</label>` : ""}
+   <label class="d-field">Preset<select id="d-preset">${options({ "": "Load a preset…", ...Object.fromEntries(Object.keys(presets).map((v) => [v, v])) }, "")}</select></label>
+   <details id="d-limits-edit" ${["arms", "legs", "motors"].some((k) => s.ranges[k]) ? "open" : ""}><summary>Motor budget &amp; search ranges</summary>
+   <div class="d-options">${pick(s, "base", "Base", { auto: "Auto", walker: "Walking", wheels: "Differential wheels", tracks: "Tracks", fixed: "Stationary" })}
+   ${parameter(s, "motors", "Motors")}
+   ${legs ? parameter(s, "legs", "Legs") : ""}
+   ${parameter(s, "arms", "Arms")}
+   <p class="muted">Auto sizes the drive to the mechanism. Each arm uses three motors.</p></div></details>
    </div>
    <h3 class="fw-heading">Task limits</h3><div class="section d-grid">
    ${s.task === "pick" ? "" : field(s, "distance", target)}${field(s, "duration", "Time", "s")}${field(s, "payload", "Payload", "kg")}${field(s, "minRuntime", "Runtime", "min")}
-   ${["travel", "turn", "carry"].includes(s.task) ? field(s, "minSpeed", "Min speed") : ""}${["pick", "reach", "carry"].includes(s.task) ? field(s, "maxError", "Max error") : ""}
+   <details class="d-more"><summary>Performance limits</summary><div class="d-options">
+   ${["walk", "run", "travel", "turn", "carry"].includes(s.task) ? field(s, "minSpeed", "Min speed") : ""}${["pick", "reach", "carry"].includes(s.task) ? field(s, "maxError", "Max error") : ""}
    ${s.base !== "fixed" ? field(s, "minClearance", "Clearance") : ""}${field(s, "minMargin", "Min margin", "×")}
-   </div>
+   </div></details></div>
    <h3 class="fw-heading">Maximum size · ${s.units}</h3><div class="section">
    <div class="d-triple">${field(s, "maxLength", "Length")}${field(s, "maxWidth", "Width")}${field(s, "maxHeight", "Height")}</div>
    <div class="d-grid">${field(s, "maxMass", "Mass", "kg")}${field(s, "maxCost", "Cost", "$")}</div>
@@ -215,7 +246,7 @@ export function requirements(s: Spec, catalog: Catalog) {
    <h3 class="fw-heading">Environment</h3><div class="section">
    ${s.world ? `<p>Copied environment · ${s.world.obstacles.length} obstacles · friction ${num(s.world.friction, 2)}</p>` : field(s, "friction", "Friction")}
    ${field(s, "slope", "Slope", "°")}${field(s, "obstacle", "Threshold")}
-   <div class="actions"><button id="d-world">Copy active environment</button>${s.world ? '<button id="d-clear-world">Remove</button>' : ""}</div>
+   <div class="actions"><button id="d-world">Copy last Center environment</button>${s.world ? '<button id="d-clear-world">Remove</button>' : ""}</div>
    </div>`;
 }
 export function dimensions(s: Spec) {
@@ -227,16 +258,39 @@ export function dimensions(s: Spec) {
   ${
     walker || wheeled || s.arms
       ? `<h3 class="fw-heading">Mechanism</h3><div class="section">
-   ${walker ? parameter(s, "upper", "Upper link") + parameter(s, "lower", "Lower link") + parameter(s, "crank", "Crank") : ""}
+   ${walker ? parameter(s, "upper", "Upper link") + parameter(s, "lower", "Lower link") + (s.linkage === "rrr" ? "" : parameter(s, "crank", s.linkage === "fivebar" ? "Half-spacing" : "Crank")) : ""}
    ${wheeled ? parameter(s, "radius", "Wheel radius") : ""}${s.arms ? parameter(s, "reach", "Reach") : ""}
    ${s.linkage === "novel" && walker ? `<details><summary>Linkage genes</summary><div class="d-genes">${s.genes.map((v, i) => `<input type="number" min="0" max="7" step="1" data-gene="${i}" value="${v}" aria-label="Gene ${i + 1}">`).join("")}</div></details>` : ""}
   </div>`
       : ""
   }
-  <h3 class="fw-heading">Controller</h3><div class="section">
-   ${parameter(s, "ratio", "Reduction", "×")}${parameter(s, "frequency", "Frequency", "Hz")}${parameter(s, "amplitude", "Amplitude")}${walker ? parameter(s, "phase", "Phase", "°") : ""}
-   ${s.policy.length ? '<button id="d-clear-policy">Clear learned policy</button>' : ""}
-  </div><div id="d-joints"></div>`;
+<div id="d-joints"></div>`;
+}
+export function motion(s: Spec) {
+  const legs = ["walker", "auto"].includes(s.base);
+  const feet = articulated(s);
+  const jumping = s.task === "jump";
+  const running = s.task === "run";
+  const test = ["walk", "run"].includes(s.task);
+  return `<div class="section">
+    ${mission(s)}
+    ${test ? `<p>Each foot must lift, advance and plant at least twice. ${running ? "Running also needs two flights of at least 20 ms with forward landings." : "Support can transfer through a single foot or a flight phase."}</p>` : ""}
+    ${feet && !jumping ? pick(s, "gait", "Timing", { auto: "Automatic", trot: s.legs === 2 ? "Alternating" : "Diagonal trot", pace: "Pace", bound: "Bound", ripple: "Ripple" }) : ""}
+    ${feet && !jumping ? '<div id="d-plan"></div>' : ""}
+    </div>
+    <h3 class="fw-heading">${feet ? "Foot trajectory" : "Drive settings"}</h3><div class="section">
+    ${!legs || (feet && jumping) ? "" : parameter(s, "frequency", "Frequency", "Hz")}
+    ${feet && !jumping ? parameter(s, "duty", "Stance", "0–1") + parameter(s, "stride", "Stride") : ""}
+    ${feet ? parameter(s, "lift", jumping ? "Squat" : "Foot lift") : ""}
+    ${legs && !jumping ? parameter(s, "phase", "Right offset", "°") : ""}
+    ${!legs || (feet && ((jumping && s.linkage === "rrr") || (!jumping && !running && s.linkage === "fivebar"))) ? "" : parameter(s, "amplitude", feet ? (s.linkage === "rrr" ? "Stride gain" : "Push gain") : "Amplitude")}
+    ${parameter(s, "ratio", "Reduction", "×")}
+    ${s.policy.length ? '<button id="d-clear-policy">Clear learned policy</button>' : ""}
+    ${feet && !jumping ? `<p class="muted">Planned stance lasts ${num(s.duty / s.frequency, 3)} s per cycle. Switching Walk and Run loads tuned values for unlocked controls.</p>` : legs && !feet ? "<p class='muted'>The linkage fixes the foot path. Use Analysis to trace one cycle.</p>" : ""}
+    </div><h3 class="fw-heading">Trial</h3><div class="section d-grid">
+    ${field(s, "duration", "Time", "s")}${s.task === "pick" ? "" : field(s, "distance", jumping ? "Rise" : s.task === "reach" ? "Tool radius" : "Distance")}
+    ${s.base !== "fixed" ? field(s, "slope", "Slope", "°") + field(s, "obstacle", "Threshold") + (s.world ? "" : field(s, "friction", "Friction")) : ""}
+    </div>`;
 }
 export function jointInfo(m: Design) {
   const names = new Set<string>();
@@ -423,6 +477,7 @@ function evidence(c: Candidate, s: Spec) {
       (o) => `<div class="d-outcome">
   ${fact("Seed " + o.seed, o.success ? "Success" : o.reason)}
   ${fact("Forward / energy", dim(o.distance, s) + " " + s.units + " / " + num(o.wh, 4) + " Wh")}
+  ${o.steps !== undefined ? fact("Steps / flights", o.steps + " / " + o.flights) : ""}
   ${fact("Heading / tilt", num((o.heading * 180) / Math.PI, 1) + "° / " + num((o.tilt * 180) / Math.PI, 1) + "°")}</div>`,
     )
     .join("")}

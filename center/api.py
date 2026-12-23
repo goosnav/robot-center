@@ -454,6 +454,10 @@ def create_app(root=None):
             )
             await ws.close()
 
+    @app.get("/designer", include_in_schema=False)
+    def designer_page():
+        return FileResponse(ROOT / "web/dist/designer.html")
+
     app.mount("/robots", StaticFiles(directory=ROBOTS))
     app.mount("/", StaticFiles(directory=ROOT / "web/dist", html=True, check_dir=False))
     return app

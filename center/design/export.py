@@ -28,6 +28,57 @@ def table(rows):
     return out.getvalue()
 
 
+def channels(m, constraints):
+    """Describe each column of the replay control vector in actuator order."""
+    return [
+        {
+            "index": i,
+            "actuator": drive["name"],
+            "joint": drive["joint"],
+            "mode": drive["type"],
+            "unit": "rad/s" if drive["type"] == "velocity" else "rad",
+            "shaftRadiansPerJointUnit": float(m.actuator_gear[i, 0]),
+            "jointUnit": "m"
+            if m.joint(drive["joint"]).type[0] == mj.mjtJoint.mjJNT_SLIDE
+            else "rad",
+            "commandRange": m.actuator_ctrlrange[i].tolist()
+            if m.actuator_ctrllimited[i]
+            else None,
+            "torqueRangeNm": m.actuator_forcerange[i].tolist()
+            if m.actuator_forcelimited[i]
+            else None,
+        }
+        for i, drive in enumerate(constraints["actuator"])
+    ]
+
+
+def footfall_table(evidence):
+    """One line per contact sample, at the full control rate."""
+    landings = [set(times) for times in evidence["landings"]]
+    flight = {i for a, b in evidence["flights"] for i in range(a, b)}
+    names = [f"leg{i + 1}" for i in range(len(landings))]
+    rows = [
+        [
+            "time_s",
+            "nonsole_contact",
+            "recovered_flight",
+            *[n + "_support" for n in names],
+            *[n + "_step" for n in names],
+        ]
+    ]
+    for i, mask in enumerate(evidence["masks"]):
+        rows.append(
+            [
+                f"{(i + 1) * evidence['dt']:.4f}",
+                evidence["blocked"][i],
+                int(i in flight),
+                *[(mask >> j) & 1 for j in range(len(names))],
+                *[int(i in times) for times in landings],
+            ]
+        )
+    return table(rows)
+
+
 def samples(g, p):
     r, h, d = g["size"]
     if g["type"] == "box":
@@ -51,7 +102,22 @@ def samples(g, p):
     return Rotation.from_quat(p[3:], scalar_first=True).apply(v) + p[:3]
 
 
-def drawings(view):
+def closure_points(m, constraints):
+    """Locate loop pins in the reference pose alongside the URDF tree joints."""
+    d = mj.MjData(m)
+    mj.mj_kinematics(m, d)
+    for pin in constraints["closures"]:
+        body = d.body(pin["body1"])
+        yield {
+            "name": pin["name"],
+            "type": "connect",
+            "powered": False,
+            "xyz": body.xpos + body.xmat.reshape(3, 3) @ pin["anchor1"],
+            "axis": ["", "", ""],
+        }
+
+
+def drawings(view, closures=()):
     s = view["spec"]
     unit = s["units"]
     scale = 1 / (0.0254 if unit == "in" else 0.001)
@@ -112,7 +178,8 @@ def drawings(view):
             "Axis Z",
         ]
     ]
-    for i, j in enumerate(view["joints"]):
+    joints = [*view["joints"], *closures]
+    for i, j in enumerate(joints):
         pivots.append(
             [
                 i + 1,
@@ -158,7 +225,7 @@ def drawings(view):
             svg.append(
                 f'<polygon points="{line}" fill="{tint}" fill-opacity=".55" stroke="#213435" stroke-width="1.1"/>'
             )
-        for j in view["joints"]:
+        for j in joints:
             a, b = project(np.array(j["xyz"]))
             tint = "#ac3d17" if j["powered"] else "#183334"
             svg.append(
@@ -181,7 +248,7 @@ def drawings(view):
             ("Base", s["base"]),
             ("Motors", s["motors"]),
             ("Solids", len(parts)),
-            ("Joints", len(view["joints"])),
+            ("Joints incl. closures", len(joints)),
             ("Primary dimensions", "dimensions.csv"),
             ("Joint coordinates", "pivots.csv"),
         ]
@@ -208,6 +275,13 @@ def bundle(spec):
     commands = {"commands": [], "substeps": 5, "timestep": m.opt.timestep}
     view = simulate(s, m, True, commands)
     urdf, constraints = robot(s, m, xml)
+    commands["channels"] = channels(m, constraints)
+    evidence = view["result"].get("footfalls")
+    contact_note = (
+        "footfalls.csv lists loaded foot contacts, forward landings, recovered flight and other terrain contacts at each command interval.\n"
+        if evidence
+        else ""
+    )
     r = view["report"]
     rows = [["Assembly", "Description", "Qty", "Total kg", "Total USD"]]
     rows.extend(
@@ -236,24 +310,30 @@ def bundle(spec):
         },
         "README.md": f"""# Robot Center concept
 
-Open design.json in Design to edit this resolved concept. requirements.json retains the search choices.
+Open design.json in Robot Designer to edit this resolved concept. requirements.json retains the search choices.
 kinematics.txt contains worked equations for each mechanism at reference inputs in the chassis frame.
 The drawing, pivot and solid tables and STEP use {s["units"]}. Poses use metres and quaternions in w x y z order.
 The origin is at ground level under the chassis. +X points forward and +Z points up.
-The URDF contains the joint tree. constraints.json describes closure and transmission edges.
+The URDF contains the joint tree. constraints.json describes closures, springs and transmissions.
+Each closure joins anchor1 in the local frame of body1 to anchor2 in body2, in metres.
+The tree alone leaves these loops open. Use scene.xml for closed-chain simulation.
 Unbounded slides have a nominal ±2 m URDF range. MJCF is authoritative for dynamics and collisions.
 
 Install mujoco=={mj.__version__} and numpy. Run `python replay.py --check` here for a headless comparison.
 Use `mjpython replay.py` on macOS or `python replay.py` on Linux for the viewer.
-controller.json contains the sampled open-loop inputs for this run. Keep these separate from hardware control.
+controller.json maps each actuator channel to its joint and command units. Each sampled entry contains
+the channel vector and the external XY tether force in newtons, held for substeps × timestep seconds.
+{contact_note}Keep these simulated commands separate from hardware control.
 
 Engineering values are estimates. The simulation uses lumped component masses and idealized drive couplings.
 The structure check uses a round cantilever under a factored load. Power includes estimated idle draw,
-winding losses and positive shaft work. Ranges indicate sensitivity assumptions, not measured intervals.
+winding losses and positive shaft work. Ranges indicate sensitivity to modeling assumptions.
 Check section strength, continuous motor load, battery limits, fit and fasteners before fabrication.
 """,
-        **drawings(view),
+        **drawings(view, closure_points(m, constraints)),
     }
+    if evidence:
+        data["footfalls.csv"] = footfall_table(evidence)
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         ledger = []

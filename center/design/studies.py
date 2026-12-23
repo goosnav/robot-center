@@ -16,7 +16,7 @@ from ..jobs import read, write
 from ..sim import bounded
 from .spec import validate
 
-ENGINE_VERSION = "1.0-mujoco-" + mujoco.__version__
+ENGINE_VERSION = "1.1-mujoco-" + mujoco.__version__
 
 
 def worker_init():
@@ -95,6 +95,8 @@ class Studies:
         return self.get(r["id"])
 
     def start(self, body):
+        from .search import architectures
+
         s = validate(body["spec"])
         mode = body.get("discovery", "both")
         if mode not in ("both", "novel", "families"):
@@ -103,6 +105,8 @@ class Studies:
             raise ValueError("Open linkage synthesis needs a walking base")
         if mode == "families" and s["linkage"] == "novel":
             raise ValueError("Select automatic or established linkage")
+        # Reject impossible motor budgets before launching workers.
+        architectures(s, mode)
         run = {
             "version": 1,
             "engineVersion": ENGINE_VERSION,

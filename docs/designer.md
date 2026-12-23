@@ -1,28 +1,57 @@
 # Robot Designer
 
-Use **Design** on the home screen or launch with `./robot-center --design`. On a Mac, double-click **Robot Designer.command**. Desktop and narrow browser layouts share the same local station. The initial installation needs internet access for dependencies. After setup, searches and simulations use this computer alone.
+Open **Designer** from Robot Center or launch with `./robot-center --design`. On a Mac, double-click **Robot Designer.command**. Desktop and narrow browser layouts share the same local station. The initial installation needs internet access for dependencies. After setup, searches and simulations use this computer alone.
+
+The editor has its own `/designer` page. Opening it directly loads the design library and local draft without opening a robot profile, hardware session or control socket. A fresh browser opens a direct quadruped. Existing custom drafts and saved concepts remain available. Use **Open → New concept** for a fresh start or **Undo** to reverse a type change.
+
+## Choose the mechanism
+
+![Robot Designer showing the mechanism browser and boundary conditions](designer.jpg)
+
+The illustrated choices load complete starting concepts. Use the **Mechanism** field to change a linkage on the current chassis. Use **Preset** for additional configurations such as a two-motor walker or a walking manipulator. Leg counts are paired from front to rear. Adding arms or changing the leg count switches motor allocation to automatic. Set an exact budget under **Motor budget & search ranges** after configuring the limbs.
+
+| Mechanism | Driven joints per leg | Foot control |
+|---|---:|---|
+| Direct R–R–R | 3 | Hip roll about X, hip pitch and knee pitch about Y. Each leg can target X, Y and Z. |
+| Parallel five-bar | 2 | Two independently driven hips, passive knees and a shared ankle pin. The two link branches close in the X/Z plane. Half-spacing is half the distance between hip shafts. |
+| Wind walker | Shared crank | Jansen-inspired compound linkage with five pairs of passive links. The model uses a motorized input. Wind and sail forces are outside this model. |
+| Parallel crank and other coupled designs | Configurable | One or more rotating shafts coordinate foot motion through the linkage. Telescopic legs can add a driven extension. |
+
+For a direct or five-bar biped, choose **2 legs**. Four, six and eight legs use the same control convention. The two- and four-leg configurations have separate starting values for walking and running. Switching tasks retunes unlocked drive settings. Check constraints and use **Explore** after changing the geometry, material or number of legs. A five-bar biped adds a passive sprung sole. The direct biped has a rigid pad attached to the shank.
+
+## Inspect a dynamic stride
+
+Choose **Direct R–R–R → Run → Simulate**. The free chassis responds to gravity and contact. A walk or run can pass through single support, leave the ground and recover. The test never requires the center of mass to stay inside a static support polygon. The **Balance** layer shows floor contacts and center of mass for inspection.
+
+![Direct leg run with measured contact timeline](designer-run.jpg)
+
+- **Gait** shows one planned cycle. The stance fraction is the part of each cycle used to move the foot back. Trot alternates diagonals, pace groups each side, bound groups each pair, and ripple staggers feet. Right offset advances the right side. The stride field sets nominal stance travel. Direct legs multiply it by stride gain. The controller adds vertical push-off during a run. Geometry limits and speed saturation can change the actual path.
+- **Simulate** records loads every 10 ms. Blue bars indicate loaded feet, dots indicate qualified forward plants, amber bands indicate completed flights and red marks body or side contact. L1 and R1 are the first pair. Select the chart, scrub time or play at 0.1× speed. **Next flight** pauses inside a completed airborne interval. Walk and run poses are recorded at 100 Hz for short trials and 50 Hz when the duration exceeds 8 seconds or the model exceeds 60,000 geometry samples. Other tasks use 25 Hz.
+- **Walk** requires at least two completed forward steps per leg and at least 60 ms of exchanged support across the trial. Each step needs at least 30 ms of swing, 0.039 in of lift above both endpoints, 0.079 in of forward travel over ground and 0.039 in of forward travel relative to the base. These are classification thresholds at the scale of the starting designs. A sustained 50 ms body or side contact fails the gait check.
+- **Run** adds at least two flights lasting 20 ms or more, each ending in a forward plant. The total flight count can exceed the number with qualifying landings. Both tasks also check travel, course, speed, obstacles, falls and simulation validity. **Travel only** preserves the legacy displacement test.
+- **Analysis** solves for one leg in the chassis frame. Move each joint, solve an XYZ target or play the reference trajectory. The five-bar solution keeps the two branches connected, and the direct leg can also change Y. Compare that reference with the actual contacts after a physics trial.
 
 ## Start with a question
 
-**What can two motors do in a 14 × 12 × 12 inch envelope?** Choose Two-motor walker. Leave the motor count at 2, choose Auto for legs and linkage and set a minimum travel distance and a time. For an entirely open choice of drive base and components, try Open search. Choose a material to require it. Choose Auto to include alternatives in the search.
+**What can two motors do in a 14 × 12 × 12 inch envelope?** Choose Two-motor walker. Leave the motor count at 2, choose Auto for legs and Automatic for the mechanism and set a minimum travel distance and a time. For an entirely open choice of drive base and components, try Open search. Choose a material to require it. Choose Auto to include alternatives in the search.
 
 **What would it take to carry something around a corner?** Choose Two-arm carry. Inspect the yellow object, two grippers and support posts. Press Simulate. Scrub through engagement, lifting, transport and release. Choose Balance to see floor contacts and the robot mass center, Electronics to inspect the power and computer packages, and Workspace to see sampled tool motion relative to the chassis. Try a heavier payload or switch to tracks. The Walking manipulator preset uses a six-legged base.
 
-**Will a particular mechanism work?** Start in Design. Drag the dimension handles, isolate a leg or arm and select a part to inspect its dimensions. Choose Fixed for dimensions that must stay unchanged or Range to set explicit bounds. The first geometry preview uses one concrete arrangement when a selector is automatic. A search can replace that arrangement. A geometry preview has no task result. Simulate applies the controller under gravity.
+**Will a particular mechanism work?** Start in **Geometry**. Drag the dimension handles, isolate a leg or arm and select a part to inspect its dimensions. Choose Fixed for dimensions that must stay unchanged or Range to set explicit bounds. The first geometry preview uses one concrete arrangement when a selector is automatic. A search can replace that arrangement. A geometry preview has no task result. Simulate applies the controller under gravity.
 
-### Requirements
+### Configuration
 
 - Display lengths start in inches. Switching units changes displayed values and the STEP and drawing units. JSON, URDF and MuJoCo use metres, kilograms, seconds and radians. Slope uses degrees and runtime uses minutes. A zero optional limit leaves that check unconstrained.
 - Size limits apply to the robot in its chassis frame. Simulation samples the swept envelope every 40 ms. Clearance measures the lowest chassis corner above the floor. The speed requirement measures final horizontal displacement divided by elapsed time.
-- Each arm uses two positioning drives and one grasp drive. Differential wheels and tracks require two additional drives. Walkers have 2, 4, 6 or 8 legs with shared drive options. Serial telescoping legs can use extra powered extensions. A single shared drive cannot independently steer. The interleaved two-leg feet favor stability and can resist turning. Try Six-legged turn to study differential motion.
+- Each arm uses two positioning drives and one grasp drive. Differential wheels and tracks require two additional drives. Walkers have 2, 4, 6 or 8 legs with shared drive options. Serial telescoping legs can use extra powered extensions. A single shared drive cannot independently steer. The older crank designs with interleaved two-leg feet favor stability and can resist turning. Try Six-legged turn to study differential motion.
 - Use the gear beside a component to edit its assumptions for this concept. Electronics packing checks orthogonal orientations with room between the packages and walls. The motor check reserves aggregate volume. Inspect connectors, harness, heat paths and motor mounts separately.
-- Copy active environment takes a snapshot of gravity, friction and obstacles from Environment. A ramp uses an inclined plate. Slope tilts gravity relative to the course. Threshold adds a raised bar across the path.
+- **Copy last Center environment** uses the browser’s last snapshot of gravity, friction and obstacles from Environment. A ramp uses an inclined plate. Slope tilts gravity relative to the course. Threshold adds a raised bar across the path.
 - Travel checks progress, heading, lateral drift and falls. Turning requires at least 0.25 radians of positive heading change and the selected displacement. Jump requires a rise, at least 0.03 seconds of flight and ground contact at the end.
 - Reach measures tool radius. Pick and place transfers a load from 55% to 90% of nominal reach. Carry uses a clockwise 0.36 radian arc with the load on the left. The default object is 0.08 kg. The test checks actual contacts, simultaneous grasp while moving, destination support and release. An optional maximum error further tightens placement tolerance.
 
 ## Analyze the mechanism
 
-Choose **Two-arm carry** and open **Analysis**. Set the first shoulder to 25°. The orange point marks the tool center. The blue outline shows the workspace allowed by joint travel. **Isolate** hides the rest of the assembly. Change the reach in Design and reopen Analysis to see the revised lengths in the equations. To analyze a search result, first open it for editing in Compare.
+Choose **Two-arm carry** and open **Analysis**. Set the first shoulder to 25°. The orange point marks the tool center. The blue outline shows the workspace allowed by joint travel. **Isolate** hides the rest of the assembly. Change the reach in Geometry and reopen Analysis to see the revised lengths in the equations. To analyze a search result, first open it for editing in Compare.
 
 - **Forward kinematics** maps joint coordinates to a position. Coordinates start at the chassis center with +X forward, +Y left and +Z up. This arm holds X fixed and moves in YZ. The gripper has a separate contact drive. The serial and parallelogram arms maintain a horizontal slide through different wrist constraints. The geared SCARA has a coupled elbow and a vertical slide.
 - **Inverse kinematics** solves for the joint inputs. Select a position on the plot, or enter all three coordinates and choose **Solve target**. Try changing only X on the arm. The ring marks the target in 3D, the dot marks the achieved point, and the miss distance includes the fixed-axis error. **Use current** copies the achieved position back into the target fields. For two possible SCARA poses, move the shoulder toward the branch you want before solving. A position within 0.001 mm counts as reached in this geometry calculation.
@@ -37,6 +66,9 @@ Analysis holds the chassis at its starting pose. It evaluates each mechanism sep
 
 ## Search and comparison
 
+**Explore** respects the selected leg family unless you choose **Vary linkage** or **New graphs only**. For an automatic walk or run search, the planner tests compatible direct and parallel starting points within motor, arm, leg and dimension constraints. The gait timing selector’s **Automatic** setting allows search over timing patterns. Candidate details include measured steps and flights. Older studies can be viewed and copied into new searches. The changed scoring model requires fresh validation.
+
+
 Explore runs one study at a time. Select 5 minutes, 1 hour, 8 hours or a custom budget of 1–86,400 seconds. Four local processes are the default. The scheduler reserves time for validation and can finish early. A batch already underway can run past a short budget. Pause and cancellation wait for the current worker batch. Resume returns to a saved generation. **Add selected budget** continues a completed study. Stop the station before moving its data directory.
 
 Each generation explores discrete choices or refines dimensions and control parameters with CMA-ES. A MAP-Elites archive groups candidates by mechanism graph and achieved progress, retaining variants for task performance, mass and cost. Every third generation opens the discrete search again. The optional reinforcement learning route trains six bounded feedback coefficients with paired perturbations and episodic reward. It uses posture and heading on mobile bases and actuator feedback on fixed arms.
@@ -46,6 +78,23 @@ The **New graphs only** search starts with a crank and recursively attaches pair
 Candidates are screened under nominal and perturbed conditions. Up to eight finalists are tested with five separate seeds that vary friction, body mass, available torque and payload. Articulated belt validation replaces the roller approximation on tracks. Select a trial in Compare to repeat that exact seeded condition. Two views track the bases separately. Motion paths show how far the robot traveled. The last 64 parent IDs are retained per candidate.
 
 Hard violations remove a candidate from consideration. Feasible candidates are sorted by the lower endpoint of a 95% Wilson interval for task success, then by total electrical Wh across all attempts divided by successes, then by mass and cost. A 5/5 result has a lower endpoint of about 57%. Review failed trials and try additional seeds before relying on a score. Differences smaller than the uncertainty ranges may have little engineering significance.
+
+## Reference trials
+
+[Download all 520 trial rows](../evidence/designer-gaits.csv). Reproduce them from the repository root with `.venv/bin/python -m tools.check_designer_gaits`. One trial is four simulated seconds with a 4.72 in travel target. Each configuration uses the same 45 flat-course seeds, 10 uphill seeds and 10 threshold seeds. Seeds perturb friction, body mass and available torque. The incline is 3° uphill. The threshold is a 0.118 in raised bar. A pass requires the task gates and no reported engineering violations.
+
+| Leg type | Legs | Task | Flat | Uphill | Threshold | Median flat distance (in) | Median forward landings after flight on flat ground |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Direct R–R–R | 2 | Walk | 45/45 | 10/10 | 9/10 | 9.11 | 0 |
+| Direct R–R–R | 2 | Run | 43/45 | 5/10 | 8/10 | 17.44 | 12 |
+| Direct R–R–R | 4 | Walk | 45/45 | 10/10 | 10/10 | 18.55 | 0 |
+| Direct R–R–R | 4 | Run | 45/45 | 10/10 | 10/10 | 81.24 | 27 |
+| Parallel five-bar | 2 | Walk | 45/45 | 10/10 | 9/10 | 12.65 | 0 |
+| Parallel five-bar | 2 | Run | 45/45 | 10/10 | 0/10 | 22.70 | 35 |
+| Parallel five-bar | 4 | Walk | 45/45 | 10/10 | 10/10 | 11.32 | 0 |
+| Parallel five-bar | 4 | Run | 45/45 | 10/10 | 10/10 | 34.30 | 32 |
+
+Both quadrupeds completed these particular tests. The five-bar biped fell in each running trial over the threshold. The direct biped lost flight or balance on half of the uphill runs. The table describes these presets under these conditions. It does not establish optimality or predict hardware reliability. The models use idealized transmission ratios, actuator saturation and lumped motor mass. High-frequency biped commands need bench measurements of tracking, load and heat.
 
 ## Estimation limits
 
@@ -72,9 +121,10 @@ Edit a candidate as a new concept before exporting it. The package records a nom
 | `assembly.step`, `dimensions.svg`, `dimensions.csv`, `pivots.csv` | Named concept solids in the initial pose, orthographic views, local solid dimensions and world-space joint axes. The chassis is an envelope. Electronics inside it intentionally overlap that envelope. |
 | `robot.urdf`, `constraints.json` | Joint tree, mimic relationships, drive metadata and supplemental loop constraints. |
 | `scene.xml`, `controller.json`, `replay.json`, `replay.py` | Complete MuJoCo world, sampled commands, recorded poses and standalone playback. Run `python replay.py --check` in the extracted folder with matching MuJoCo and NumPy. On Mac use `mjpython replay.py` for a window. |
+| `footfalls.csv` | Walking mechanisms include sampled support, forward step events and flight timing. |
 | `parts.csv`, `report.json`, `SHA256SUMS` | Estimated assembly costs, inputs, calculated limits and archive checksums. |
 
-For programmatic use, `GET /api/designs` returns defaults, component choices and the local library. Send a version 1 spec as JSON to `POST /api/designs/preview`, `/simulate`, `/save` or `/export` under that prefix. Simulation accepts an optional integer seed. Create a local study via `POST /api/studies` with spec, seed, seconds, workers, discovery and learning. Read `GET /api/studies/{id}` and send JSON to its pause, resume, extend or cancel actions. The generated model has no hardware lease or physical bus mapping. The existing HM and FB commissioning paths remain separate.
+For programmatic use, `GET /api/designs` returns backward-compatible defaults, `starts[linkage][task][leg_count]` with tuned geometry and timing, component choices and the local library. Send a version 1 spec as JSON to `POST /api/designs/preview`, `/simulate`, `/save` or `/export` under that prefix. Simulation accepts an optional integer seed. Create a local study via `POST /api/studies` with spec, seed, seconds, workers, discovery and learning. Read `GET /api/studies/{id}` and send JSON to its pause, resume, extend or cancel actions. The generated model has no hardware lease or physical bus mapping. The existing HM and FB commissioning paths remain separate.
 
 ### Kinematics API
 

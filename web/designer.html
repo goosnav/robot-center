@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-app="robot-designer" data-page="design">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Robot Designer · Goosnav Labs</title>
+    <link rel="icon" href="/icons/robot.svg" />
+  </head>
+  <body>
+    <main id="app" data-page="design">
+      <header id="design-head">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 36 36"
+          width="34"
+          height="34"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+        >
+          <path d="M4 30 16 6 31 20 4 30Z" />
+          <g fill="white">
+            <circle cx="5" cy="29" r="3.5" />
+            <circle cx="16" cy="6" r="4" />
+            <circle cx="30" cy="20" r="4" />
+          </g>
+        </svg>
+        <h1 id="identity">Robot Designer</h1>
+        <span id="d-name"></span><span class="spacer"></span>
+        <button id="design-help" aria-label="Designer help" title="Help">?</button>
+        <a href="/" id="center-link" title="Robot Center"><span>Robot </span>Center ↗</a>
+      </header>
+      <div id="work">
+        <aside id="catalog" aria-label="Robot types"></aside>
+        <section class="stage" aria-label="3D workspace">
+          <div id="stage-title"></div>
+          <div id="viewport">
+            <div id="scene-status" hidden></div>
+            <div
+              id="heading"
+              title="Robot forward direction · +X at zero heading"
+              aria-label="Robot heading"
+            >
+              <svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+                <circle cx="16" cy="16" r="14" fill="#fcfcf8" stroke="#82928e" />
+                <path id="heading-pointer" fill="#12675d" d="M28 16 6 7l5 9-5 9z" />
+                <g id="heading-axis" fill="#12675d">
+                  <circle id="heading-in" r="5" cx="16" cy="16" />
+                  <path
+                    id="heading-out"
+                    stroke="#12675d"
+                    stroke-width="3"
+                    d="M10 10l12 12M10 22l12-12"
+                  />
+                </g>
+              </svg>
+              <span id="heading-label">Forward</span>
+            </div>
+            <div id="axes" aria-hidden="true"></div>
+            <div id="scale" aria-hidden="true"></div>
+            <div id="loader" hidden role="status">Loading assembly…</div>
+            <div id="message" role="alert" hidden>
+              <span></span><button aria-label="Dismiss" id="dismiss">×</button>
+            </div>
+          </div>
+          <div id="tools" class="toolbar">
+            <select id="camera" aria-label="View angle">
+              <option value="orbit">Orbit</option>
+              <option value="front">Front</option>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="top">Top</option>
+            </select>
+            <button id="center" title="Center model (F)">Fit</button>
+            <button id="spin" title="Rotate automatically">Rotate</button>
+            <button id="grid" title="Ground grid">Grid</button>
+            <button id="wire" title="Mesh edges">Wireframe</button>
+            <button id="follow" hidden>Follow</button>
+            <div class="spacer"></div>
+            <button id="capture" title="Save a PNG of this view" aria-label="Save snapshot">
+              <span>Snapshot</span>
+            </button>
+          </div>
+        </section>
+        <aside id="inspector">
+          <h2 id="deskname"></h2>
+          <div id="panel"></div>
+        </aside>
+      </div>
+      <footer><span id="status" role="status"></span><span>Goosnav Labs</span></footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialogLabel">
+      <header class="titlebar">
+        <span id="dialogLabel"></span
+        ><button id="close" class="fw-close" aria-label="Close">×</button>
+      </header>
+      <div id="sheet"></div>
+    </dialog>
+
+    <script type="module" src="/src/design-app.ts"></script>
+  </body>
+</html>
