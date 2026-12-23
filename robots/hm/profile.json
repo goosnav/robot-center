@@ -813,6 +813,7 @@
     "skiB"
   ],
   "source": "parametric assembly",
+  "forwardSign": 1,
   "steering": {
     "name": "Pivot",
     "robot": "hm",

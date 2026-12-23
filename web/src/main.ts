@@ -11,6 +11,9 @@ import {
   download,
   type World,
   type Robot,
+  type Edition,
+  modelKey,
+  editionFor,
   type Profile,
   type Library,
   type Frame,
@@ -23,15 +26,19 @@ import { bindNav, initShell, navButton } from "./shell";
 import { Environment, empty, validWorld } from "./environment";
 import { Drive } from "./drive";
 import { Train } from "./train";
-import { build } from "./build";
+import { build, originalHardware } from "./build";
 import { Mechanics, validGait } from "./mechanics";
 
 type Setup = { version: number; robot: Robot; revision: string; world: World; gait: Gait };
-const first = (s: string | null): Robot => (s === "fb" ? "fb" : "hm");
+const first = (s: string | null): Robot => (s === "fb" || s === "fb-original" ? "fb" : "hm");
 const placeholder = (): Library => ({ worlds: [], runs: [], gaits: [] });
 export class App {
   view = new Viewport();
   robot: Robot = "hm";
+  edition: Edition = "original";
+  get key() {
+    return modelKey(this.robot, this.edition);
+  }
   page: Page = "home";
   ready = false;
   loading = true;
@@ -62,7 +69,10 @@ export class App {
         const obj: Setup = JSON.parse(await f.text());
         if (!["hm", "fb"].includes(obj.robot) || obj.version !== 1 || !validWorld(obj.world))
           throw Error("Choose an exported Robot Center setup.");
-        if (obj.robot !== this.robot) await this.open(obj.robot);
+        const edition = editionFor(obj.robot, obj.revision);
+        if (obj.robot !== this.robot || edition !== this.edition)
+          await this.open(obj.robot, edition, "home");
+        if (this.loading || this.edition !== edition || this.robot !== obj.robot) return;
         if (obj.revision !== this.profile.revision || !validGait(this, obj.gait))
           throw Error("Gait does not match this robot and revision.");
         this.gait = obj.gait;
@@ -80,6 +90,7 @@ export class App {
       .map((p) => `<option value="${p}">${caps(p)}</option>`)
       .join("");
     input("workspaces").onchange = () => this.go(input("workspaces").value as Page);
+    input("edition").onchange = () => this.open(this.robot, input("edition").value as Edition);
     $("playback").onclick = () => {
       if (!this.replay) return;
       const r = this.replay;
@@ -115,7 +126,11 @@ export class App {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    void this.open(first(new URLSearchParams(location.search).get("robot") || storage("robot")));
+    const params = new URLSearchParams(location.search);
+    const robot = params.get("robot") || storage("robot");
+    const edition =
+      params.get("edition") === "build" && !robot?.endsWith("-original") ? "build" : "original";
+    void this.open(first(robot), edition);
   }
   error(e: unknown) {
     const text = e instanceof Error ? e.message : String(e);
@@ -127,7 +142,7 @@ export class App {
   }
   socket(path: string) {
     return new WebSocket(
-      `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/${path}?robot=${this.robot}`,
+      `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/${path}?robot=${this.key}`,
     );
   }
   send(data: unknown) {
@@ -201,11 +216,11 @@ export class App {
   async refresh() {
     const generation = this.generation,
       seq = ++this.serial;
-    const lib = await request<Library>("/api/library/" + this.robot);
+    const lib = await request<Library>("/api/library/" + this.key);
     if (generation === this.generation && seq === this.serial) this.library = lib;
   }
-  async open(robot: Robot) {
-    if (this.profile && robot === this.robot && !this.loading) return;
+  async open(robot: Robot, edition: Edition = this.edition, page: Page = this.page) {
+    if (this.profile && robot === this.robot && edition === this.edition && !this.loading) return;
     const seq = ++this.generation;
     this.loading = true;
     this.cleanup();
@@ -213,6 +228,9 @@ export class App {
     this.ws = undefined;
     this.ready = false;
     this.robot = robot;
+    this.edition = edition;
+    input("edition").value = edition;
+    const key = this.key;
     this.library = placeholder();
     this.environment.undo = [];
     this.recording = [];
@@ -235,15 +253,17 @@ export class App {
       .querySelectorAll<HTMLButtonElement>("[data-robot]")
       .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.robot === robot)));
     try {
-      const profile = await request<Profile>("/robots/" + robot + "/profile.json");
+      const profile = await request<Profile>("/robots/" + key + "/profile.json");
       if (seq !== this.generation) return;
+      if (profile.id !== robot || editionFor(robot, profile.revision) !== edition)
+        throw Error("The available assembly does not match the selected model.");
       this.profile = profile;
-      await Promise.all([this.view.load(profile), this.refresh().catch((e) => this.error(e))]);
+      await Promise.all([this.view.load(profile, key), this.refresh().catch((e) => this.error(e))]);
       if (seq !== this.generation) return;
       this.gait = structuredClone(profile.gaits[0]);
       this.world = empty();
       try {
-        const draft = JSON.parse(storage(robot + "-setup") ?? "null") as Setup;
+        const draft = JSON.parse(storage(key + "-setup") ?? "null") as Setup;
         if (
           draft?.revision === profile.revision &&
           validWorld(draft.world) &&
@@ -258,9 +278,10 @@ export class App {
       storage("robot", robot);
       const url = new URL(location.href);
       url.searchParams.set("robot", robot);
+      url.searchParams.set("edition", edition);
       history.replaceState(null, "", url);
       this.loading = false;
-      this.go("home");
+      this.go(page);
       this.connect();
     } catch (e) {
       if (seq !== this.generation) return;
@@ -268,7 +289,7 @@ export class App {
       set("loader", "Could not open assembly.");
       set("connection", "Offline");
       $("panel").innerHTML = '<div class="section"><button id="retry">Retry</button></div>';
-      $("retry").onclick = () => this.open(robot);
+      $("retry").onclick = () => this.open(robot, edition, page);
     }
   }
   cleanup() {
@@ -278,6 +299,7 @@ export class App {
     this.view.rotate(false);
     this.view.side = "center";
     this.view.highlight = "";
+    this.view.onPick = () => {};
     this.view.exploded = 0;
     this.replay = undefined;
     $("panel").inert = false;
@@ -310,7 +332,9 @@ export class App {
         : page === "environment"
           ? "Editing current environment"
           : page === "control"
-            ? "Physical control"
+            ? this.edition === "original"
+              ? "Simulation model"
+              : "Board control"
             : "Drag to rotate · Scroll to zoom",
     );
     show("stamp", home);
@@ -357,7 +381,8 @@ export class App {
         break;
       case "simulate":
       case "control":
-        this.drive.start();
+        if (page === "control" && this.edition === "original") originalHardware(this, "control");
+        else this.drive.start();
         break;
       case "train":
         this.train.start();
@@ -366,6 +391,7 @@ export class App {
         build(this);
         break;
     }
+    $("panel").scrollTop = 0;
     bindNav(this);
     $("nav")
       .querySelector<HTMLElement>('[aria-current="page"]')
@@ -393,8 +419,8 @@ export class App {
   }
   persist() {
     const data = this.setup();
-    if (storage(this.robot + "-setup", JSON.stringify(data)) === null)
-      this.status("Use File → Export setup to keep edits. Browser storage unavailable.");
+    if (storage(this.key + "-setup", JSON.stringify(data)) === null)
+      this.status("Use Tools → Export setup to keep edits. Browser storage unavailable.");
   }
   private setup(): Setup {
     return {

@@ -1,0 +1,195 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="hm-v1">
+  <mujoco>
+    <compiler discardvisual="false" strippath="false" fusestatic="false" />
+  </mujoco>
+  <link name="base">
+    <inertial>
+      <mass value="0.71419309" />
+      <origin xyz="0.01806011345 0.0005368867439 -0.01025700688" />
+      <inertia ixx="0.001721153647648769" iyy="0.001039983231795959" izz="0.001871046387001167" ixy="-2.4318196479759362e-05" ixz="1.900517029964453e-05" iyz="5.070577003965861e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="base.stl" />
+      </geometry>
+      <material name="finish_base">
+        <color rgba="0.7137254902 0.7725490196 0.7803921569 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.01946750069 0 -0.01311759186" />
+      <geometry>
+        <box size="0.1152386999 0.154647901 0.07358285065" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="leg1A">
+    <inertial>
+      <mass value="0.01739541" />
+      <origin xyz="0.005862089236 -0.0009772917397 -0.03603204755" />
+      <inertia ixx="1.4409885720119342e-05" iyy="1.5103396546869612e-05" izz="1.1353067654946406e-06" ixy="-7.432604315824513e-08" ixz="2.2182503430215506e-06" iyz="4.5688673864075637e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="leg1A.stl" />
+      </geometry>
+      <material name="finish_leg1A">
+        <color rgba="0.862745098 0.6666666667 0.2862745098 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005953124237 -0.002932489447 -0.04068342127" />
+      <geometry>
+        <box size="0.02317375479 0.01153712085 0.07214248269" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_leg1A" type="revolute">
+    <parent link="base" />
+    <child link="leg1A" />
+    <origin xyz="-0.028575 -0.0716756 -0.041656" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="leg2A">
+    <inertial>
+      <mass value="0.0166177" />
+      <origin xyz="-0.000404100827 0.002835159491 -0.03854831732" />
+      <inertia ixx="1.2512683148396469e-05" iyy="1.2406233452851532e-05" izz="9.462781749224966e-07" ixy="-1.8848958411162192e-08" ixz="-1.7608068257175472e-07" iyz="-1.3555067246828337e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="leg2A.stl" />
+      </geometry>
+      <material name="finish_leg2A">
+        <color rgba="0.1490196078 0.3960784314 0.4078431373 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.0008876915932 0.006010765024 -0.04189170151" />
+      <geometry>
+        <box size="0.01289485158 0.01587879082 0.07072690824" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_leg2A" type="revolute">
+    <parent link="base" />
+    <child link="leg2A" />
+    <origin xyz="0.0241625 -0.0716756 -0.04145" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.4537856055185257" upper="0.4537856055185257" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="skiA">
+    <inertial>
+      <mass value="0.05506289" />
+      <origin xyz="-0.01905024876 2.198571094e-05 -0.01395295902" />
+      <inertia ixx="4.660349844948566e-06" iyy="0.00015872700197173205" izz="0.00015911274965149032" ixy="-1.3131621027881217e-13" ixz="-9.127665816780666e-13" iyz="-1.691079168082031e-08" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="skiA.stl" />
+      </geometry>
+      <material name="finish_skiA">
+        <color rgba="0.2666666667 0.3254901961 0.3843137255 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01905025386 -2.499999945e-08 -0.01922478506" />
+      <geometry>
+        <box size="0.195767318 0.02178050037 0.006" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_skiA" type="revolute">
+    <parent link="leg2A" />
+    <child link="skiA" />
+    <origin xyz="-0.0011435 0 -0.08315" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="leg1B">
+    <inertial>
+      <mass value="0.01739542" />
+      <origin xyz="0.005862090727 0.0009772929169 -0.03603201767" />
+      <inertia ixx="1.4409932419836437e-05" iyy="1.5103449445218609e-05" izz="1.1353139258507823e-06" ixy="7.432687712643406e-08" ixz="2.218258133943967e-06" iyz="-4.5689341356196777e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="leg1B.stl" />
+      </geometry>
+      <material name="finish_leg1B">
+        <color rgba="0.862745098 0.6666666667 0.2862745098 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.005953124237 0.002932489447 -0.04068342127" />
+      <geometry>
+        <box size="0.02317375479 0.01153712085 0.07214248269" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_leg1B" type="revolute">
+    <parent link="base" />
+    <child link="leg1B" />
+    <origin xyz="-0.028575 0.0716756 -0.041656" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="leg2B">
+    <inertial>
+      <mass value="0.0166177" />
+      <origin xyz="-6.768418671e-05 -0.002835159541 -0.03854831681" />
+      <inertia ixx="1.2512683043009782e-05" iyy="1.2406233322480781e-05" izz="9.462781515735693e-07" ixy="-1.884894728029015e-08" ixz="1.760805746067294e-07" iyz="1.3555067157243302e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="leg2B.stl" />
+      </geometry>
+      <material name="finish_leg2B">
+        <color rgba="0.1490196078 0.3960784314 0.4078431373 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0004159058571 -0.006010765024 -0.04189170151" />
+      <geometry>
+        <box size="0.01289485023 0.01587879082 0.07072690824" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_leg2B" type="revolute">
+    <parent link="base" />
+    <child link="leg2B" />
+    <origin xyz="0.0241625 0.0716756 -0.04145" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.4537856055185257" upper="0.4537856055185257" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="skiB">
+    <inertial>
+      <mass value="0.05506289" />
+      <origin xyz="-0.01905024876 2.20354235e-05 -0.01395295906" />
+      <inertia ixx="4.660349820650113e-06" iyy="0.00015872700234972792" izz="0.00015911275004554677" ixy="-1.3104082184835734e-13" ixz="-9.121950834663564e-13" iyz="-1.691080408069972e-08" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="skiB.stl" />
+      </geometry>
+      <material name="finish_skiB">
+        <color rgba="0.2666666667 0.3254901961 0.3843137255 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01905025386 2.499999945e-08 -0.01922478506" />
+      <geometry>
+        <box size="0.195767318 0.02178050037 0.006" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_skiB" type="revolute">
+    <parent link="leg2B" />
+    <child link="skiB" />
+    <origin xyz="-0.0011435 0 -0.08315" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+</robot>

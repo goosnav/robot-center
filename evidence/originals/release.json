@@ -1,0 +1,21 @@
+{
+  "hm-original": {
+    "Trail gait": "kit/Distance trial",
+    "Quick stride trial": "hm-original-1602",
+    "Policy stride": "kit/Policy stride",
+    "Pivot": "hm-original-1607",
+    "Fast pivot": "hm-original-1603",
+    "Push-off experiment": "kit/Push-off experiment",
+    "Rock in place": "kit/Rock in place"
+  },
+  "fb-original": {
+    "Trail gait": "steady",
+    "Reciprocal stride": "reverse/fb-1825",
+    "Short steps": "reverse/fb-1824",
+    "Quick stride trial": "reverse/fb-1823",
+    "Pivot": "support-1731",
+    "Fast pivot": "support-1730",
+    "Push-off experiment": "kit/Push-off experiment",
+    "Rock in place": "kit/Rock in place"
+  }
+}

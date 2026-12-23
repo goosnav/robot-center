@@ -26,6 +26,19 @@ const codes: Record<string, string> = {
   ArrowRight: "e",
 };
 const labels: Record<string, string> = { n: "Forward", s: "Reverse", w: "Left", e: "Right" };
+function boardAddress(value: string) {
+  const host = value
+    .trim()
+    .toLowerCase()
+    .replace(/^http:\/\//, "")
+    .replace(/\/$/, "");
+  const local = /^127\.0\.0\.1:(\d{1,5})$/.exec(host);
+  if (local && +local[1] > 0 && +local[1] <= 65535)
+    return { host, virtual: true, url: `http://${host}/` };
+  const physical = host.replace(/:8080$/, "");
+  if (!/^(?:[a-z0-9-]+\.local|(?:\d{1,3}\.){3}\d{1,3})$/.test(physical)) return;
+  return { host: physical, virtual: false, url: `http://${physical}:8080/` };
+}
 export class Drive {
   app: App;
   keys = new Map<string, string>();
@@ -76,6 +89,7 @@ export class Drive {
       !this.app.replay &&
       ((this.app.page === "simulate" && this.app.ready) ||
         (this.app.page === "control" &&
+          this.app.edition === "build" &&
           this.requestedArm &&
           !document.hidden &&
           !!this.state?.armed &&
@@ -136,9 +150,12 @@ export class Drive {
     if (this.app.page === "control" && $("pair")) {
       show("pair", true);
       show("linked", false);
-      button("connect").disabled = false;
+      button("connect").disabled = input("host").disabled = input("code").disabled = false;
       set("connect", "Connect");
-      set("scene-status", "Physical · Disconnected");
+      this.updateBoard();
+      $("feedback").replaceChildren();
+      set("readings", "Awaiting connection");
+      for (const id of ["sensors", "limit", "stored"]) set(id, "");
       input("gait").disabled = false;
       this.updateDisabled();
       this.app.view.rest();
@@ -147,13 +164,32 @@ export class Drive {
   command(data: unknown) {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(data));
   }
+  private updateBoard() {
+    const address = boardAddress(input("host").value);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(".board-url")) {
+      link.hidden = !address;
+      if (address) link.href = address.url;
+      else link.removeAttribute("href");
+    }
+    const kind = address?.virtual ? "Virtual" : "Physical";
+    $("scene-status").dataset.board = address?.virtual ? "virtual" : "physical";
+    set("scene-status", kind + " · Disconnected");
+    set("feedback-title", address?.virtual ? "Simulated feedback" : "Servo feedback");
+    this.app.status(kind + " board");
+  }
   connect() {
-    const host = input("host").value.trim();
-    if (!host) return;
+    if (this.app.edition !== "build") return;
+    const address = boardAddress(input("host").value);
+    if (!address) {
+      this.app.error("Use a .local name, a LAN IPv4 address or the virtual board URL.");
+      return;
+    }
+    const { host } = address;
     const code = input("code").value.trim();
     this.disconnect();
     storage("host-" + this.app.robot, host);
-    button("connect").disabled = true;
+    button("connect").disabled = input("host").disabled = input("code").disabled = true;
+    set("scene-status", (address.virtual ? "Virtual" : "Physical") + " · Connecting");
     set("connect", "Connecting…");
     const socket = (this.socket = this.app.socket("control"));
     socket.onopen = () => {
@@ -180,7 +216,7 @@ export class Drive {
       }
       if (data.type !== "state") return;
       const state = data as State;
-      if (state.robot !== this.app.robot) {
+      if (state.robot !== this.app.robot || (address.virtual && !state.virtual)) {
         this.app.error("Connected robot does not match this profile.");
         this.disconnect();
         return;
@@ -214,7 +250,11 @@ export class Drive {
           : state.calibrated
             ? "Disarmed"
             : "Calibration required";
-      set("scene-status", "Physical · " + status);
+      const kind = state.virtual ? "Virtual" : "Physical";
+      $("scene-status").dataset.board = state.virtual ? "virtual" : "physical";
+      set("scene-status", kind + " · " + status);
+      set("feedback-title", state.virtual ? "Simulated feedback" : "Servo feedback");
+      this.app.status(kind + " board · " + host);
       set("device", host + " · " + status);
       set("fault", state.fault || "");
       set("arm", state.armed ? "Disarm" : "Arm");
@@ -242,12 +282,14 @@ export class Drive {
       $("feedback").innerHTML = this.app.profile.drives
         .map(
           (d, i) =>
-            `<tr><td>${html(d.label)}</td><td>${angle(state.positions[i])}</td><td>${angle(state.target[i])}</td><td>${num(state.volts[i])}</td><td>${num(state.temperatures[i], 0)}</td></tr>`,
+            `<tr><td>${html(d.name)} · ${html(d.label)}</td><td>${angle(state.positions[i])}</td><td>${angle(state.target[i])}</td><td>${num(state.volts[i])}</td><td>${num(state.temperatures[i], 0)}</td></tr>`,
         )
         .join("");
       set(
         "readings",
-        valid ? `${num(state.age_ms, 0)} ms · Measured angles` : "Missing readings · Pose held",
+        valid
+          ? `${num(state.age_ms, 0)} ms · ${state.virtual ? "Virtual angles" : "Measured angles"}`
+          : "Missing readings · Pose held",
       );
       set(
         "sensors",
@@ -282,7 +324,8 @@ export class Drive {
     const host = storage("host-" + app.robot) || app.robot + ".local";
     $("panel").innerHTML = `${
       live
-        ? `<div class="section"><form id="pair"><label class="row">Hostname<input id="host" placeholder="${app.robot}.local" value="${html(host)}" required autocomplete="off"></label>
+        ? `<div class="section"><form id="pair"><label class="row">Address<input id="host" placeholder="${app.robot}.local" value="${html(host)}" required autocomplete="off" aria-describedby="address-help" autocapitalize="none"></label>
+ <p class="muted" id="address-help">Use the board name or IP. For a virtual board, paste its local URL, e.g. 127.0.0.1:8871.</p>
  <label class="row">Pairing code<input id="code" type="password" autocomplete="off" placeholder="First connection"></label>
  <div class="actions"><button class="primary" id="connect">Connect</button><a class="board-url" target="_blank" rel="noreferrer">Board setup ↗</a></div></form>
  <div id="linked" hidden><p id="device"></p><p class="warning" id="fault"></p>
@@ -309,28 +352,15 @@ export class Drive {
  <p class="muted desktop">Hold WASD or arrow keys to move. Space to stop.</p></div>
  ${
    live
-     ? `<h3 class="fw-heading">Feedback</h3><div class="section"><table><thead><tr><th>Drive</th><th>°</th><th>Set °</th><th>V</th><th>°C</th></tr></thead><tbody id="feedback"></tbody></table><p id="readings">Awaiting connection</p><p id="limit"></p><p id="sensors"></p><details><summary>Onboard gaits</summary><p id="stored"></p></details></div>`
+     ? `<h3 id="feedback-title" class="fw-heading">Servo feedback</h3><div class="section"><table><thead><tr><th>Drive</th><th>°</th><th>Set °</th><th>V</th><th>°C</th></tr></thead><tbody id="feedback"></tbody></table><p id="readings">Awaiting connection</p><p id="limit"></p><p id="sensors"></p><details><summary>Onboard gaits</summary><p id="stored"></p></details></div>`
      : `<h3 class="fw-heading">Simulation</h3><div class="section"><div id="meters"></div><section id="support-strip"></section><button data-page="environment">Edit environment…</button></div>`
  }`;
     bindGait(app);
     this.updateDisabled();
     if (live) {
       show("scene-status", true);
-      set("scene-status", "Physical · Disconnected");
-      const setURL = () => {
-        const address = input("host")
-          .value.trim()
-          .toLowerCase()
-          .replace(/:8080$/, "");
-        const valid = /^(?:[a-z0-9-]+\.local|(?:\d{1,3}\.){3}\d{1,3})$/.test(address);
-        for (const link of document.querySelectorAll<HTMLAnchorElement>(".board-url")) {
-          link.hidden = !valid;
-          if (valid) link.href = "http://" + address + ":8080/";
-          else link.removeAttribute("href");
-        }
-      };
-      input("host").oninput = setURL;
-      setURL();
+      input("host").oninput = () => this.updateBoard();
+      this.updateBoard();
       $("invite").onclick = () => this.command({ action: "invite" });
       $("pair").onsubmit = (e) => {
         e.preventDefault();
@@ -338,15 +368,19 @@ export class Drive {
       };
       $("disconnect").onclick = () => this.disconnect();
       $("store").onclick = () =>
-        nameDialog("Store on robot", app.gait.name + " copy", async (name) => {
-          if (!this.state || this.state.armed || this.socket?.readyState !== WebSocket.OPEN)
-            throw Error("Connect and disarm to transfer a gait.");
-          if (this.state.gaits?.includes(name))
-            throw Error("Choose a new name. This gait is already on the robot.");
-          this.saving = name;
-          set("transfer", "");
-          this.command({ action: "save_gait", gait: { ...app.gait, name } });
-        });
+        nameDialog(
+          this.state?.virtual ? "Store on virtual board" : "Store on robot",
+          app.gait.name + " copy",
+          async (name) => {
+            if (!this.state || this.state.armed || this.socket?.readyState !== WebSocket.OPEN)
+              throw Error("Connect and disarm to transfer a gait.");
+            if (this.state.gaits?.includes(name))
+              throw Error("Choose a new name. This gait is already on the robot.");
+            this.saving = name;
+            set("transfer", "");
+            this.command({ action: "save_gait", gait: { ...app.gait, name } });
+          },
+        );
       $("arm").onclick = () => {
         if (this.state?.armed) {
           this.stop(true);
@@ -474,7 +508,7 @@ export class Drive {
                   '" width="' +
                   width +
                   '" height="11" fill="' +
-                  (i ? "#36818a" : "#ae5e22") +
+                  (capsSide(this.app.profile, i) === "L" ? "#36818a" : "#ae5e22") +
                   '"/>'
                 : "",
             )
@@ -486,7 +520,7 @@ export class Drive {
         num((single * 100) / recent.length, 0) +
         "% · last " +
         num(Math.min(2, f.time), 1) +
-        ' s</div><svg style="width:100%;margin-top:5px" role="img" aria-label="Right and left foot contact history. Filled marks indicate ground contact." viewBox="0 0 250 28" shape-rendering="crispEdges">' +
+        ' s</div><svg style="width:100%;margin-top:5px" role="img" aria-label="Foot contact history. Filled marks indicate ground contact." viewBox="0 0 250 28" shape-rendering="crispEdges">' +
         tracks.join("") +
         "</svg>";
     } else history.replaceChildren();

@@ -57,8 +57,6 @@ a:hover {
   color: #132330;
 }
 .mainmenu,
-.mainmenu label,
-#menulist,
 #robots,
 .actions,
 .toolbar,
@@ -84,49 +82,14 @@ a:hover {
   border: 0;
   box-shadow: none;
 }
-#menulist {
-  position: relative;
-  gap: 0;
-}
-#menulist details {
-  position: relative;
-}
 summary {
   cursor: pointer;
   user-select: none;
 }
-#menulist summary {
-  list-style: none;
-  line-height: var(--control);
-  padding: 0 7px;
-}
-#menulist summary::-webkit-details-marker {
+#other-tools {
   display: none;
-}
-#menulist summary::first-letter {
-  text-decoration: underline;
-}
-#menulist summary:hover,
-#menulist details[open] summary,
-.commands button:hover {
-  background: #d7d7d7;
-}
-.commands {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 8;
-  min-width: 156px;
-  background: var(--chrome);
-  border: 1px solid #777;
-  padding: 3px;
-  box-shadow: 2px 3px 0 #0002;
-}
-#app .commands button {
-  border: 0;
-  box-shadow: none;
-  width: 100%;
-  justify-content: flex-start;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
 }
 #robots {
   gap: 0;
@@ -145,9 +108,6 @@ summary {
 #sides button[aria-pressed="true"] {
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-#mobileMenu {
-  display: none;
 }
 #workspaces {
   display: none;
@@ -226,6 +186,7 @@ summary {
 #viewport canvas:active {
   cursor: grabbing;
 }
+#heading,
 #stamp,
 #axes,
 #scale,
@@ -233,6 +194,37 @@ summary {
   pointer-events: none;
   user-select: none;
   position: absolute;
+}
+#heading {
+  top: 10px;
+  right: 12px;
+  display: grid;
+  min-width: 51px;
+  justify-items: center;
+  gap: 3px;
+  color: #145146;
+  text-shadow: 0 0 3px #fff;
+  background: transparent;
+}
+#heading-pointer {
+  transform-origin: 16px 16px;
+}
+#heading [hidden] {
+  display: none;
+}
+#heading-label {
+  font-variant-numeric: tabular-nums;
+}
+#viewport:has(#loader:not([hidden])) #heading {
+  display: none;
+}
+[data-layout="mobile"] #heading {
+  top: 6px;
+  right: 6px;
+}
+[data-layout="mobile"] #heading svg {
+  width: 25px;
+  height: 25px;
 }
 #stamp {
   top: clamp(10px, 2vw, 26px);
@@ -272,7 +264,11 @@ summary {
   border: 1px solid var(--line);
   padding: 4px 7px;
 }
-[data-page="control"] #scene-status {
+[data-page="control"] #scene-status[data-board="virtual"] {
+  color: #07584f;
+  border-color: #07584f;
+}
+[data-page="control"] #scene-status[data-board="physical"] {
   color: #9d2419;
   border-color: #9d2419;
 }
@@ -677,8 +673,7 @@ progress {
   image-rendering: pixelated;
 }
 @media (max-width: 1000px) {
-  #robots button span,
-  #appearance.desktop {
+  #robots button span {
     display: none;
   }
 }
@@ -721,7 +716,7 @@ progress {
 [data-layout="mobile"]:not([data-page="home"]) #brand,
 [data-layout="mobile"] #worknav,
 [data-layout="mobile"] #app .desktop,
-[data-layout="mobile"] #menulist details,
+[data-layout="mobile"] #utilities span,
 [data-layout="mobile"] #robots span,
 [data-layout="mobile"] #capture span,
 [data-layout="mobile"] #axes,
@@ -731,18 +726,75 @@ progress {
 }
 [data-layout="mobile"]:not([data-page="home"]) #app #workspaces {
   display: block;
-  max-width: 140px;
 }
-[data-layout="mobile"] #mobileMenu {
-  display: inline-flex;
+@media (max-width: 820px) {
+  #other-tools {
+    display: flex;
+  }
 }
+[data-layout="mobile"] #other-tools {
+  display: flex;
+}
+[data-layout="mobile"] #app #utilities {
+  flex: none;
+  padding-inline: 4px;
+}
+[data-layout="mobile"] #utilities img {
+  width: 20px;
+}
+[data-layout="mobile"] #app :is(#workspaces, #edition) {
+  padding-inline: 3px 16px;
+  letter-spacing: -0.6px;
+}
+[data-layout="mobile"] #app #edition {
+  flex: none;
+  width: 116px;
+}
+@media (max-width: 374px) {
+  [data-layout="mobile"] #app #edition {
+    width: 75px;
+  }
+  [data-layout="mobile"] #app .mainmenu {
+    gap: 1px;
+  }
+  [data-layout="mobile"] #app #robots {
+    padding: 0;
+    gap: 0;
+  }
+  [data-layout="mobile"] #app #workspaces {
+    letter-spacing: -0.8px;
+  }
+}
+[data-layout="mobile"] #app #robots {
+  flex: none;
+}
+[data-layout="mobile"] #app #workspaces {
+  min-width: 0;
+  flex: 1;
+}
+[data-layout="mobile"] .mainmenu .spacer {
+  display: none;
+}
+[data-layout="mobile"] #brand {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 3px;
+  padding-inline: 1px;
+}
+@media (max-width: 404px) {
+  [data-layout="mobile"] #brand {
+    text-transform: none;
+  }
+}
+@media (max-width: 372px) {
+  [data-layout="mobile"] #brand span {
+    display: none;
+  }
+}
+
 [data-layout="mobile"] .mainmenu {
   padding: 2px;
   gap: 4px;
-}
-[data-layout="mobile"] #brand {
-  gap: 3px;
-  padding-inline: 1px;
 }
 [data-layout="mobile"] #robots {
   padding-left: 2px;

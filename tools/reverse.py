@@ -13,7 +13,7 @@ from tools.campaign import write
 from tools.steps import measure
 
 
-def adapt(g, values):
+def adapt(g, values, sign=-1):
     result = deepcopy(g)
     result["name"] = "Reciprocal stride"
     for idx, row in enumerate(result["policy"]):
@@ -23,16 +23,16 @@ def adapt(g, values):
             val = values[j * 2 + int(source == 2)] / 2
             if (j == 0) == (source == 0):
                 val *= side
-            # Constant and signed command cancel for forward=+1.
+            # Cancel the signed feature for the body-forward command.
             row[source] += float(val)
-            row[cmd] -= float(val)
+            row[cmd] -= float(val) * sign
     return result
 
 
 def search(job):
-    source, seed, deadline = job
+    source, seed, deadline, *paths = job
     base = json.loads(source.read_text())["gait"]
-    sim = Simulation("fb")
+    sim = Simulation(paths[0] if paths else "fb")
     rng = np.random.default_rng(seed)
     mu = np.zeros(6)
     sd = np.full(6, 1.05)
@@ -46,12 +46,17 @@ def search(job):
         sample[0] = winner
         v = int(rng.integers(200000))
         rated = sorted(
-            sample, key=lambda x: -measure(sim, adapt(base, x), -1, v, 3.2)["score"]
+            sample,
+            key=lambda x: (
+                -measure(
+                    sim, adapt(base, x, sim.profile.get("forwardSign", 1)), -1, v, 3.2
+                )["score"]
+            ),
         )
         elite = rated[:4]
         mu = 0.17 * mu + 0.83 * np.mean(elite, axis=0)
         sd = np.maximum(0.07, 0.5 * sd + 0.52 * np.std(elite, axis=0))
-        g = adapt(base, rated[0])
+        g = adapt(base, rated[0], sim.profile.get("forwardSign", 1))
         tests = [measure(sim, g, -1, t, 4.8) for t in [532, 784, 1251, 2251]]
         scores = [t["score"] for t in tests]
         merit = (
@@ -65,11 +70,11 @@ def search(job):
             winner = rated[0].copy()
             print(source.stem, i, round(float(best), 3), flush=True)
         write(
-            Path("reverse") / (source.stem + ".json"),
+            (Path(paths[1]) if paths else Path("reverse")) / (source.stem + ".json"),
             {
                 "best": float(best),
                 "history": trace,
-                "gait": adapt(base, winner),
+                "gait": adapt(base, winner, sim.profile.get("forwardSign", 1)),
                 "seed": seed,
             },
         )

@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="hm-v1">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <option timestep="0.002" integrator="implicitfast" iterations="35" tolerance="1e-09" cone="elliptic" />
+  <asset>
+    <mesh name="visual_base" file="base.stl" />
+    <mesh name="visual_leg1A" file="leg1A.stl" />
+    <mesh name="visual_leg2A" file="leg2A.stl" />
+    <mesh name="visual_skiA" file="skiA.stl" />
+    <mesh name="visual_leg1B" file="leg1B.stl" />
+    <mesh name="visual_leg2B" file="leg2B.stl" />
+    <mesh name="visual_skiB" file="skiB.stl" />
+  </asset>
+  <worldbody>
+    <light pos="0 -1 2" dir="0 1 -2" />
+    <geom type="plane" name="floor" size="0 0 0.1" friction="0.85 0.003 0.0001" contype="1" conaffinity="2" rgba="0.83 0.86 0.89 1" />
+    <body name="base" pos="0 0 0.1473247851">
+      <freejoint name="floating" />
+      <inertial pos="0.01806011345 0.0005368867439 -0.01025700688" mass="0.71419309" fullinertia="0.001721153648 0.001039983232 0.001871046387 -2.431819648e-05 1.90051703e-05 5.070577004e-06" />
+      <geom name="v_base" type="mesh" mesh="visual_base" rgba="0.7137254902 0.7725490196 0.7803921569 1" contype="0" conaffinity="0" group="2" />
+      <geom name="c_base" type="box" pos="0.01946750069 0 -0.01311759186" size="0.05761934994 0.0773239505 0.03679142532" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+      <body name="leg1A" pos="-0.028575 -0.0716756 -0.041656">
+        <joint name="q_leg1A" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+        <inertial pos="0.005862089236 -0.0009772917397 -0.03603204755" mass="0.01739541" fullinertia="1.440988572e-05 1.510339655e-05 1.135306765e-06 -7.432604316e-08 2.218250343e-06 4.568867386e-07" />
+        <geom name="v_leg1A" type="mesh" mesh="visual_leg1A" rgba="0.862745098 0.6666666667 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+        <geom name="c_leg1A" type="box" pos="0.005953124237 -0.002932489447 -0.04068342127" size="0.0115868774 0.005768560426 0.03607124135" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+      </body>
+      <body name="leg2A" pos="0.0241625 -0.0716756 -0.04145">
+        <joint name="q_leg2A" type="hinge" axis="0 1 0" limited="true" range="-0.4537856055 0.4537856055" damping="0.018" armature="4e-05" />
+        <inertial pos="-0.000404100827 0.002835159491 -0.03854831732" mass="0.0166177" fullinertia="1.251268315e-05 1.240623345e-05 9.462781749e-07 -1.884895841e-08 -1.760806826e-07 -1.355506725e-06" />
+        <geom name="v_leg2A" type="mesh" mesh="visual_leg2A" rgba="0.1490196078 0.3960784314 0.4078431373 1" contype="0" conaffinity="0" group="2" />
+        <geom name="c_leg2A" type="box" pos="-0.0008876915932 0.006010765024 -0.04189170151" size="0.006447425789 0.007939395408 0.03536345412" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+        <body name="skiA" pos="-0.0011435 0 -0.08315">
+          <joint name="q_skiA" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+          <inertial pos="-0.01905024876 2.198571094e-05 -0.01395295902" mass="0.05506289" fullinertia="4.660349845e-06 0.000158727002 0.0001591127497 -1.313162103e-13 -9.127665817e-13 -1.691079168e-08" />
+          <geom name="v_skiA" type="mesh" mesh="visual_skiA" rgba="0.2666666667 0.3254901961 0.3843137255 1" contype="0" conaffinity="0" group="2" />
+          <geom name="c_skiA" type="box" pos="-0.01905025386 -2.499999945e-08 -0.01922478506" size="0.09788365898 0.01089025019 0.003" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+        </body>
+      </body>
+      <body name="leg1B" pos="-0.028575 0.0716756 -0.041656">
+        <joint name="q_leg1B" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+        <inertial pos="0.005862090727 0.0009772929169 -0.03603201767" mass="0.01739542" fullinertia="1.440993242e-05 1.510344945e-05 1.135313926e-06 7.432687713e-08 2.218258134e-06 -4.568934136e-07" />
+        <geom name="v_leg1B" type="mesh" mesh="visual_leg1B" rgba="0.862745098 0.6666666667 0.2862745098 1" contype="0" conaffinity="0" group="2" />
+        <geom name="c_leg1B" type="box" pos="0.005953124237 0.002932489447 -0.04068342127" size="0.0115868774 0.005768560426 0.03607124135" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+      </body>
+      <body name="leg2B" pos="0.0241625 0.0716756 -0.04145">
+        <joint name="q_leg2B" type="hinge" axis="0 1 0" limited="true" range="-0.4537856055 0.4537856055" damping="0.018" armature="4e-05" />
+        <inertial pos="-6.768418671e-05 -0.002835159541 -0.03854831681" mass="0.0166177" fullinertia="1.251268304e-05 1.240623332e-05 9.462781516e-07 -1.884894728e-08 1.760805746e-07 1.355506716e-06" />
+        <geom name="v_leg2B" type="mesh" mesh="visual_leg2B" rgba="0.1490196078 0.3960784314 0.4078431373 1" contype="0" conaffinity="0" group="2" />
+        <geom name="c_leg2B" type="box" pos="0.0004159058571 -0.006010765024 -0.04189170151" size="0.006447425116 0.007939395408 0.03536345412" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+        <body name="skiB" pos="-0.0011435 0 -0.08315">
+          <joint name="q_skiB" type="hinge" axis="0 1 0" limited="true" range="-2.268928028 2.268928028" damping="0.001" armature="1e-06" />
+          <inertial pos="-0.01905024876 2.20354235e-05 -0.01395295906" mass="0.05506289" fullinertia="4.660349821e-06 0.0001587270023 0.00015911275 -1.310408218e-13 -9.121950835e-13 -1.691080408e-08" />
+          <geom name="v_skiB" type="mesh" mesh="visual_skiB" rgba="0.2666666667 0.3254901961 0.3843137255 1" contype="0" conaffinity="0" group="2" />
+          <geom name="c_skiB" type="box" pos="-0.01905025386 2.499999945e-08 -0.01922478506" size="0.09788365898 0.01089025019 0.003" rgba="0 0 0 0" group="3" contype="2" conaffinity="1" friction="0.85 0.002 0.0001" solref="0.006 1" solimp="0.95 0.99 0.001" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <connect body1="leg1A" body2="skiA" anchor="0.013494 0 -0.082944" solref="0.004 1" solimp="0.998 0.999 0.001" />
+    <connect body1="leg1B" body2="skiB" anchor="0.013494 0 -0.082944" solref="0.004 1" solimp="0.998 0.999 0.001" />
+  </equality>
+  <actuator>
+    <position name="A2" joint="q_leg2A" kp="26" kv="0.32" ctrlrange="-0.4537856055 0.4537856055" forcerange="-1.45 1.45" />
+    <position name="B2" joint="q_leg2B" kp="26" kv="0.32" ctrlrange="-0.4537856055 0.4537856055" forcerange="-1.45 1.45" />
+  </actuator>
+</mujoco>

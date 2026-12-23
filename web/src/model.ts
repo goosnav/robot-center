@@ -1,4 +1,18 @@
 export type Robot = "hm" | "fb";
+export type Edition = "original" | "build";
+export type ModelKey = Robot | `${Robot}-original`;
+export const versions = {
+  hm: { original: "hm-v1", build: "hm-v3" },
+  fb: { original: "fb-v12", build: "fb-v13" },
+} as const;
+export function modelKey(robot: Robot, edition: Edition): ModelKey {
+  return edition === "build" ? robot : `${robot}-original`;
+}
+export function editionFor(robot: Robot, revision: string): Edition {
+  if (revision === versions[robot].original) return "original";
+  if (revision === versions[robot].build) return "build";
+  throw Error("Unrecognized model revision. Choose an exported Robot Center setup.");
+}
 export type Page = "home" | "simulate" | "mechanics" | "train" | "control" | "environment" | "build";
 export const modes: Page[] = ["control", "simulate", "mechanics", "train", "environment", "build"];
 export type Pose = [number, number, number, number, number, number, number];
@@ -108,16 +122,17 @@ export interface Frame {
 export interface State {
   type: "state";
   mine?: boolean;
+  virtual?: boolean;
   gaits?: string[];
   rate_limit?: number;
   robot: Robot;
   armed: boolean;
   calibrated: boolean;
   positions: (number | null)[];
-  target: number[];
+  target: (number | null)[];
   volts: (number | null)[];
   temperatures: (number | null)[];
-  age_ms: number;
+  age_ms: number | null;
   sensors: Record<string, unknown>;
   fault?: string;
 }

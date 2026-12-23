@@ -120,6 +120,7 @@ export class Environment {
       const obj = app.view.obstacles.children[i];
       obj.position.x = this.items[i].x;
       obj.position.y = this.items[i].y;
+      app.view.renderer.shadowMap.needsUpdate = true;
       app.view.renderPending = true;
       if (input("env-x")) {
         input("env-x").value = num(this.items[i].x, 3);
@@ -166,7 +167,7 @@ export class Environment {
     $("load-world").onclick = () => load(worlds()[+input("world").value].world);
     $("save-world").onclick = () =>
       nameDialog("Save environment", "My course", async (name) => {
-        await request("/api/worlds/" + this.app.robot, { name, world: this.app.world });
+        await request("/api/worlds/" + this.app.key, { name, world: this.app.world });
         await this.app.refresh();
         const names = worlds().map((w) => w.name);
         input("world").innerHTML = options(names, names.lastIndexOf(name));

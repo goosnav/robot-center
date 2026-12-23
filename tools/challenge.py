@@ -93,7 +93,7 @@ if __name__ == "__main__":
             run,
             [
                 (r, c)
-                for r in ("hm", "fb")
+                for r in ("hm", "fb", "hm-original", "fb-original")
                 for c in [
                     "low grip",
                     "high grip",

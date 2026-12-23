@@ -77,7 +77,7 @@ export function bindGait(app: App) {
       $("save-gait").onclick = () =>
         nameDialog("Save gait", app.gait.name + " copy", async (name) => {
           const gait = { ...app.gait, name };
-          await request("/api/gaits/" + app.robot, { gait });
+          await request("/api/gaits/" + app.key, { gait });
           app.gait = gait;
           app.gaitChanged();
           await app.refresh();
@@ -192,7 +192,7 @@ export class Mechanics {
   start() {
     const app = this.app,
       { profile: p, view } = app;
-    const side = storage(app.robot + "-leg") as Side;
+    const side = storage(app.key + "-leg") as Side;
     view.side = ["left", "right"].includes(side) ? side : "center";
     const current = () => p.drives.map((_, i) => +input("d-" + i).value / deg);
     $("panel").innerHTML =
@@ -206,9 +206,9 @@ export class Mechanics {
  <label class="row">Playback<select id="rate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select></label></div>
  ${gaitControl()}
  <h3 class="fw-heading">Drive angles</h3><div class="section" id="drives">
- ${p.drives.map((d, i) => `<label id="drive-row-${i}" class="drive-row"><span>${html(d.label)}</span><output id="angle-${i}">0°</output><small>${num(d.min * deg)}°</small><input aria-label="${html(d.label)}" type="range" min="${d.min * deg}" max="${d.max * deg}" value="0" step="any" id="d-${i}"><small>${num(d.max * deg)}°</small></label>`).join("")}
+ ${p.drives.map((d, i) => `<label id="drive-row-${i}" class="drive-row"><span>${html(d.name)} · ${html(d.label)}</span><output id="angle-${i}">0°</output><small>${num(d.min * deg)}°</small><input aria-label="${html(d.name)} · ${html(d.label)}" type="range" min="${d.min * deg}" max="${d.max * deg}" value="0" step="any" id="d-${i}"><small>${num(d.max * deg)}°</small></label>`).join("")}
  <button id="zero">Neutral pose</button>
- <p class="muted">Model travel only. Calibrate physical stops on the assembled robot.</p></div>
+ <p class="muted">${app.edition === "original" ? "These limits describe the simulated linkage." : "Model travel only. Calibrate physical stops on the assembled robot."}</p></div>
  <h3 class="fw-heading">Linkage</h3><div class="section"><p>${p.id === "hm" ? "Each driven link moves one ski. The follower closes a four-bar linkage, so the ski angle depends on the motor angle." : "Two motors on each leg set the foot path through three coupled loops. The third rolls the leg to shift weight between steps."}</p>
  <p>Traces follow the sole centers relative to the chassis. Blue pivots include ${p.closures.length} closed-loop connections.</p>
  <div id="linkdetail"></div></div>`;
@@ -216,7 +216,7 @@ export class Mechanics {
     const choose = (s: Side) => {
       view.side = s;
       view.highlight = "";
-      storage(app.robot + "-leg", s);
+      storage(app.key + "-leg", s);
       for (const v of ["left", "right", "center"]) pressed("side-" + v, v === s);
       p.drives.forEach((d, i) =>
         show("drive-row-" + i, s === "center" || p.bodies.find((b) => b.name === d.body)?.side === s),

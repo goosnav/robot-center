@@ -1,8 +1,8 @@
 # Robot Center
 
-An interactive workbench for Hail Mary HM-V3 and Featherless Biped FB-V13. Rotate the mechanisms, inspect a leg, drive in a physics world and test new gaits. The same joint controller runs on the [Le Potato](brain/README.md).
+An interactive workbench for Hail Mary and Featherless Biped. Rotate the mechanisms, inspect a leg, drive in a physics world and test new gaits. The same joint controller runs on the [Le Potato](brain/README.md).
 
-![FB-V13 with powered axes, passive joints, angle limits and live history](docs/mechanics.jpg)
+![FB-V12 with powered axes, passive joints, angle limits and live history](docs/mechanics.jpg)
 
 ## Start on a computer
 
@@ -18,8 +18,10 @@ On macOS you can also open **Robot Center.command**. The first launch installs p
 
 | Hail Mary · 2 powered axes | Featherless Biped · 6 powered axes |
 |---|---|
-| [![HM-V3 on runners](docs/hail-mary.jpg)](robots/hm/) | [![FB-V13 on articulated feet](docs/featherless.jpg)](robots/fb/) |
+| [![HM-V1 on runners](docs/hail-mary.jpg)](robots/hm-original/) | [![FB-V12 on articulated feet](docs/featherless.jpg)](robots/fb-original/) |
 | One four-bar per side. The runner pitch follows the drive angle. | Each side has one roll carrier and two planar cranks coupled by three closed loops. |
+
+The **Original CAD** view loads HM-V1 or FB-V12. Choose **Print revision** for HM-V3 or FB-V13. Both editions support inspection, physics, training and model downloads. The print revisions also support hardware commissioning and control. On FB the front faces the roll mounts, with A on the left. The Forward arrow follows the body as you orbit or steer.
 
 ## First session
 
@@ -30,19 +32,32 @@ On macOS you can also open **Robot Center.command**. The first launch installs p
 5. **Build** shows an exploded assembly, lets you download a complete model bundle and prepares a card configuration. Manufacturing files appear when launched from a local Engineering checkout containing the revision. This public repository contains only simulation meshes, software and experimental results.
 6. **Control** connects to the selected physical revision. Pair and calibrate on the board first. Use a fresh invitation for another browser, including the desktop station. **Store gait** installs a named walk while stopped. Push-off trials run only in simulation.
 
-Use **File → Export setup** for a portable world and gait. **File → Export gait** produces a single controller for the handset. **Export run** preserves the checkpoint, history and optimizer state. Local experiments and paired credentials are stored under `~/Library/Application Support/Robot Center` on Mac or `~/.local/share/Robot Center` on Linux. Keep that directory private. Override with `ROBOT_CENTER_DATA` for a separate station.
+Use **Tools → Export setup** for a portable world and gait. **Tools → Export gait** produces a single controller for the handset. **Export run** preserves the checkpoint, history and optimizer state. Local experiments and paired credentials are stored under `~/Library/Application Support/Robot Center` on Mac or `~/.local/share/Robot Center` on Linux. Keep that directory private. Override with `ROBOT_CENTER_DATA` for a separate station.
 
-## What worked
+## Walking results
 
-For a visible walking cycle on FB, select **Reciprocal stride**. The two contact bands in Simulate show the last two seconds of recorded foot support. The straight-line trail preset often shuffles with both feet touching. The [single-support study](evidence/README.md#alternating-support) reports success and falls separately for both directions. Use **Store gait** on the connected desktop to add the newer pattern to the original board image.
+Each entry counts passes in 30 six-second randomized simulations. Travel requires progress over 0.5 cm/s in the commanded direction, final heading error below 0.9 rad, no fall and a sampled pin gap within 2 mm. Speed is the median over all forward trials. A separate foot-support check measures alternating steps.
 
-The default forward controllers each passed 30 of 30 six-second randomized simulation trials. Median forward speed was **6.93 cm/s for HM** and **3.15 cm/s for FB**. Turns, reversals and separate stress tests exposed failures. The [experiment report](evidence/README.md) includes criteria, failures, faster trials, jump measurements and reproducible CSVs. These short simulations do not establish physical performance or global optimality.
+| Mechanism | Forward | Reverse | Median forward speed |
+|---|---:|---:|---:|
+| [HM-V1 original](robots/hm-original/) | 30/30 | 30/30 | 10.80 cm/s |
+| [FB-V12 original](robots/fb-original/) | 27/30 | 25/30 | 9.69 cm/s |
+| [HM-V3 print](robots/hm/) | 30/30 | 29/30 | 6.93 cm/s |
+| [FB-V13 print](robots/fb/) | 30/30 | 30/30 | 6.29 cm/s |
+
+Use **Trail gait** for the baseline. On FB-V13 choose **Reciprocal stride** to see stronger alternating foot support in reverse. Turns, payloads and obstacles expose failures, especially on FB. The [experiment report](evidence/README.md) gives the seeds, criteria, failure counts and separate trials for speed and jumping. These results establish neither physical performance nor an optimum.
 
 ## Put the controller on a robot
 
 Download the [ARM64 image and checksum](https://github.com/goosnav/robot-center/releases/tag/brain-v0.1.1). Follow [card preparation, bench setup and handset instructions](brain/README.md). Use the exact revision, adapter, wiring checks and component allowances in the private build kit. Supply the generated `robot.json` on the flashed boot volume and retain the pairing codes. The board serves its own mobile page over a home network or its own hotspot. It starts disarmed. Motion requires a commissioned servo bank. Hardware boot, fit, wiring, current, radio and walking need physical verification.
 
+The virtual boards exercise the same desktop connection and handset controls with simulated readings. See [installation and virtual board instructions](brain/OPERATIONS.md). Existing 0.1.0 FB units receive a direction correction when driven from the updated desktop. Upgrade the board for the corrected handset direction.
+
 ## Research and extension
+
+- [Use the standalone Python controller on another robot](docs/portable.md)
+- [HM-V1 URDF](robots/hm-original/robot.urdf) · [HM-V1 constrained MuJoCo model](robots/hm-original/scene.xml)
+- [FB-V12 URDF](robots/fb-original/robot.urdf) · [FB-V12 constrained MuJoCo model](robots/fb-original/scene.xml)
 
 - [Model format, training, remote workers and adding a mechanism](docs/development.md)
 - [HM-V3 URDF](robots/hm/robot.urdf) · [HM-V3 constrained MuJoCo model](robots/hm/scene.xml)

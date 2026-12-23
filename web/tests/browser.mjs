@@ -90,7 +90,55 @@ try {
     );
     await page.waitForSelector("#loader", { state: "hidden" });
   };
+  const checkVersion = async (page, edition, revision) => {
+    await page.waitForFunction(
+      (rev) =>
+        document.getElementById("subtitle").textContent.includes(rev) &&
+        document.getElementById("connection").textContent.includes("online"),
+      revision,
+      { timeout: 30000 },
+    );
+    assert.equal(await page.inputValue("#edition"), edition);
+    assert(await page.locator("#heading").isVisible());
+  };
   await load(desktop, "hm");
+  await checkVersion(desktop, "original", "HM-V1");
+  assert.equal(await desktop.locator("#density, #menulist, .mainmenu details").count(), 0);
+  assert.deepEqual(
+    await desktop.locator("#edition option").evaluateAll((opts) => opts.map((o) => o.value)),
+    ["original", "build"],
+  );
+  await click("#appearance");
+  assert.doesNotMatch(await desktop.innerText("#sheet"), /Density/);
+  await click("#finish");
+  await click("#utilities");
+  const [setup] = await Promise.all([desktop.waitForEvent("download"), click("#export-setup")]);
+  assert.match(setup.suggestedFilename(), /-setup\.json$/);
+  await click("#utilities");
+  await click("#export-gait");
+  const [single] = await Promise.all([desktop.waitForEvent("download"), click("#submit-name")]);
+  assert.match(single.suggestedFilename(), /-gait\.json$/);
+  const [chooser] = await Promise.all([
+    desktop.waitForEvent("filechooser"),
+    desktop.keyboard.press("Control+o"),
+  ]);
+  await chooser.setFiles([]);
+  const [saved] = await Promise.all([
+    desktop.waitForEvent("download"),
+    desktop.keyboard.press("Control+s"),
+  ]);
+  assert.equal(saved.suggestedFilename(), setup.suggestedFilename());
+  console.log("Tools · setup, gait, appearance and shortcuts passed");
+  await nav("control");
+  assert.equal(await desktop.locator("#connect, #arm").count(), 0);
+  assert(await desktop.locator("#switch-build").isVisible());
+  await nav("build");
+  assert.equal(await desktop.locator("#configure, #buildfiles").count(), 0);
+  const [original] = await Promise.all([
+    desktop.waitForEvent("download"),
+    click("a[href='/api/model/hm-original']"),
+  ]);
+  assert.equal(original.suggestedFilename(), "hm-v1-model.zip");
   await nav("mechanics");
   await click("#side-left");
   assert.equal(await desktop.locator(".drive-row:visible").count(), 1);
@@ -135,6 +183,24 @@ try {
   );
 
   await nav("train");
+  await desktop.fill("#epochs", "1");
+  await click("#train");
+  await desktop.waitForFunction(
+    () => document.getElementById("run-label").textContent.includes("Complete"),
+    undefined,
+    { timeout: 90000 },
+  );
+  const originalRuns = await (await fetch(url + "/api/library/hm-original")).json();
+  assert.equal(originalRuns.runs[0].revision, "hm-v1");
+  await nav("build");
+  await click("#switch-build");
+  await checkVersion(desktop, "build", "HM-V3");
+  assert.equal(await desktop.inputValue("#workspaces"), "build");
+  await nav("simulate");
+  assert.equal(await desktop.inputValue("#gait"), "0");
+  await nav("train");
+  assert.equal(await desktop.locator("#runview").isVisible(), false);
+  console.log("Original CAD · model, hardware restrictions, training and revision isolation passed");
   await desktop.waitForSelector("#validation table");
   assert.match(await desktop.innerText("#validation"), /Trail gait/);
   console.log((await desktop.innerText("#validation")).replaceAll("\n", " "));
@@ -150,7 +216,7 @@ try {
   console.log("Local training and replay passed");
 
   await nav("build");
-  assert(await desktop.locator("a[href$='releases/tag/brain-v0.1.0']").isVisible());
+  assert(await desktop.locator("a[href$='releases/tag/brain-v0.1.1']").isVisible());
   const [bundle] = await Promise.all([
     desktop.waitForEvent("download"),
     click("a[href='/api/model/hm']"),
@@ -202,6 +268,7 @@ assert config["wifi_psk"]==hashlib.pbkdf2_hmac("sha1",b"TestNetwork123",b"CardTe
       mine: false,
       armed: false,
       calibrated: true,
+      virtual: false,
       positions: [0, 0],
       target: [0, 0],
       volts: [7.5, 7.6],
@@ -211,12 +278,19 @@ assert config["wifi_psk"]==hashlib.pbkdf2_hmac("sha1",b"TestNetwork123",b"CardTe
       sensors: {},
       age_ms: 15,
     };
-    const emit = () => ws.send(JSON.stringify(state));
+    let connected = false;
+    const emit = () => {
+      if (connected) ws.send(JSON.stringify(state));
+    };
     const tick = setInterval(emit, 100).unref();
     ws.onClose(() => clearInterval(tick));
     ws.onMessage((msg) => {
       const data = JSON.parse(msg);
       actions.push(data);
+      if (data.action === "connect") {
+        state.virtual = data.host === "127.0.0.1:8871";
+        connected = true;
+      }
       if (data.action === "invite")
         ws.send(JSON.stringify({ type: "invitation", code: "aabbccddeeff" }));
       if (data.action === "arm") state.mine = state.armed = true;
@@ -262,9 +336,33 @@ assert config["wifi_psk"]==hashlib.pbkdf2_hmac("sha1",b"TestNetwork123",b"CardTe
   const afterBlur = actions.slice(n).map((a) => a.action);
   assert(afterBlur.includes("arm") && afterBlur.includes("disarm") && !afterBlur.includes("drive"));
   await click("#disconnect");
+  await desktop.fill("#host", "http://127.0.0.1:8871/");
+  assert.equal(await desktop.getAttribute("#pair a.board-url", "href"), "http://127.0.0.1:8871/");
+  await click("#connect");
+  await desktop.waitForFunction(() =>
+    document.getElementById("scene-status").textContent.includes("Virtual · Disarmed"),
+  );
+  assert.match(await desktop.innerText("#feedback-title"), /Simulated feedback/i);
+  await desktop.waitForFunction(() =>
+    document.getElementById("readings").textContent.includes("Virtual angles"),
+  );
+  await click("#disconnect");
   console.log("Synthetic board · pairing, gait transfer, arm, drive heartbeats and stop passed");
 
+  const restored = join(data, "transfer.json");
+  await setup.saveAs(restored);
+  await desktop.setInputFiles("#import", restored);
+  await checkVersion(desktop, "original", "HM-V1");
+  await desktop.waitForSelector("#move-n:enabled");
+  assert.equal(await desktop.inputValue("#gait"), "0");
   await load(mobile, "fb");
+  await checkVersion(mobile, "original", "FB-V12");
+  await mobile.tap("#utilities");
+  assert(await mobile.locator("#open-setup").isVisible());
+  await mobile.tap("#tool-help");
+  await mobile.tap("#done");
+  assert(await mobile.locator("#edition").isVisible());
+  assert(await mobile.evaluate(() => document.querySelector(".mainmenu").scrollWidth <= innerWidth));
   await mobile.tap("button[data-page=simulate]:visible");
   const f = await mobile.locator("#move-n").boundingBox();
   assert(f.y + f.height < 844);
@@ -283,6 +381,14 @@ assert config["wifi_psk"]==hashlib.pbkdf2_hmac("sha1",b"TestNetwork123",b"CardTe
   await mobile.selectOption("#workspaces", "mechanics");
   await mobile.tap("#side-right");
   assert.equal(await mobile.locator(".drive-row:visible").count(), 3);
+  assert(await mobile.locator("#drive-row-3").isVisible());
+  assert.equal(await mobile.locator("#drive-row-0").isVisible(), false);
+  await mobile.selectOption("#edition", "build");
+  await checkVersion(mobile, "build", "FB-V13");
+  assert.equal(await mobile.inputValue("#workspaces"), "mechanics");
+  await mobile.tap("#side-left");
+  assert(await mobile.locator("#drive-row-0").isVisible());
+  assert.match(await mobile.innerText("#drive-row-0"), /Left/i);
   assert.match(await mobile.innerText("#drives"), /8\.5°/);
   assert(await mobile.evaluate(() => document.body.scrollWidth <= innerWidth));
   console.log("FB · touch input, mobile workspace switch and drive limits passed");

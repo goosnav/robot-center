@@ -23,6 +23,7 @@ from websockets.exceptions import ConnectionClosed
 from .jobs import Store, model_hash, read, write
 from .learn import command_for, evaluate
 from .sim import (
+    MODEL_KEYS,
     ROBOTS,
     ROOT,
     Simulation,
@@ -55,7 +56,19 @@ def artifacts(robot):
         )
     )
     project = "hm" if robot == "hm" else "fb-v12"
-    folder = base / project / "revisions" / p["revision"]
+    if robot.endswith("-original"):
+        return []
+    # An exported Engineering project is itself the repository root.
+    project_root = base / project
+    common = base / "walking-robots"
+    if (
+        ROOT.parent.name == "apps"
+        and (ROOT.parents[1] / "revisions" / p["revision"]).is_dir()
+    ):
+        project_root = ROOT.parents[1]
+        if (project_root / "walking-robots").is_dir():
+            common = project_root / "walking-robots"
+    folder = project_root / "revisions" / p["revision"]
     paths = []
     if folder.is_dir():
         for f in sorted(folder.rglob("*")):
@@ -74,7 +87,7 @@ def artifacts(robot):
         paths.sort(
             key=lambda f: (f.suffix.lower() not in (".zip", ".md", ".pdf"), f.name)
         )
-        shared = base / "walking-robots" / "electronics"
+        shared = common / "electronics"
         if shared.is_dir():
             paths.extend(
                 f
@@ -160,24 +173,40 @@ async def simulate(ws, robot):
 
 async def connect_board(ws, robot, store):
     data = await asyncio.wait_for(ws.receive_json(), 10)
-    host = str(data["host"]).lower().removesuffix(":8080")
-    if not re.fullmatch(r"[a-z0-9-]+\.local|[0-9.]+", host):
-        raise ValueError("Use a .local name or LAN IPv4 address")
-    info = await asyncio.wait_for(
-        asyncio.get_running_loop().getaddrinfo(host, 8080, family=socket.AF_INET), 4
-    )
-    ip = ipaddress.ip_address(info[0][4][0])
-    if not any(
-        ip in ipaddress.ip_network(net)
-        for net in ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
-    ):
-        raise ValueError("Device must be on the local network")
+    host = str(data["host"]).lower().removeprefix("http://").removesuffix("/")
+    mock = re.fullmatch(r"127[.]0[.]0[.]1:([0-9]{4,5})", host)
+    if mock:
+        port = int(mock[1])
+        if not 1024 <= port <= 65535:
+            raise ValueError("Check the virtual board port")
+        ip = ipaddress.ip_address("127.0.0.1")
+    else:
+        host = host.removesuffix(":8080")
+        port = 8080
+        if not re.fullmatch(r"[a-z0-9-]+\.local|[0-9.]+", host):
+            raise ValueError("Use a .local name, LAN IPv4 or the virtual board address")
+        info = await asyncio.wait_for(
+            asyncio.get_running_loop().getaddrinfo(host, port, family=socket.AF_INET), 4
+        )
+        ip = ipaddress.ip_address(info[0][4][0])
+        if not any(
+            ip in ipaddress.ip_network(net)
+            for net in [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "169.254.0.0/16",
+            ]
+        ):
+            raise ValueError("Device must be on the local network")
     path = store.root / f"pair-{robot}-{host}.json"
     p = profile(robot)
     async with httpx.AsyncClient(
-        base_url=f"http://{ip}:8080", timeout=3, trust_env=False
+        base_url=f"http://{ip}:{port}", timeout=3, trust_env=False
     ) as client:
         status = (await client.get("/api/status")).raise_for_status().json()
+        if mock and status.get("virtual") is not True:
+            raise ValueError("Loopback requires a virtual board")
         if status.get("robot") != robot or status.get("revision") != p["revision"]:
             raise ValueError("Board does not match this robot and revision")
         if data.get("code"):
@@ -186,12 +215,15 @@ async def connect_board(ws, robot, store):
                 raise ValueError(
                     "Pairing code expired or used. Invite a new controller on the robot."
                 )
-            write(path, {"token": response.json()["token"]})
-    token = read(path, {}).get("token")
+            token = response.json()["token"]
+            if not mock:
+                write(path, {"token": token})
+        else:
+            token = None if mock else read(path, {}).get("token")
     if not token:
         raise ValueError("Enter the pairing code from the setup card")
     async with connect(
-        f"ws://{ip}:8080/api/ws", proxy=None, open_timeout=4, close_timeout=1
+        f"ws://{ip}:{port}/api/ws", proxy=None, open_timeout=4, close_timeout=1
     ) as remote:
         await remote.send(json.dumps({"token": token}))
 
@@ -200,7 +232,7 @@ async def connect_board(ws, robot, store):
                 obj = await ws.receive_json()
                 if obj["action"] == "invite":
                     async with httpx.AsyncClient(
-                        base_url=f"http://{ip}:8080", timeout=3, trust_env=False
+                        base_url=f"http://{ip}:{port}", timeout=3, trust_env=False
                     ) as client:
                         resp = await client.post(
                             "/api/invite",
@@ -216,6 +248,13 @@ async def connect_board(ws, robot, store):
                     continue
                 if obj["action"] not in ("arm", "drive", "disarm", "stop", "save_gait"):
                     raise ValueError("Invalid motion command")
+                if obj["action"] == "drive" and status.get("forwardSign", 1) != p.get(
+                    "forwardSign", 1
+                ):
+                    # An older board still uses the assembly's longitudinal axis.
+                    obj["command"]["forward"] = -bounded(
+                        obj["command"]["forward"], -1, 1
+                    )
                 if "gait" in obj:
                     obj["gait"] = validate_gait(p, obj["gait"])
                 await remote.send(json.dumps(obj, allow_nan=False))
@@ -332,7 +371,11 @@ def create_app(root=None):
                 "profile.json",
                 "scene.xml",
                 "robot.urdf",
-                "controllers.json",
+                *(
+                    ["controllers.json"]
+                    if (folder / "controllers.json").is_file()
+                    else []
+                ),
             ] + [b["mesh"] for b in p["bodies"]]:
                 archive.write(folder / item, item)
         return Response(
@@ -376,7 +419,11 @@ def create_app(root=None):
     @app.websocket("/ws")
     @app.websocket("/control")
     async def live(ws: WebSocket, robot: str):
-        if not local(ws) or robot not in ("hm", "fb"):
+        if (
+            not local(ws)
+            or robot not in MODEL_KEYS
+            or (ws.url.path == "/control" and robot.endswith("-original"))
+        ):
             return await ws.close(code=4403)
         await ws.accept()
         try:

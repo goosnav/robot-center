@@ -82,7 +82,7 @@ export class Train {
   }
   async submit(action: string) {
     const app = this.app,
-      robot = app.robot;
+      robot = app.key;
     if (this.busy) return;
     const epochs = +input("epochs").value;
     if (
@@ -117,7 +117,7 @@ export class Train {
               `/api/runs/${encodeURIComponent(this.selected)}/${action}`,
               action === "extend" ? { epochs } : {},
             );
-      if (app.robot !== robot) return;
+      if (app.key !== robot) return;
       this.selected = run.id;
       this.dirty = "";
       await app.refresh();
@@ -130,7 +130,7 @@ export class Train {
   }
   start() {
     this.dirty = "";
-    this.selected = storage(this.app.robot + "-run") ?? "";
+    this.selected = storage(this.app.key + "-run") ?? "";
     $("panel").innerHTML = `${gaitControl()}
  <h3 class="fw-heading">New experiment</h3><form id="training" class="section">
  <label class="row">Method<select id="method"><option value="cma">Evolution · CMA-ES</option><option value="ppo">Reinforcement · PPO</option></select></label>
@@ -145,7 +145,7 @@ export class Train {
  <p class="warning" id="job-error"></p><div id="results"></div>
  <div class="actions"><button id="replay-run">Replay</button><button id="use">Use best gait</button><a id="export-run" download>Export run</a></div>
  </div></div><div id="validation"></div>`;
-    void validation(this.app.robot);
+    void validation(this.app.key);
     bindGait(this.app);
     $("training").onsubmit = (e) => {
       e.preventDefault();
@@ -234,7 +234,7 @@ export class Train {
       show("compare", runs.length > 1);
     }
     if (!run) return;
-    storage(this.app.robot + "-run", run.id);
+    storage(this.app.key + "-run", run.id);
     set(
       "run-label",
       `${run.method.toUpperCase()} · ${run.remote ? "Remote" : "Local"} · Seed ${run.seed} · ${caps(run.status)} · ${run.epoch} / ${run.epochs}`,

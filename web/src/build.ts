@@ -1,4 +1,16 @@
-import { $, input, button, html, num, caps, download, set, request, type Robot } from "./model";
+import {
+  $,
+  input,
+  button,
+  html,
+  num,
+  caps,
+  download,
+  set,
+  request,
+  versions,
+  type Robot,
+} from "./model";
 import type { App } from "./main";
 import { dialog, closeDialog } from "./shell";
 import qrcode from "qrcode-generator";
@@ -88,21 +100,38 @@ function provision(robot: Robot, revision: string) {
     }
   };
 }
+export function originalHardware(app: App, page: "control" | "build") {
+  const revision = versions[app.robot].build.toUpperCase();
+  const active = app.profile.revision.toUpperCase();
+  const node = document.createElement("div");
+  node.className = "section";
+  node.innerHTML = `<p><strong>${active} · Original CAD</strong></p>
+ <p>This model is for simulation. ${page === "control" ? "Le Potato control and physical calibration are available for" : "The print kit, wiring guide and board image are for"} ${revision}.</p>
+ <button id="switch-build" class="primary">Switch to ${revision} · Print revision</button>
+ ${page === "control" ? `<button data-page="simulate">Simulate ${active}</button>` : ""}`;
+  $("panel").prepend(node);
+  $("switch-build").onclick = () => app.open(app.robot, "build", page);
+}
 export function build(app: App) {
-  const { profile: p, view, robot } = app;
+  const { profile: p, view, robot, key } = app;
+  const original = app.edition === "original";
   $("panel").innerHTML =
     `<div class="section"><label class="actions">Explode<input id="explode" type="range" min="0" max="1.8" step=".02" value="0"><output id="spread">0%</output></label>
  <div id="parts">${p.bodies.map((b) => `<button class="item" data-body="${html(b.name)}" aria-pressed="false"><span>${b.side === "center" ? "" : caps(b.side) + " "} ${html(b.label)}</span><span>${num(b.mass * 1000)} g</span></button>`).join("")}</div>
  <p id="partinfo" class="muted">Select a body to identify it. Mass estimates include attached components.</p></div>
  <div id="components"></div>
 <h3 class="fw-heading">Files</h3>
- <div class="section"><a href="/api/model/${robot}" download>Model bundle · ZIP with meshes</a><div class="actions"><a href="/robots/${robot}/robot.urdf" download>URDF</a><a href="/robots/${robot}/scene.xml" download>MuJoCo XML</a><a href="/robots/${robot}/profile.json" download>Profile</a></div>
- <div id="buildfiles">Checking for the engineering kit…</div></div>
+ <div class="section"><a href="/api/model/${key}" download>Model bundle · ZIP with meshes</a><div class="actions"><a href="/robots/${key}/robot.urdf" download>URDF</a><a href="/robots/${key}/scene.xml" download>MuJoCo XML</a><a href="/robots/${key}/profile.json" download>Profile</a></div>
+ ${
+   original
+     ? "</div>"
+     : `<div id="buildfiles">Checking for the engineering kit…</div></div>
  <h3 class="fw-heading">Le Potato</h3>
- <div class="section"><p>Install the ARM64 board image on a microSD card. Mount the volume containing ROBOT.TXT.</p>
- <div class="actions"><a href="https://github.com/goosnav/robot-center/releases/tag/brain-v0.1.0" rel="noreferrer" target="_blank">Download image ↗</a><button id="configure">Prepare card…</button></div>
+ <div class="section"><p>Flash Robot Center 0.1.1 for Le Potato to a microSD card. Mount the volume containing ROBOT.TXT.</p>
+ <div class="actions"><a href="https://github.com/goosnav/robot-center/releases/tag/brain-v0.1.1" rel="noreferrer" target="_blank">Download image ↗</a><button id="configure">Prepare card…</button></div>
  <p>Use the LX-16A BusLinker V2.5. Follow the kit wiring diagram for separate motor and board power. Check cold fit and pivot travel with power off. Support the chassis before calibrating each drive on the board.</p>
- <a target="_blank" rel="noreferrer" href="http://${robot}.local:8080/">${robot}.local:8080 ↗</a></div>`;
+ <a target="_blank" rel="noreferrer" href="http://${robot}.local:8080/">${robot}.local:8080 ↗</a></div>`
+ }`;
   input("explode").oninput = () => {
     view.exploded = +input("explode").value;
     set("spread", num(view.exploded * 100, 0) + "%");
@@ -137,10 +166,14 @@ export function build(app: App) {
     );
   };
   items.forEach((b) => (b.onclick = () => view.onPick(b.dataset.body!)));
+  if (original) {
+    originalHardware(app, "build");
+    return;
+  }
   $("configure").onclick = () => provision(robot, p.revision);
-  request<{ available: boolean; files: { label: string; url: string }[] }>("/api/build/" + robot)
+  request<{ available: boolean; files: { label: string; url: string }[] }>("/api/build/" + key)
     .then((info) => {
-      if (app.page !== "build" || robot !== app.robot) return;
+      if (app.page !== "build" || key !== app.key) return;
       const files = info.files.filter(
         (f) => new URL(f.url, location.href).origin === location.origin,
       );
@@ -150,6 +183,6 @@ export function build(app: App) {
           : "Print files and assembly instructions are in the private Engineering checkout.";
     })
     .catch((e) => {
-      if (app.page === "build") set("buildfiles", String(e));
+      if (app.page === "build" && app.key === key) set("buildfiles", String(e));
     });
 }

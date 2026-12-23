@@ -1,0 +1,531 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="fb-v12">
+  <mujoco>
+    <compiler discardvisual="false" strippath="false" fusestatic="false" />
+  </mujoco>
+  <link name="base">
+    <inertial>
+      <mass value="0.69664138" />
+      <origin xyz="-0.04301243574 -0.0002220303572 0.03824389749" />
+      <inertia ixx="0.0018062159548670157" iyy="0.002147099277793589" izz="0.002024326417128866" ixy="-4.1768156459351894e-05" ixz="0.0005064670502732541" iyz="8.29191794064831e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="base.stl" />
+      </geometry>
+      <material name="finish_base">
+        <color rgba="0.7137254902 0.7725490196 0.7803921569 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.05781251144 -0.00316002655 0.04196947002" />
+      <geometry>
+        <box size="0.1371040163 0.1105524435 0.117722459" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="022A">
+    <inertial>
+      <mass value="0.28891703" />
+      <origin xyz="-0.05060207996 0.02060996561 0.004185408289" />
+      <inertia ixx="0.00041538967941387494" iyy="0.00036889471985229445" izz="0.0006270439446697328" ixy="-1.858646142174176e-05" ixz="-3.5705987719927506e-05" iyz="-1.425378475355315e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="022A.stl" />
+      </geometry>
+      <material name="finish_022A">
+        <color rgba="0.3960784314 0.5176470588 0.5490196078 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.02839624977 0.01938749704 0.008642662048" />
+      <geometry>
+        <box size="0.09584196717 0.08804421556 0.05423716055" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_022A" type="revolute">
+    <parent link="base" />
+    <child link="022A" />
+    <origin xyz="0 0.05415 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-0.13962634015954636" upper="0.13962634015954636" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="021A">
+    <inertial>
+      <mass value="0.02450861" />
+      <origin xyz="-0.02304677468 -0.00369886182 0.004150803445" />
+      <inertia ixx="9.277550537193329e-06" iyy="7.332530442782235e-06" izz="1.0158762597007848e-05" ixy="-5.797594564728399e-07" ixz="-1.2099584610433808e-06" iyz="-1.5963926966852193e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="021A.stl" />
+      </geometry>
+      <material name="finish_021A">
+        <color rgba="0.8549019608 0.4549019608 0.1843137255 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01832434082 -0.0008749984741 0.01783735323" />
+      <geometry>
+        <box size="0.03973703434 0.04403973785 0.0412826178" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_021A" type="revolute">
+    <parent link="022A" />
+    <child link="021A" />
+    <origin xyz="-0.08625 0.0544375 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.14835298641951802" upper="0.14835298641951802" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="032A">
+    <inertial>
+      <mass value="0.03645828" />
+      <origin xyz="-0.006961830822 0.01194435946 -0.03913216854" />
+      <inertia ixx="4.04565956302982e-05" iyy="3.68606268534097e-05" izz="2.5489607707143074e-05" ixy="-6.1829001067746284e-06" ixz="1.2814859154583733e-05" iyz="1.03597446093153e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="032A.stl" />
+      </geometry>
+      <material name="finish_032A">
+        <color rgba="0.09019607843 0.4509803922 0.462745098 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.009452156067 0.0105312521 -0.03438580799" />
+      <geometry>
+        <box size="0.03697289912 0.04870287635 0.06234493085" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_032A" type="revolute">
+    <parent link="022A" />
+    <child link="032A" />
+    <origin xyz="-0.08625 -0.0156625 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.14835298641951802" upper="0.14835298641951802" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="027A">
+    <inertial>
+      <mass value="0.012581450000000001" />
+      <origin xyz="-0.01094883442 -0.02295625153 -0.03795909977" />
+      <inertia ixx="1.0907237778627031e-05" iyy="1.31548517698652e-05" izz="7.003696968972548e-06" ixy="0.0" ixz="0.0" iyz="0.0" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="027A.stl" />
+      </geometry>
+      <material name="finish_027A">
+        <color rgba="0.7137254902 0.7725490196 0.7803921569 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01094883442 -0.02295625153 -0.03795909977" />
+      <geometry>
+        <box size="0.04684079099 0.03358515 0.06360505512" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_027A" type="revolute">
+    <parent link="022A" />
+    <child link="027A" />
+    <origin xyz="-0.000875 0.039625 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="036A">
+    <inertial>
+      <mass value="0.017362669999999997" />
+      <origin xyz="0.01408100556 -0.03202141247 -0.04662720805" />
+      <inertia ixx="1.6890747410717758e-05" iyy="1.4425084558235019e-05" izz="6.400402227532687e-06" ixy="8.213541060432305e-07" ixz="1.7509632764110397e-06" iyz="-2.4451608563436745e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="036A.stl" />
+      </geometry>
+      <material name="finish_036A">
+        <color rgba="0.9568627451 0.7254901961 0.3058823529 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.009990549686 -0.02837187538 -0.03444942333" />
+      <geometry>
+        <box size="0.02640522382 0.04199906589 0.06090266431" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_036A" type="revolute">
+    <parent link="021A" />
+    <child link="036A" />
+    <origin xyz="-0.03730609 -0.005175 0.000109396" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="029A">
+    <inertial>
+      <mass value="0.02008348" />
+      <origin xyz="0.02438248154 -0.007600837628 -0.002348648035" />
+      <inertia ixx="3.855777910748292e-06" iyy="4.786969962344205e-06" izz="7.513648391712707e-06" ixy="-1.3051263791698416e-06" ixz="3.557062466604759e-07" iyz="1.2571750147000903e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="029A.stl" />
+      </geometry>
+      <material name="finish_029A">
+        <color rgba="0.1333333333 0.3803921569 0.3647058824 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.01896223855 -0.007621874619 -0.001826457644" />
+      <geometry>
+        <box size="0.04017427238 0.03024867196 0.01600596376" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_029A" type="revolute">
+    <parent link="032A" />
+    <child link="029A" />
+    <origin xyz="0.010433007 0.0280625 -0.072260218" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="034A">
+    <inertial>
+      <mass value="0.016409240000000002" />
+      <origin xyz="-0.003913191555 -0.01240000229 -0.03473840489" />
+      <inertia ixx="1.0774716544085092e-05" iyy="1.4575536671470923e-05" izz="5.1517123341880195e-06" ixy="0.0" ixz="0.0" iyz="0.0" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="034A.stl" />
+      </geometry>
+      <material name="finish_034A">
+        <color rgba="0.5058823529 0.7176470588 0.7137254902 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.003913191555 -0.01240000229 -0.03473840489" />
+      <geometry>
+        <box size="0.0403475016 0.01567306892 0.06060433556" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_034A" type="revolute">
+    <parent link="032A" />
+    <child link="034A" />
+    <origin xyz="0.010433007 0.0280625 -0.072260218" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="030A">
+    <inertial>
+      <mass value="0.0087981" />
+      <origin xyz="0.007786288463 -0.01422500038 -0.03427684637" />
+      <inertia ixx="6.971495598168359e-06" iyy="6.360822974777429e-06" izz="2.286545471939725e-06" ixy="2.117582368135751e-22" ixz="0.0" iyz="0.0" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="030A.stl" />
+      </geometry>
+      <material name="finish_030A">
+        <color rgba="0.8156862745 0.6470588235 0.3176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.007786288463 -0.01422500038 -0.03427684637" />
+      <geometry>
+        <box size="0.02384042616 0.03134614054 0.06120565371" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_030A" type="revolute">
+    <parent link="029A" />
+    <child link="030A" />
+    <origin xyz="0.03792448 0.001825 -0.003652919" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="031A">
+    <inertial>
+      <mass value="0.02342531" />
+      <origin xyz="0.01846321628 -0.0003817975673 -0.007005467503" />
+      <inertia ixx="2.9471290712714734e-06" iyy="8.323173071610349e-06" izz="8.297193987361509e-06" ixy="-3.190612391705768e-08" ixz="5.199851598745134e-07" iyz="-3.313329462242639e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="031A.stl" />
+      </geometry>
+      <material name="finish_031A">
+        <color rgba="0.2509803922 0.3058823529 0.3490196078 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.01865790815 -0.003112500444 -0.02292793474" />
+      <geometry>
+        <box size="0.05202591767 0.02178050037 0.006" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_031A" type="revolute">
+    <parent link="034A" />
+    <child link="031A" />
+    <origin xyz="0.015169051 -0.009375694 -0.068183007" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="022B">
+    <inertial>
+      <mass value="0.28891594" />
+      <origin xyz="-0.05060231952 -0.02060992848 0.004185420286" />
+      <inertia ixx="0.0004153891177895722" iyy="0.00036889038181799484" izz="0.0006270397497693326" ixy="1.8586038174864814e-05" ixz="-3.5706087093168425e-05" iyz="1.427891302920255e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="022B.stl" />
+      </geometry>
+      <material name="finish_022B">
+        <color rgba="0.3960784314 0.5176470588 0.5490196078 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.02839624977 -0.01938749704 0.008642662048" />
+      <geometry>
+        <box size="0.09584196717 0.08804421556 0.05423716055" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_022B" type="revolute">
+    <parent link="base" />
+    <child link="022B" />
+    <origin xyz="0 -0.05415 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-0.13962634015954636" upper="0.13962634015954636" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="021B">
+    <inertial>
+      <mass value="0.02450813" />
+      <origin xyz="-0.02327090397 0.00369878929 0.002615463125" />
+      <inertia ixx="9.441247187940404e-06" iyy="7.3323906879402295e-06" izz="9.99488493166735e-06" ixy="5.680285361230731e-07" ixz="-1.2574482676500447e-06" iyz="1.976545559224097e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="021B.stl" />
+      </geometry>
+      <material name="finish_021B">
+        <color rgba="0.8549019608 0.4549019608 0.1843137255 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01860113907 0.0008749984741 0.0172899766" />
+      <geometry>
+        <box size="0.0400996147 0.04403973785 0.04254042049" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_021B" type="revolute">
+    <parent link="022B" />
+    <child link="021B" />
+    <origin xyz="-0.08625 -0.0544375 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.14835298641951802" upper="0.14835298641951802" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="032B">
+    <inertial>
+      <mass value="0.03645739" />
+      <origin xyz="-0.008328378308 -0.0119446542 -0.03886398832" />
+      <inertia ixx="4.1334200554683396e-05" iyy="3.6859308448888813e-05" izz="2.4609975348761853e-05" ixy="5.816089039066952e-06" ixz="1.2258820079471972e-05" iyz="-1.0569789185056812e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="032B.stl" />
+      </geometry>
+      <material name="finish_032B">
+        <color rgba="0.09019607843 0.4509803922 0.462745098 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01069159698 -0.0105312521 -0.03454244375" />
+      <geometry>
+        <box size="0.03516304791 0.04870287635 0.06259659133" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_032B" type="revolute">
+    <parent link="022B" />
+    <child link="032B" />
+    <origin xyz="-0.08625 0.0156625 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.14835298641951802" upper="0.14835298641951802" velocity="5.5" effort="1.45" />
+  </joint>
+  <link name="027B">
+    <inertial>
+      <mass value="0.01258148" />
+      <origin xyz="-0.01299069691 0.02295625153 -0.03734179878" />
+      <inertia ixx="1.0677558790986759e-05" iyy="1.3029348693199328e-05" izz="7.107884220650072e-06" ixy="8.470329472543003e-22" ixz="0.0" iyz="0.0" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="027B.stl" />
+      </geometry>
+      <material name="finish_027B">
+        <color rgba="0.7137254902 0.7725490196 0.7803921569 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01299069691 0.02295625153 -0.03734179878" />
+      <geometry>
+        <box size="0.04736528456 0.03358515 0.06274271822" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_027B" type="revolute">
+    <parent link="022B" />
+    <child link="027B" />
+    <origin xyz="-0.000875 -0.039625 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="036B">
+    <inertial>
+      <mass value="0.017361960000000003" />
+      <origin xyz="0.01237120475 0.03202103624 -0.04712890747" />
+      <inertia ixx="1.71237324215246e-05" iyy="1.4362383115109335e-05" izz="6.104298055345885e-06" ixy="-7.358330547396203e-07" ixz="1.5850270298018562e-06" iyz="2.4699272958217696e-06" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="036B.stl" />
+      </geometry>
+      <material name="finish_036B">
+        <color rgba="0.9568627451 0.7254901961 0.3058823529 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.008705832899 0.02837187538 -0.03482703909" />
+      <geometry>
+        <box size="0.02459291384 0.04199906589 0.06143341377" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_036B" type="revolute">
+    <parent link="021B" />
+    <child link="036B" />
+    <origin xyz="-0.037231399 0.005175 -0.002362034" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="029B">
+    <inertial>
+      <mass value="0.020083" />
+      <origin xyz="0.02445744927 0.007601010034 -0.001352194338" />
+      <inertia ixx="3.832819169392868e-06" iyy="4.786878902241394e-06" izz="7.536438194241801e-06" ixy="1.3092548178978035e-06" ixz="2.053781801418286e-07" iyz="-7.235922025914237e-08" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="029B.stl" />
+      </geometry>
+      <material name="finish_029B">
+        <color rgba="0.1333333333 0.3803921569 0.3647058824 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.01902093551 0.007621874619 -0.001051845621" />
+      <geometry>
+        <box size="0.04024069559 0.03024867196 0.01489708368" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_029B" type="revolute">
+    <parent link="032B" />
+    <child link="029B" />
+    <origin xyz="0.007896297 -0.0280625 -0.072581232" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="034B">
+    <inertial>
+      <mass value="0.0164042" />
+      <origin xyz="-4.761459644e-05 0.01240000229 -0.03419254119" />
+      <inertia ixx="1.0018614357344614e-05" iyy="1.5094180504521101e-05" izz="6.4260434355106475e-06" ixy="0.0" ixz="0.0" iyz="0.0" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="034B.stl" />
+      </geometry>
+      <material name="finish_034B">
+        <color rgba="0.5058823529 0.7176470588 0.7137254902 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-4.761459644e-05 0.01240000229 -0.03419254119" />
+      <geometry>
+        <box size="0.04573932085 0.01567306892 0.05830117469" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_034B" type="revolute">
+    <parent link="032B" />
+    <child link="034B" />
+    <origin xyz="0.007896297 -0.0280625 -0.072581232" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="030B">
+    <inertial>
+      <mass value="0.008798400000000001" />
+      <origin xyz="0.01164344975 0.01422500038 -0.0331999934" />
+      <inertia ixx="6.702928697745614e-06" iyy="6.5159282040029705e-06" izz="2.710316391716404e-06" ixy="0.0" ixz="0.0" iyz="0.0" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="030B.stl" />
+      </geometry>
+      <material name="finish_030B">
+        <color rgba="0.8156862745 0.6470588235 0.3176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.01164344975 0.01422500038 -0.0331999934" />
+      <geometry>
+        <box size="0.02925309959 0.03134614054 0.05969765599" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_030B" type="revolute">
+    <parent link="029B" />
+    <child link="030B" />
+    <origin xyz="0.038041878 -0.001825 -0.002103689" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+  <link name="031B">
+    <inertial>
+      <mass value="0.02342425" />
+      <origin xyz="0.0187336406 0.0003817097148 -0.006246969341" />
+      <inertia ixx="2.913621704544597e-06" iyy="8.323099663411297e-06" izz="8.33055349097964e-06" ixy="1.8421242640108788e-08" ixz="3.0053793278879126e-07" iyz="3.3228509293205214e-07" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="031B.stl" />
+      </geometry>
+      <material name="finish_031B">
+        <color rgba="0.2509803922 0.3058823529 0.3490196078 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.01884184232 0.003112500444 -0.02173097126" />
+      <geometry>
+        <box size="0.05192741962 0.02178050037 0.006" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="q_031B" type="revolute">
+    <parent link="034B" />
+    <child link="031B" />
+    <origin xyz="0.022859232 0.009375694 -0.066003621" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-2.2689280275926285" upper="2.2689280275926285" velocity="30" effort="0" />
+  </joint>
+</robot>

@@ -16,8 +16,11 @@ ROBOTS = ROOT / "robots"
 DEFAULT_WORLD = {"gravity": 9.81, "friction": 0.85, "obstacles": []}
 
 
+MODEL_KEYS = ("hm", "fb", "hm-original", "fb-original")
+
+
 def profile(robot):
-    if robot not in ("hm", "fb"):
+    if robot not in MODEL_KEYS:
         raise ValueError("Unknown robot")
     return json.loads((ROBOTS / robot / "profile.json").read_text())
 

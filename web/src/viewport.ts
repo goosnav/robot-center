@@ -9,6 +9,7 @@ import {
   set,
   num,
   type Profile,
+  type ModelKey,
   type Frame,
   type Pose,
   type Side,
@@ -123,6 +124,7 @@ export class Viewport {
   wire = false;
   follow = true;
   showJoints = true;
+  private yaw = 0;
   showPaths = true;
   private paths = new Map<string, T.Line<T.BufferGeometry, T.LineBasicMaterial>>();
   direction = new T.Vector3().fromArray(viewPositions.orbit).normalize();
@@ -144,6 +146,8 @@ export class Viewport {
     const { renderer, camera, scene, sun } = this;
     scene.background = new T.Color(0xfafaf8);
     renderer.shadowMap.enabled = true;
+    // Orbiting the camera leaves the light, assembly and floor in place.
+    renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.domElement.ariaLabel = "3D robot assembly";
     renderer.domElement.tabIndex = 0;
@@ -238,6 +242,19 @@ export class Viewport {
   };
   private updateGuides() {
     const projected = new T.Quaternion().copy(this.camera.quaternion).invert();
+    // Project the chassis forward vector into screen coordinates as the user orbits.
+    const fwd = new T.Vector3(Math.cos(this.yaw), Math.sin(this.yaw), 0).applyQuaternion(projected);
+    const headOn = Math.hypot(fwd.x, fwd.y) < 0.1;
+    const arrow = $("heading-pointer");
+    arrow.style.transform = "rotate(" + Math.atan2(-fwd.y, fwd.x) + "rad)";
+    arrow.toggleAttribute("hidden", headOn);
+    $("heading-axis").toggleAttribute("hidden", !headOn);
+    $("heading-in").toggleAttribute("hidden", fwd.z <= 0);
+    $("heading-out").toggleAttribute("hidden", fwd.z > 0);
+    set(
+      "heading-label",
+      this.page === "simulate" ? num((this.yaw * 180) / Math.PI, 0) + "°" : "Forward",
+    );
     const axes = [
       ["X", 0xad4936],
       ["Y", 0x167252],
@@ -261,7 +278,7 @@ export class Viewport {
     $("scale").style.width = v / mm + "px";
     set("scale", num(v, v >= 1 ? 0 : 1) + " mm");
   }
-  async load(profile: Profile) {
+  async load(profile: Profile, key: ModelKey) {
     this.profile = profile;
     this.age++;
     const age = this.age;
@@ -272,7 +289,7 @@ export class Viewport {
     let count = 0;
     await Promise.all(
       profile.bodies.map(async (body) => {
-        const geometry = await loader.loadAsync("/robots/" + profile.id + "/" + body.mesh);
+        const geometry = await loader.loadAsync("/robots/" + key + "/" + body.mesh);
         if (age !== this.age) {
           geometry.dispose();
           return;
@@ -371,10 +388,12 @@ export class Viewport {
     }
     for (const [id, path] of this.paths)
       path.visible = this.page === "mechanics" && this.showPaths && !!this.parts.get(id)?.visible;
+    this.renderer.shadowMap.needsUpdate = true;
     this.obstacles.visible = ["simulate", "environment", "train"].includes(this.page);
     this.renderPending = true;
   }
   world(world: World, selected = -1) {
+    this.renderer.shadowMap.needsUpdate = true;
     clearGroup(this.obstacles);
     this.selected = selected;
     world.obstacles.forEach((o, i) => {
@@ -385,6 +404,7 @@ export class Viewport {
     this.renderPending = true;
   }
   rest() {
+    this.yaw = 0;
     for (const mesh of this.parts.values()) {
       applyPose(mesh, mesh.userData.body.pose);
       if (this.exploded && this.page === "build") {
@@ -435,6 +455,7 @@ export class Viewport {
     }
   }
   frame(frame: Frame) {
+    this.yaw = frame.metrics.yaw;
     const root = this.profile?.bodies.find((b) => !b.parent) ?? this.profile?.bodies[0];
     if (!root) return;
     for (const [key, pose] of Object.entries(frame.poses)) {
@@ -457,6 +478,7 @@ export class Viewport {
     this.renderPending = true;
   }
   private moveLight(position: T.Vector3) {
+    this.renderer.shadowMap.needsUpdate = true;
     this.sun.position.set(1.6, 1.2, 3).add(position);
     this.sun.target.position.copy(position);
   }

@@ -397,6 +397,8 @@ def generate(robot, source, out, reference=None):
             release["model"]
             == hashlib.sha256((out / "scene.xml").read_bytes()).hexdigest()
         ):
+            if release["steering"]["kind"] != "turn":
+                raise ValueError("A steering release requires a pivot controller")
             profile.update(gaits=release["gaits"], steering=release["steering"])
         else:
             print("Model changed. Using untrained controllers until revalidation.")

@@ -86,9 +86,9 @@ def path(p, base, x):
 
 
 def search(job):
-    seed, deadline = job
+    seed, deadline, *source = job
     rng = np.random.default_rng(seed)
-    s = Simulation("fb")
+    s = Simulation(source[0] if source else "fb")
     p = s.profile["parameters"]
     g = s.profile["gaits"][0]
     m0 = np.array([g["params"][k] for k in p] + [0.0] * 15)
@@ -100,7 +100,7 @@ def search(job):
         mu[:9] = [2.42, 0.64, 0.5, 0.0, 0.28, 0.08, 0.4, 0.70, -0.29]
     if seed % 3 == 2:
         mu[:9] = [1.98, 0.8, 0.5, -0.10, -0.21, 0.13, 0.5, -0.7, 0.12]
-    file = Path("steps") / f"fb-{seed}.json"
+    file = (Path(source[1]) if source else Path("steps")) / f"fb-{seed}.json"
     trace = []
     best = -100
     winner = mu.copy()

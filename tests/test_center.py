@@ -17,6 +17,7 @@ from center.jobs import Store
 from center.learn import evaluate
 from center.sim import (
     DEFAULT_WORLD,
+    MODEL_KEYS,
     ROBOTS,
     Simulation,
     profile,
@@ -26,7 +27,10 @@ from center.sim import (
 from center.worker import train
 
 
-@pytest.mark.parametrize("robot,links,n", [("hm", 7, 2), ("fb", 19, 6)])
+@pytest.mark.parametrize(
+    "robot,links,n",
+    [("hm", 7, 2), ("fb", 19, 6), ("hm-original", 7, 2), ("fb-original", 19, 6)],
+)
 def test_mechanism(robot, links, n):
     s = Simulation(robot)
     for filename in ["robot.urdf", "scene.xml"]:
@@ -41,7 +45,9 @@ def test_mechanism(robot, links, n):
         assert frame["metrics"]["closure"] < 1e-8
     for g in s.profile["gaits"]:
         s.gait = validate_gait(s.profile, g)
-        if g["kind"] == "jump":
+        if robot.endswith("-original"):
+            assert g["revision"] == s.profile["revision"]
+        elif g["kind"] == "jump":
             with pytest.raises(ValueError):
                 board_gait(s.profile, g)
         else:
@@ -59,7 +65,7 @@ def test_mechanism(robot, links, n):
                     assert not any(q)
 
 
-@pytest.mark.parametrize("robot", ["hm", "fb"])
+@pytest.mark.parametrize("robot", MODEL_KEYS)
 def test_physics(robot):
     s = Simulation(robot)
     m = evaluate(s, s.gait, {"forward": 1, "turn": 0}, 4.0)
@@ -181,7 +187,7 @@ def test_validation():
         profile("../")
 
 
-@pytest.mark.parametrize("robot", ["hm", "fb"])
+@pytest.mark.parametrize("robot", MODEL_KEYS)
 def test_evidence(robot):
     model = (ROBOTS / robot / "scene.xml").read_bytes()
     evidence = json.loads((ROBOTS.parent / "evidence" / (robot + ".json")).read_text())
@@ -190,6 +196,8 @@ def test_evidence(robot):
     release = json.loads((ROBOTS / robot / "controllers.json").read_text())
     assert release["gaits"] == profile(robot)["gaits"]
     assert release["model"] == evidence["model"]
+    assert release["steering"] == profile(robot)["steering"]
+    assert release["steering"]["kind"] == "turn"
 
 
 def test_station_reuse_and_interrupt(tmp_path):
@@ -244,3 +252,62 @@ def test_specialists_load_and_transfer(file):
         if file.stem == "alternating":
             assert not s.fallen
             assert s.metrics()["distance"] * f > 0.04
+
+
+@pytest.mark.parametrize("robot,parts", [("hm", 14), ("fb", 67)])
+def test_saved_geometry_and_isolation(robot, parts, tmp_path):
+    from starlette.websockets import WebSocketDisconnect
+
+    key = robot + "-original"
+    p = profile(key)
+    assert p["source"] == "SolidWorks assembly"
+    assert p["revision"] != profile(robot)["revision"]
+    assert sum(len(b["materials"]) for b in p["bodies"]) == parts
+    for b in p["bodies"]:
+        triangles = sum(section["count"] for section in b["materials"]) // 3
+        assert (ROBOTS / key / b["mesh"]).stat().st_size == 84 + triangles * 50
+    with TestClient(create_app(tmp_path)) as c:
+        with (
+            pytest.raises(WebSocketDisconnect) as error,
+            c.websocket_connect("/control?robot=" + key),
+        ):
+            pytest.fail("Original CAD has no board harness")
+        assert error.value.code == 4403
+        assert not c.get("/api/build/" + key).json()["available"]
+        assert (
+            c.post("/api/gaits/" + robot, json={"gait": p["gaits"][0]}).status_code
+            == 422
+        )
+        assert c.post("/api/gaits/" + key, json={"gait": p["gaits"][0]}).is_success
+        assert (
+            c.get("/api/library/" + key).json()["gaits"][0]["revision"] == p["revision"]
+        )
+        assert all(
+            g["revision"] != p["revision"]
+            for g in c.get("/api/library/" + robot).json()["gaits"]
+        )
+
+
+@pytest.mark.parametrize("key", MODEL_KEYS)
+def test_body_frame_and_drive_direction(key):
+    from center.gait import targets
+
+    s = Simulation(key)
+    p = s.profile
+    if p["id"] == "fb":
+        assert p["forwardSign"] == -1
+        assert p["anchors"]["A19"][0] > p["anchors"]["A3"][0]
+        assert p["anchors"]["A19"][1] > 0 > p["anchors"]["B19"][1]
+        assert p["drives"][0]["label"].startswith("Left")
+        assert p["drives"][-1]["label"].startswith("Right")
+        # Rotation must preserve drive signs and avoid double reversal in blends.
+        raw = {**p, "forwardSign": 1}
+        for turn in (0, 0.4, -0.6):
+            for t in (0.1, 0.2, 0.4):
+                assert targets(p, s.gait, t, {"forward": 1, "turn": turn}) == targets(
+                    raw, s.gait, t, {"forward": -1, "turn": turn}
+                )
+    for f, yaw in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+        m = evaluate(s, s.gait, {"forward": f, "turn": yaw}, 6.0)
+        assert not m["fallen"]
+        assert m["distance"] * f + m["turn"] * yaw > 0.01

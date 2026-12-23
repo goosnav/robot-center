@@ -2,7 +2,11 @@
 
 ## Models and coordinates
 
-Robot Center uses metres, kilograms, seconds and radians. The origin is the chassis reference. Positive X points forward, Y left and Z up. Side A is the right leg. Quaternions in the frame stream use w, x, y, z. The controller uses a signed drive angle relative to each calibrated neutral. The driver applies the measured horn sign and zero only at the hardware boundary.
+Robot Center uses metres, kilograms, seconds and radians. The origin is the chassis reference. Positive X points forward, Y left and Z up. Side A is the right leg on HM and the left leg on FB. The FB roll hubs face the front. The compiler maps FB manufacturing coordinates (−X forward) to the navigation frame by rotating meshes, joints, inertial data and contact patches 180° about Z. Positive roll and crank rotations in the FB manufacturing frame appear about −X and −Y in navigation. Engine and board apply `forwardSign` once to translate a travel request into the underlying oscillator convention. Steering always uses +Z for left. Quaternions in the frame stream use w, x, y, z. The controller uses a signed drive angle relative to each calibrated neutral. The driver applies the measured horn sign and zero only at the hardware boundary.
+
+The API uses **hm-original** and **fb-original** for the saved HM-V1 and FB-V12 assemblies, and **hm** and **fb** for the HM-V3 and FB-V13 print revisions. Each revision has its own run history, worlds, controller bundle and contact model. Gaits carry both a family ID and a revision. Board connections only accept print revisions.
+
+Original CAD uses the saved display triangles at the assembly transforms. HM has 14 visible component instances, including both installed drive arms and both skis. The hidden stabilizer and spare ski stay hidden. FB has 67 visible instances including six housings, fourteen detailed pivot screws and the sixteen components of its computer assembly. The two cranks missing from the top-level display list use the referenced 021 part and its mirrored hand. The two FB leg poses are independently registered. The level contact patches retain the saved height difference between the feet. Materials are assigned for readability. These are articulated visual and physics models. Masses, inertia, foot contacts, drive limits and friction are estimates.
 
 Each [robot folder](../robots) includes a link-local mesh per rigid body, a URDF, a MuJoCo scene, a profile with labels, neutral poses, axes and closure points, and a controller release keyed to the scene digest. The model compiler uses assembly transforms and estimates mass properties by piece, including the parallel-axis correction. The shells, hardware and cable loads have uncertain inertia. Power components are represented by fit envelopes. Relative paths keep the bundle portable.
 
@@ -35,6 +39,10 @@ After the first launch, run from this repository
 ```
 
 The UI smoke suite uses installed Chrome, disposable storage, a local simulation and a synthetic board. The serial tests use Unix pseudo-terminals. See [the experiments](../evidence/README.md) for evaluation commands. A public checkout is sufficient for simulation and training. A maintainer with the private assembly manifest may run `.venv/bin/python -m tools.models "$REVISION_DIR" hm` or substitute `fb`. A different scene digest intentionally drops the published controllers until revalidation.
+
+## Use the controller on another machine
+
+For a robot with its own motor layer, [run the differential drive example](portable.md). It needs the Python standard library and the [controller client](../brain/controller.py). It can be used independently of the simulator. See [board operations](../brain/OPERATIONS.md) for the two walker harnesses.
 
 ## Add a mechanism
 

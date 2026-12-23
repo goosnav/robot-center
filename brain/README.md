@@ -33,9 +33,11 @@ Use the [LX‑16A and the matching TTL/USB Debugging Board](https://www.hiwonder
 
 Supply the motors from a switched, fused 7.4 V rail with individual power leads, isolated from the 5 V board supply. Interconnect the correct signal and common reference. Follow the electronics guide in the print kit for the power harness and board-side supply. Never power servos from USB or the SBC. Do not route a bank's motor current through an unrated adapter or single motor plug. Use a current-limited bench supply first. Support the chassis so every leg is unloaded. Keep the physical motor disconnect accessible throughout.
 
+The table uses the **manufacturing CAD frame**. Both simulation bundles point along +X in navigation coordinates. FB rotates the manufacturing frame by 180° around Z, so its CAD +X and +Y axes appear as −X and −Y in URDF, MuJoCo and Mechanics.
+
 Use each robot’s own heading to identify its sides. HM’s nose points along +X and its right leg is A. FB’s nose points toward the roll mounts along −X (`forwardSign=-1`). Side A is its left leg, and B is its right. Both preserve the original joint IDs and right-hand rotation axes. Turning left means positive yaw about +Z. Do not invert calibrated horn signs to change a heading.
 
-| ID | HM-V3 | FB-V13 | Positive model axis |
+| ID | HM-V3 | FB-V13 | Positive CAD axis |
 |---|---|---|---|
 | 1 | A2 right | A19 left roll | HM +Y, FB +X |
 | 2 | B2 left | A3 left upper | +Y |
